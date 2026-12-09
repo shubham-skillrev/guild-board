@@ -46,12 +46,10 @@ export default async function RunPage() {
       ? createAdminClient().from('topics').select('id, title').eq('cycle_id', current.id).eq('is_deleted', false).eq('is_system', false).order('score', { ascending: false }).limit(60).then(r => r.data ?? [])
       : [],
   ])
-  // The recap belongs to the month that just met: this one once its meeting
-  // has started, otherwise the last closed month (autopilot opens the next
-  // month the morning after a meeting).
+  // The recap is this month's, and only once its meeting has started: last
+  // month's recap beside this month's agenda read as if it were this one's.
   const met = meeting && (meeting.startedAt || (current?.meeting_at && new Date(current.meeting_at) < new Date()))
-  const lastClosed = cycles.find(c => c.status === 'closed' && c.id !== current?.id) ?? null
-  const recapCycle = met ? current : lastClosed
+  const recapCycle = met ? current : null
   const recapMeeting = recapCycle ? (recapCycle.id === current?.id ? meeting : await getMeeting(recapCycle.id)) : null
 
   return (
