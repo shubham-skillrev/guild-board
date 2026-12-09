@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useToast } from '@/hooks/useToast'
 import Link from 'next/link'
-import { ArrowDown, ArrowUp, Plus, SlackLogo, Sparkle, Trash, Play } from '@phosphor-icons/react/dist/ssr'
+import { ArrowDown, ArrowUp, CaretDown, Plus, SlackLogo, Sparkle, Trash, Play } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Input, Label, Textarea } from '@/components/ui/Input'
@@ -30,6 +30,8 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
   const toast = useToast()
   const [agenda, setAgenda] = useState<Segment[]>(initial.agenda)
   const [meetUrl, setMeetUrl] = useState(initial.meetUrl ?? '')
+  // One slide open at a time: the rest are one-line rows, so 40 slides read as a list, not a wall of forms.
+  const [open, setOpen] = useState<string | null>(null)
   const dirty = JSON.stringify(agenda) !== JSON.stringify(meeting.agenda) || meetUrl !== (meeting.meetUrl ?? '')
   const total = totalMinutes(agenda)
   const slides = agenda.some(s => !!s.slide)
@@ -99,17 +101,34 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
           No agenda yet. “Build from the board” fills it from the Radar and the top topics.
         </div>
       ) : (
-        <ol className="space-y-2.5">
-          {agenda.map((s, i) => (
-            <li key={s.id} className="rounded-(--radius-card) border border-border bg-paper p-3.5">
-              <div className="flex items-start gap-3">
-                <span className="mt-2 w-5 shrink-0 font-mono text-[11px] text-cha tabular">{String(i + 1).padStart(2, '0')}</span>
+        <ol className="divide-y divide-border overflow-hidden rounded-(--radius-card) border border-border bg-paper">
+          {agenda.map((s, i) => {
+            const section = s.section ?? null
+            const newSection = slides && section && section !== (agenda[i - 1]?.section ?? null)
+            const isOpen = open === s.id
+            const label = s.slide === 'meme' ? s.meme?.caption || 'Meme' : s.title || 'Untitled'
+            return (
+            <li key={s.id}>
+              {newSection && (
+                <p className="bg-kinu/40 px-3.5 pb-1.5 pt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">{section}</p>
+              )}
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpen(isOpen ? null : s.id)}
+                className="press-sm flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-kinu/40"
+              >
+                <span className="w-5 shrink-0 font-mono text-[11px] text-cha tabular">{String(i + 1).padStart(2, '0')}</span>
+                <span className="min-w-0 flex-1 truncate text-footnote text-ink">{label}</span>
+                {s.slide && s.slide !== 'text' && <span className="shrink-0 font-mono text-[11px] text-ink-muted">{s.slide}</span>}
+                {!s.slide && <span className="shrink-0 font-mono text-[11px] text-ink-muted tabular">{s.minutes} min</span>}
+                <Icon icon={CaretDown} size="sm" className={cn('shrink-0 text-ink-muted transition-transform duration-200', isOpen && 'rotate-180')} />
+              </button>
+              {isOpen && (
+              <div className="flex items-start gap-3 px-3.5 pb-3.5 pt-1">
+                <span className="w-5 shrink-0" aria-hidden />
                 <div className="min-w-0 flex-1 space-y-2">
-                  {s.slide && (
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-                      {s.section ?? s.kind} · {s.slide}{s.of ? ` · results of ${s.of}` : ''}
-                    </p>
-                  )}
+                  {s.of && <p className="font-mono text-[11px] text-ink-muted">results of {s.of}</p>}
                   {s.slide === 'meme' ? (
                     <p className="text-footnote text-ink-soft">{s.meme?.src ? `Image: ${s.meme.src}` : [...(s.meme?.panels ?? []).map(p => p.text), s.meme?.caption].filter(Boolean).join(' / ')}</p>
                   ) : (
@@ -164,14 +183,20 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
                   <button type="button" onClick={() => setAgenda(a => a.filter(x => x.id !== s.id))} aria-label="Remove" className={cn(rowTool, 'hover:text-vermillion-text')}><Icon icon={Trash} size="sm" /></button>
                 </div>
               </div>
+              )}
             </li>
-          ))}
+            )
+          })}
         </ol>
       )}
 
       <button
         type="button"
-        onClick={() => setAgenda(a => [...a, slides ? { id: `custom-${Date.now()}`, kind: 'custom', slide: 'text', section: 'Extra', title: 'New slide', detail: '', minutes: 0 } : { id: `custom-${Date.now()}`, kind: 'custom', title: 'New segment', detail: '', minutes: 5 }])}
+        onClick={() => {
+          const id = `custom-${Date.now()}`
+          setAgenda(a => [...a, slides ? { id, kind: 'custom', slide: 'text', section: 'Extra', title: 'New slide', detail: '', minutes: 0 } : { id, kind: 'custom', title: 'New segment', detail: '', minutes: 5 }])
+          setOpen(id)
+        }}
         className="press-sm hit-area relative mt-2.5 inline-flex items-center gap-1.5 text-footnote text-ink-muted hover:text-ink"
       >
         <Icon icon={Plus} size="sm" /> {slides ? 'Add a slide' : 'Add a segment'}
