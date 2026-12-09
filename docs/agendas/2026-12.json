@@ -1,8 +1,8 @@
 {
   "cycle": "December 2026",
   "meetingAt": "2026-12-11T05:30:00+00:00",
-  "theme": "Niche Tools Month",
-  "about": "Hand-written to docs/07. More taps than November: two word clouds and a poll to warm up, four quizzes (a git alias, a leak count, a speed stat, a JS sort), two debate polls, and a three-stage Boss Round to finish. Memes are GIFs linked from GIPHY (setup line above, punchline below); Radar and tool cards carry the link’s own preview picture. Every quiz is a predict activity: it shows code, locks one tap, and reveals the right tile.",
+  "theme": "Niche Tools Month · git log 2026",
+  "about": "The year's last meeting, written as the showcase run of meeting mode (and the demo deck for stdin, docs/09): every kind of tap in the order that builds a room up. A cloud and two polls to warm up, three quizzes (a git alias, a leak count, a speed stat), a debate, the clinic, a three-stage Boss Round, and a 2027 cloud to end on. Memes are GIPHY links; news cards carry their own preview images.",
   "agenda": [
     {
       "id": "hello",
@@ -10,16 +10,16 @@
       "slide": "title",
       "section": "Warm-up",
       "title": "December guild meeting",
-      "detail": "Niche Tools Month: quizzes, two debates, your secret toolbox, and a three-stage Boss Round.",
+      "detail": "git log --since=2026: the year’s last meeting. Niche tools, a leak count, one debate, and Kers’ Boss Round.",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Phones out: open GuildBoard and join the room.",
+      "cue": "Phones out: open GuildBoard and tap the banner. You’re in.",
       "prep": {
         "points": [
-          "Wait until the room count passes ten before you move on.",
-          "Today has four quizzes. Answers are anonymous, scores are the room’s, nobody gets a leaderboard."
+          "Wait for the room count to pass ten. Read it out as it climbs: people join faster when they hear the number.",
+          "Fifteen taps today. Every answer is anonymous; only the room’s totals reach the screen."
         ],
-        "opener": "Morning, guild. Phones out, tap the banner, you’re in. Today you vote, guess and code. Lurking is allowed, but your phone will judge you.",
+        "opener": "Morning, guild. Last meeting of 2026, so let’s make it loud. Phones out, tap the banner. You’ll vote, guess and code. Lurking is allowed; your phone will judge you.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -30,17 +30,17 @@
       "kind": "warmup",
       "slide": "activity",
       "section": "Warm-up",
-      "title": "Your terminal, in one word",
+      "title": "Your 2026, in one word",
       "detail": "",
       "minutes": 0,
       "duration_s": 75,
       "topicIds": [],
-      "cue": "One word. “Default” is a brave and valid answer.",
+      "cue": "One word. “Survived” is allowed.",
       "prep": {
         "points": [
-          "Close it once ten-odd words are in. The results slide comes next by itself."
+          "Close it once ten-odd words are in. The results come next by themselves."
         ],
-        "opener": "One word on your phone: your terminal setup. Theme, shell, font, or just “default”. No shame. Some shame.",
+        "opener": "One word on your phone: your 2026 as a developer. Shipped, survived, migrated, burnt out, all fair. Go.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -52,17 +52,17 @@
       "slide": "results",
       "section": "Warm-up",
       "of": "warmup-cloud",
-      "title": "Your terminals, in words",
+      "title": "The guild’s 2026",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Biggest word wins. Who’s hiding the 400-line dotfile?",
+      "cue": "Biggest word wins. Who typed the one that needs a story?",
       "prep": {
         "points": [
-          "Read the biggest word and the strangest one out loud.",
-          "Ask the strangest word’s owner to unmute for ten seconds. Volunteers only."
+          "Read the biggest word, then the oddest small one.",
+          "Volunteers only for the story. If nobody bites, tell yours."
         ],
-        "opener": "Read the biggest word back: is that a choice, or did nobody ever change the default?",
+        "opener": "Read the biggest word back. Then the strangest one: whoever typed it, ten seconds, what happened?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -81,7 +81,7 @@
       "cue": "One tap. Be honest, it’s anonymous.",
       "prep": {
         "points": [],
-        "opener": "Tool breaks, error on screen. What do your hands do first? One tap, and be honest.",
+        "opener": "Tool breaks, red text everywhere. What do your hands do first? One tap, and be honest.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -97,13 +97,54 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Smallest camp: what do you know that we don’t?",
+      "cue": "Smallest camp: what do you catch that the rest of us miss?",
       "prep": {
         "points": [
           "If “Read the source” is small, ask that camp for the last time it saved them.",
           "If “Reinstall it” wins, ask whether it ever actually worked."
         ],
         "opener": "Smallest camp gets the mic. What does your first move catch that the rest of us miss?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "hype-poll",
+      "kind": "warmup",
+      "slide": "activity",
+      "section": "Warm-up",
+      "title": "2026’s most overhyped thing",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 45,
+      "topicIds": [],
+      "cue": "Vote with your eyes rolling.",
+      "prep": {
+        "points": [],
+        "opener": "Year-end hot take. Of everything 2026 promised us, what was the most overhyped? One tap, no essays.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "hype-results",
+      "kind": "warmup",
+      "slide": "results",
+      "section": "Warm-up",
+      "of": "hype-poll",
+      "title": "The room’s eye-roll",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Biggest camp: what would change your mind in 2027?",
+      "prep": {
+        "points": [
+          "Ask one person from the biggest camp for the moment they lost faith.",
+          "Then one from the smallest camp: what are they seeing that we aren’t?"
+        ],
+        "opener": "Read the winner back. Biggest camp: what would it take for you to stop rolling your eyes at it?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -200,7 +241,7 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Rarest name: thirty seconds on what it does. Unmute or type in chat.",
+      "cue": "Rarest name: thirty seconds on what it does. Unmute or chat.",
       "prep": {
         "points": [
           "Pick the two smallest words, not the biggest. Biggest is probably something we all know.",
@@ -223,10 +264,10 @@
       "minutes": 0,
       "duration_s": 45,
       "topicIds": [],
-      "cue": "Tap your answer. One tap locks it.",
+      "cue": "Read the code. One tap locks it.",
       "prep": {
         "points": [],
-        "opener": "Quiz time. Someone made a git alias called oops. You run it. What just happened? One tap.",
+        "opener": "Quiz. Someone on your team made a git alias called oops. You run it. What just happened? One tap.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -242,7 +283,7 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Your favourite git alias. Chat counts.",
+      "cue": "Drop your favourite git alias in chat. Best one goes in the recap.",
       "prep": {
         "points": [
           "reset --soft HEAD~1 undoes the last commit and keeps its changes staged. Nothing is lost.",
@@ -508,51 +549,14 @@
       "prep": {
         "points": [
           "Smallest camp first, one sentence each.",
-          "If “Meetings, still” wins, take the hint and keep this one short."
-        ],
-        "opener": "Read the split back. Smallest camp: what do you see coming that the rest of us don’t?",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "topic-debate",
-      "kind": "topic",
-      "slide": "text",
-      "section": "Writers or reviewers?",
-      "title": "An agent ships a bug to prod. Whose name is on the postmortem?",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [],
-      "cue": "One sentence. Unmute or type it in chat.",
-      "prep": {
-        "points": [
-          "Collect three answers, then ask: does our review process change if the answer is “the reviewer”?",
+          "Then the hard one: an agent ships a bug to prod at 2 am. Whose name is on the postmortem?",
           "Write down any rule the room agrees on. That’s a decision for the recap."
         ],
-        "opener": "The agent wrote it, someone approved it, it broke at 2 am. Who gets paged, and who writes it up?",
+        "opener": "Read the split back. Smallest camp first: what do you see coming that the rest of us don’t?",
         "by": "admin",
         "at": null,
         "ask": []
       }
-    },
-    {
-      "id": "meme-speed",
-      "kind": "custom",
-      "slide": "meme",
-      "section": "Speed quiz",
-      "meme": {
-        "src": "https://media.giphy.com/media/6bt7096m6fy1i/giphy.gif",
-        "alt": "A badly drawn blue hedgehog running, with the words Gotta go fast",
-        "top": "Our homepage after someone shaves off 0.1 seconds",
-        "caption": "Speed quiz, next."
-      },
-      "title": "",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [],
-      "prep": null
     },
     {
       "id": "speed-quiz",
@@ -811,38 +815,44 @@
       }
     },
     {
-      "id": "wrap-asks",
+      "id": "wrap-cloud",
       "kind": "wrap",
-      "slide": "content",
+      "slide": "activity",
       "section": "Wrap",
-      "title": "Before you go",
+      "title": "2027, in one word",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 75,
+      "topicIds": [],
+      "cue": "What will you learn next year? One word.",
+      "prep": {
+        "points": [
+          "Close it once the words slow down."
+        ],
+        "opener": "Last cloud of the year. One thing you want to learn in 2027, one word. We’ll read it back next December.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "wrap-cloud-results",
+      "kind": "wrap",
+      "slide": "results",
+      "section": "Wrap",
+      "of": "wrap-cloud",
+      "title": "The guild’s 2027",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "One line: which tool from today will you actually try?",
-      "cards": [
-        {
-          "kind": "note",
-          "title": "Decisions and owners",
-          "text": "read back from today’s notes"
-        },
-        {
-          "kind": "note",
-          "title": "Post your niche tool",
-          "text": "the board’s open till the month ends"
-        },
-        {
-          "kind": "note",
-          "title": "One Radar link each",
-          "text": "before next month"
-        }
-      ],
+      "cue": "Screenshot this. We read it back next December.",
       "prep": {
         "points": [
-          "Read back the owners and next steps you wrote down.",
-          "Ask the rarest-tool owners to post them on the board today."
+          "Read back the owners and next steps you wrote down today.",
+          "Ask the rarest-tool owners to post them on the board before the month ends.",
+          "Biggest word = a candidate theme for a 2027 meeting. Ask for a volunteer."
         ],
-        "opener": "Before you go: which tool from today will you install this week? One line in chat.",
+        "opener": "Read the biggest word back. That’s a theme for a 2027 meeting. Anyone want to own it?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -853,15 +863,15 @@
       "kind": "wrap",
       "slide": "activity",
       "section": "Wrap",
-      "title": "Rate today’s meeting",
+      "title": "Review today’s meeting",
       "detail": "",
       "minutes": 0,
       "duration_s": 45,
       "topicIds": [],
-      "cue": "Vote on your phone. Be honest.",
+      "cue": "One tap. We read every one.",
       "prep": {
         "points": [],
-        "opener": "Last tap: how was it? Be honest, it’s anonymous, and we change things based on it.",
+        "opener": "Last tap of the year: review this meeting like a pull request. Be honest, it’s anonymous.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -873,16 +883,16 @@
       "slide": "results",
       "section": "Wrap",
       "of": "rate-poll",
-      "title": "How did we do?",
+      "title": "Review status",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Thanks for being honest. We read every one.",
+      "cue": "Thanks for reviewing. We merge the feedback.",
       "prep": {
         "points": [
-          "If “Meh” or below has votes, ask for one thing to cut next time, in chat or on the board."
+          "If “Needs another review” or “Revert” has votes, ask for one thing to cut next time, in chat or on the board."
         ],
-        "opener": "Read it back. Thanks. We read every one.",
+        "opener": "Read it back. Thanks, everyone. That’s 2026.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -896,8 +906,8 @@
       "meme": {
         "src": "https://media.giphy.com/media/obKQ9VKZt0sL6dOo7m/giphy.gif",
         "alt": "A cartoon blue cat holding a microphone, with the words My work here is done",
-        "top": "Thanks, guild. Go install something weird.",
-        "caption": "See you in January. Bring the tool."
+        "top": "That’s 2026. Thanks, guild.",
+        "caption": "See you in January. Bring a weird tool."
       },
       "title": "",
       "detail": "",
@@ -910,7 +920,7 @@
     {
       "segment": "warmup-cloud",
       "kind": "cloud",
-      "prompt": "Your terminal setup, in one word",
+      "prompt": "Your 2026 as a developer, in one word",
       "options": []
     },
     {
@@ -922,6 +932,17 @@
         "Read the source",
         "Paste the error into AI",
         "Reinstall it"
+      ]
+    },
+    {
+      "segment": "hype-poll",
+      "kind": "poll",
+      "prompt": "2026’s most overhyped thing",
+      "options": [
+        "Agents that “do it all”",
+        "Vibe coding",
+        "Yet another JS runtime",
+        "Smart glasses"
       ]
     },
     {
@@ -1047,14 +1068,20 @@
       }
     },
     {
+      "segment": "wrap-cloud",
+      "kind": "cloud",
+      "prompt": "One thing you’ll learn in 2027, in one word",
+      "options": []
+    },
+    {
       "segment": "rate-poll",
       "kind": "poll",
-      "prompt": "How was today’s meeting?",
+      "prompt": "Review today’s meeting",
       "options": [
-        "Loved it",
-        "Good",
-        "Meh",
-        "Not for me"
+        "Ship it",
+        "Ship it with fixes",
+        "Needs another review",
+        "Revert"
       ]
     }
   ]

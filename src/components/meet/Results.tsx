@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
-import { cloudRows, fillWidth, PHONE_CLOUD, pollColumns, pollTiles, SCREEN_CLOUD, screenPollColumns, wordToneIndex } from '@/lib/meet/results'
+import { cloudRows, fillWidth, PHONE_CLOUD, pollTiles, SCREEN_CLOUD, screenPollColumns, phonePollColumns, wordToneIndex } from '@/lib/meet/results'
 import { OptionKey, OptionShape, tileFor } from '@/components/meet/tiles'
 
 /**
@@ -60,7 +60,7 @@ export function PollResultTiles({
 }) {
   const screen = size === 'screen'
   const { tiles } = pollTiles(activity.options, activity.counts, mine)
-  const cols = columns ?? (screen ? screenPollColumns(activity.options) : pollColumns(activity.options, 2))
+  const cols = columns ?? (screen ? screenPollColumns(activity.options) : phonePollColumns(activity.options))
   // The fills grow in from nothing once, on arrival.
   const [armed, setArmed] = useState(false)
   useEffect(() => {

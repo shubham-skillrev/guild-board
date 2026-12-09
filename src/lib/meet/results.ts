@@ -77,6 +77,15 @@ export function pollColumns(options: string[], max = 3): number {
 }
 
 /**
+ * A phone's results columns: a result tile is a row (shape, label, %), so
+ * two-up only for words short enough to sit beside a percentage ("Yes",
+ * "Tabs"); anything longer gets the full width.
+ */
+export function phonePollColumns(options: string[]): number {
+  return options.length > 1 && options.every(o => o.length <= 10) ? 2 : 1
+}
+
+/**
  * The shared screen's columns: wide enough for two-up tiles even with
  * sentence-length options, so four options sit in a 2×2 that fits above the
  * footer instead of a column that runs under it.

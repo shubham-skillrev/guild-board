@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cloudRows, fillWidth, pollColumns, revealPct, screenPollColumns, pollTiles, REPORT_CLOUD, REPORT_FULL, REPORT_HALF, reportGrid, reportImageSize, sharesOf, wordToneIndex } from './results.ts'
+import { cloudRows, fillWidth, phonePollColumns, pollColumns, revealPct, screenPollColumns, pollTiles, REPORT_CLOUD, REPORT_FULL, REPORT_HALF, reportGrid, reportImageSize, sharesOf, wordToneIndex } from './results.ts'
 import type { ReportActivity } from './report.ts'
 
 test('shares add up to 100, and nobody voting is all zero', () => {
@@ -82,4 +82,9 @@ test('revealPct: the right tile’s share, so score and tile agree', () => {
   assert.equal(revealPct(null, 1, 40), 40)
   assert.equal(revealPct([0, 0], 1, 0), 0)
   assert.equal(revealPct([3, 1], null, 75), 75)
+})
+
+test('phonePollColumns: two-up only for short words', () => {
+  assert.equal(phonePollColumns(['Yes', 'No']), 2)
+  assert.equal(phonePollColumns(['Ship it', 'Ship it with fixes', 'Needs another review', 'Revert']), 1)
 })
