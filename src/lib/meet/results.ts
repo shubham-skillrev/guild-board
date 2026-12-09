@@ -66,6 +66,18 @@ export function pollColumns(options: string[], max = 3): number {
 }
 
 /**
+ * The shared screen's columns: wide enough for two-up tiles even with
+ * sentence-length options, so four options sit in a 2×2 that fits above the
+ * footer instead of a column that runs under it.
+ */
+export function screenPollColumns(options: string[]): number {
+  const longest = Math.max(0, ...options.map(o => o.length))
+  if (options.length === 3 && longest <= 28) return 3
+  if (options.length <= 1 || longest > 48) return 1
+  return 2
+}
+
+/**
  * The tiles' hues as hex, for the report image (next/og can't read CSS
  * variables). Same order as components/meet/tiles.tsx TILES and the tokens
  * in globals.css: vermillion, indigo, matcha, wisteria.

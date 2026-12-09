@@ -1348,6 +1348,40 @@ body {
   .gb-confetti { display: none; }
 }
 
+/* Meeting mode, the presenter screen: the room waking up (AnswerMeter), the
+   countdown's last ten seconds, a tile landing. */
+@keyframes gb-seat-wake {
+  0% { transform: translateY(0) scale(0.7); }
+  45% { transform: translateY(-9px) scale(1.18); }
+  70% { transform: translateY(0) scale(0.94); }
+  100% { transform: none; }
+}
+@keyframes gb-seat-doze {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(1px) scaleY(0.94); }
+}
+@keyframes gb-beat {
+  0% { transform: scale(1); }
+  14% { transform: scale(1.14); }
+  32% { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+@keyframes gb-full-house {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+}
+.gb-seat { transform-origin: 50% 90%; }
+.gb-seat-wake { animation: gb-seat-wake 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.gb-seat-doze { animation: gb-seat-doze 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.gb-full-house .gb-seat { animation: gb-full-house 900ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--w, 0s); }
+.gb-beat { animation: gb-beat 1s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .gb-seat-wake, .gb-seat-doze, .gb-full-house .gb-seat, .gb-beat { animation: none; }
+}
+:root.reduce-motion {
+  .gb-seat-wake, .gb-seat-doze, .gb-full-house .gb-seat, .gb-beat { animation: none; }
+}
+
 /* Meeting mode: a phone swapping between the segment's cards and an open activity. */
 @keyframes gb-swap-in {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }

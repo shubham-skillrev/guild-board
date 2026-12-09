@@ -11,6 +11,8 @@ const TICK_MS = 250
 const RETRY_MS = 2000
 /** The warm end of the ring: yellow, turning to vermillion (a status colour, not the saffron accent). */
 const YELLOW = '#D9A21B'
+/** The last stretch, when the ring starts to beat. */
+const BEAT_MS = 10_000
 
 export interface Countdown {
   /** Milliseconds left (0 at the end). */
@@ -61,14 +63,15 @@ export function useCountdown(a: Timed | null | undefined, now: () => number, onE
 
 const SIZES = {
   phone: { box: 40, stroke: 3, text: 'text-[11px]' },
-  screen: { box: 56, stroke: 3.5, text: 'text-[14px]' },
+  screen: { box: 64, stroke: 4, text: 'text-[16px]' },
 } as const
 
 /**
  * The countdown ring: a thin circle that empties as time runs out, m:ss in
  * the middle. Quiet ink until the last 20%, then yellow warming to red.
- * Small on phones, modest on the shared screen. Under reduced motion it
- * steps instead of gliding.
+ * Small on phones, modest on the shared screen. The last ten seconds it
+ * beats, once a second, so the room feels them. Under reduced motion it
+ * steps instead of gliding, and doesn't beat.
  */
 export function CountdownRing({ countdown, size, className }: { countdown: Countdown; size: 'phone' | 'screen'; className?: string }) {
   const { box, stroke, text } = SIZES[size]
@@ -78,8 +81,9 @@ export function CountdownRing({ countdown, size, className }: { countdown: Count
   const clock = formatClock(countdown.left)
   const colour =
     countdown.stage === 'calm' ? 'var(--color-ink-soft)' : `color-mix(in oklab, ${YELLOW}, var(--color-vermillion) ${Math.round(countdown.heat * 100)}%)`
+  const beat = !countdown.timeUp && countdown.left <= BEAT_MS
   return (
-    <div role="timer" aria-label={countdown.timeUp ? 'Time’s up' : `${clock} left`} className={cn('relative inline-grid shrink-0 place-items-center', className)} style={{ width: box, height: box }}>
+    <div role="timer" aria-label={countdown.timeUp ? 'Time’s up' : `${clock} left`} className={cn('relative inline-grid shrink-0 place-items-center', beat && 'gb-beat', className)} style={{ width: box, height: box }}>
       <svg aria-hidden width={box} height={box} viewBox={`0 0 ${box} ${box}`} className="-rotate-90">
         <circle cx={box / 2} cy={box / 2} r={r} fill="none" stroke="var(--color-fill-strong)" strokeWidth={stroke} />
         <circle

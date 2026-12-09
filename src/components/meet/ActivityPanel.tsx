@@ -16,6 +16,7 @@ import { isQuiz } from '@/lib/meet/bossStages'
 import { StageQuestion, StageReveal } from '@/components/meet/BossStages'
 import { HiddenWords } from '@/components/meet/RoomExtras'
 import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
+import { AnswerMeter } from '@/components/meet/AnswerMeter'
 
 export const KIND_NAME: Record<ActivityKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank' }
 const KIND_ICON: Record<ActivityKind, PhosphorIcon> = { poll: ChartBar, cloud: CloudSun, boss: Code, predict: Eye, fill: PuzzlePiece }
@@ -162,7 +163,7 @@ export function ActivityHero({
             </span>
           )}
           <span role="status">{ready ? `${KIND_NAME[a.kind]} · not open yet` : `${verb} ${open ? 'open' : 'closed'}`}</span>
-          {!ready && (
+          {!ready && a.kind === 'boss' && (
             <>
               <span aria-hidden className="text-ink-muted">·</span>
               <span>
@@ -216,6 +217,10 @@ export function ActivityHero({
         {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="screen" /> : <StageQuestion activity={a} />)}
         {a.kind === 'boss' && <BossTally activity={a} participants={participants} verdict={false} />}
       </div>
+      {/* The room waking up, one blob per person: the screen's sign of life while answers land. */}
+      {!ready && a.kind !== 'boss' && (
+        <AnswerMeter className="mt-6 shrink-0" answered={a.answered} total={participants} seed={a.id} open={open} unit={a.kind === 'cloud' ? 'sent words' : 'answered'} />
+      )}
     </section>
   )
 }
@@ -251,15 +256,9 @@ export function ResultsHero({ activity: a, title, cue, participants, moderation 
 
 function ScreenPoll({ activity, at }: { activity: PublicActivity; at: number }) {
   const shown = pollRevealed(activity, at)
-  const total = (activity.counts ?? []).reduce((n, c) => n + c, 0)
   return (
     <div className="max-w-[88rem]">
       <PollResultTiles activity={activity} size="screen" shown={shown} />
-      {activity.status === 'open' && !shown && (
-        <p className="mt-5 font-mono text-[16px] tabular text-ink-muted">
-          {total} {total === 1 ? 'vote' : 'votes'} in · the counts show in a moment
-        </p>
-      )}
     </div>
   )
 }

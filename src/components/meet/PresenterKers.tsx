@@ -6,6 +6,7 @@ import type { KersColour } from '@/components/kers/look'
 import type { Expression } from '@guildboard/guildbot'
 import { cn } from '@/lib/utils/cn'
 import { BOSS_LINE, type BossPhase } from '@/lib/meet/boss'
+import { MILESTONE_LINES, milestoneOf, type Milestone } from '@/lib/meet/roomMeter'
 
 const CHEER_MS = 3200
 
@@ -32,6 +33,7 @@ export function PresenterKers({
   live,
   ended,
   boss,
+  answers,
   className,
 }: {
   /** Changes when the presenter moves on: that's his cue to cheer. */
@@ -40,10 +42,40 @@ export function PresenterKers({
   ended: boolean
   /** The current segment's Boss Round, if it's on (lib/meet/boss.ts bossPhase). */
   boss?: BossPhase | null
+  /** The open activity's answers (not the Boss Round's): first in, half the room, everyone. */
+  answers?: { id: string; answered: number; total: number } | null
   className?: string
 }) {
   const [cheer, setCheer] = useState<number | null>(null)
   const first = useRef(segmentKey)
+  const [quip, setQuip] = useState<{ m: Milestone; n: number } | null>(null)
+  const reached = useRef<{ id: string | null; m: Milestone | null }>({ id: null, m: null })
+
+  // A line when the room crosses a milestone, each once per activity.
+  const answersId = answers?.id ?? null
+  const milestone = answers ? milestoneOf(answers.answered, answers.total) : null
+  useEffect(() => {
+    if (!answersId || !live) return
+    const prev = reached.current
+    if (prev.id !== answersId) {
+      // A new activity (or the screen just loaded): start from where it is, quietly.
+      reached.current = { id: answersId, m: milestone }
+      return
+    }
+    if (!milestone || milestone === prev.m) return
+    const order: Milestone[] = ['first', 'half', 'all']
+    if (prev.m && order.indexOf(milestone) < order.indexOf(prev.m)) return
+    reached.current = { id: answersId, m: milestone }
+    const n = Math.floor(Math.random() * MILESTONE_LINES[milestone].length)
+    const on = setTimeout(() => setQuip({ m: milestone, n }), 0)
+    return () => clearTimeout(on)
+  }, [answersId, milestone, live])
+  // Each line stays up for a moment, whatever else re-renders meanwhile.
+  useEffect(() => {
+    if (!quip) return
+    const off = setTimeout(() => setQuip(null), CHEER_MS)
+    return () => clearTimeout(off)
+  }, [quip])
 
   useEffect(() => {
     if (segmentKey === first.current) return
@@ -63,6 +95,7 @@ export function PresenterKers({
   else if (!live) mood = { expression: 'excited', colour: 'meeting', motion: 'idle', special: null, line: 'Ready when you are.' }
   else if (boss?.phase === 'intro') mood = { expression: 'smug', colour: 'smug', motion: 'hop', special: null, line: BOSS_LINE }
   else if (boss?.phase === 'verdict') mood = verdictMood(boss.pct, boss.trying)
+  else if (quip) mood = { expression: quip.m === 'all' ? 'proud' : 'excited', colour: 'proud', motion: 'hop', special: quip.m === 'all' ? 'heart' : 'happy', line: MILESTONE_LINES[quip.m][quip.n] }
   else if (cheer !== null) mood = { expression: 'excited', colour: 'proud', motion: 'hop', special: 'happy', line: CHEERS[cheer] }
   else if (boss?.phase === 'running') mood = { expression: 'nosy', colour: 'meeting', motion: 'idle', special: null, line: null }
   else mood = { expression: 'smug', colour: 'smug', motion: 'idle', special: null, line: null }

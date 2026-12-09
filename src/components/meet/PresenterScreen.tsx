@@ -503,11 +503,11 @@ export function PresenterView({
       <header className="flex h-16 shrink-0 items-center gap-4 px-10">
         <Wordmark />
         <span aria-hidden className="h-5 w-px bg-border-strong" />
-        <p className="eyebrow">{state.cycle.label} guild meeting</p>
-        {rehearsing && <span className="inline-flex h-7 items-center rounded-full bg-fill px-3 text-footnote text-ink-soft">Rehearsal · nothing is live</span>}
+        <p className="eyebrow min-w-0 truncate">{state.cycle.label} guild meeting</p>
+        {rehearsing && <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-fill px-3 text-footnote text-ink-soft">Rehearsal · nothing is live</span>}
         {dress && <span className="inline-flex h-7 items-center rounded-full bg-fill px-3 text-footnote font-medium text-ink">Rehearsal</span>}
         {ended && <span className="inline-flex h-7 items-center rounded-full bg-fill px-3 text-footnote text-ink-soft">Ended</span>}
-        <div className="ml-auto flex items-center gap-6">
+        <div className="ml-auto flex shrink-0 items-center gap-6">
           {live && <RoomPresence count={participants} />}
           {/* Quiet through the ghost buttons' muted ink, not through opacity: dimmed
               controls fell to 1.8:1 and could not be read from the stage. */}
@@ -629,7 +629,7 @@ export function PresenterView({
         ) : (
           <NavArrow label="Next" icon={CaretRight} disabled={locked} onClick={() => go(idx + 1)} />
         ))}
-        <PresenterKers className={cn('-mb-2 ml-3 shrink-0', kind === 'title' && live && !ended && 'invisible')} segmentKey={section ? String(section.start) : seg.id} live={live} ended={ended} boss={boss} />
+        <PresenterKers className={cn('-mb-2 ml-3 shrink-0', kind === 'title' && live && !ended && 'invisible')} segmentKey={section ? String(section.start) : seg.id} live={live} ended={ended} boss={boss} answers={activity && activity.status === 'open' && activity.kind !== 'boss' ? { id: activity.id, answered: activity.answered, total: participants } : null} />
       </footer>
     </Shell>
   )
@@ -679,7 +679,7 @@ function RoomPresence({ count }: { count: number }) {
           ))}
         </span>
       )}
-      <span className="text-footnote text-ink-soft">
+      <span className="whitespace-nowrap text-footnote text-ink-soft">
         <span className="num text-ink">{count}</span> in the room
       </span>
     </div>

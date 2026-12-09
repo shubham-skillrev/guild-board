@@ -3,8 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
-import { cloudRows, fillWidth, PHONE_CLOUD, pollColumns, pollTiles, SCREEN_CLOUD, wordToneIndex } from '@/lib/meet/results'
-import { OptionShape, tileFor } from '@/components/meet/tiles'
+import { cloudRows, fillWidth, PHONE_CLOUD, pollColumns, pollTiles, SCREEN_CLOUD, screenPollColumns, wordToneIndex } from '@/lib/meet/results'
+import { OptionKey, OptionShape, tileFor } from '@/components/meet/tiles'
 
 /**
  * Results, drawn the same on the shared screen and on every phone
@@ -57,7 +57,7 @@ export function PollResultTiles({
 }) {
   const screen = size === 'screen'
   const { tiles } = pollTiles(activity.options, activity.counts, mine)
-  const cols = pollColumns(activity.options, screen ? 3 : 2)
+  const cols = screen ? screenPollColumns(activity.options) : pollColumns(activity.options, 2)
   // The fills grow in from nothing once, on arrival.
   const [armed, setArmed] = useState(false)
   useEffect(() => {
@@ -76,7 +76,7 @@ export function PollResultTiles({
             key={t.i}
             className={cn(
               'relative overflow-hidden border transition-[box-shadow,border-color] duration-500',
-              screen ? 'rounded-(--radius-card)' : 'rounded-[16px] border-2',
+              screen ? 'rounded-[22px] border-2' : 'rounded-[16px] border-2',
               tile.tile,
               ring && 'border-saffron ring-2 ring-saffron',
             )}
@@ -89,8 +89,8 @@ export function PollResultTiles({
                 style={{ width: `${armed ? fillWidth(t.pct) : 0}%` }}
               />
             )}
-            <span className={cn('relative flex items-center', screen ? cn('gap-5 px-7', cols === 3 ? 'min-h-[132px]' : 'min-h-[104px]') : 'min-h-16 gap-3 px-4 py-3')}>
-              <OptionShape i={t.i} size={screen ? 34 : 22} />
+            <span className={cn('relative flex items-center', screen ? cn('gap-5 pl-5 pr-7', cols === 3 ? 'min-h-[132px]' : 'min-h-[112px]') : 'min-h-16 gap-3 px-4 py-3')}>
+              {screen ? <OptionKey i={t.i} /> : <OptionShape i={t.i} size={22} />}
               <span className="min-w-0 flex-1">
                 <span className={cn('block font-medium leading-snug text-ink text-balance', screen ? 'text-[clamp(21px,1.35vw,26px)] tracking-[-0.015em]' : 'text-[15px]')}>{t.label}</span>
                 {(t.mine || (ring && quiz)) && (
@@ -140,7 +140,7 @@ export function WordCloud({ activity, size = 'screen', onPick }: { activity: Pic
   if (!words.length) {
     return (
       <div ref={box} className={cn('flex items-center justify-center', screen ? 'min-h-0 flex-1' : 'py-6')}>
-        <p className={cn('text-ink-muted', screen ? 'text-[20px]' : 'text-footnote')}>{screen ? 'Waiting for the first word…' : 'No words this time.'}</p>
+        <p className={cn('text-ink-muted', screen ? 'text-[20px]' : 'text-footnote')}>{screen ? 'Waiting for the first word… someone always types “coffee”.' : 'No words this time.'}</p>
       </div>
     )
   }

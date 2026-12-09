@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cloudRows, fillWidth, pollColumns, pollTiles, REPORT_CLOUD, REPORT_FULL, REPORT_HALF, reportGrid, reportImageSize, sharesOf, wordToneIndex } from './results.ts'
+import { cloudRows, fillWidth, pollColumns, screenPollColumns, pollTiles, REPORT_CLOUD, REPORT_FULL, REPORT_HALF, reportGrid, reportImageSize, sharesOf, wordToneIndex } from './results.ts'
 import type { ReportActivity } from './report.ts'
 
 test('shares add up to 100, and nobody voting is all zero', () => {
@@ -34,6 +34,11 @@ test('poll columns: one for long options, three for three, else two', () => {
   assert.equal(pollColumns(['a', 'b', 'c']), 3)
   assert.equal(pollColumns(['a', 'b', 'c'], 2), 2)
   assert.equal(pollColumns(['A very long option that wraps', 'b']), 1)
+  // The screen keeps two-up for sentence-length options
+  assert.equal(screenPollColumns(['Read the docs', 'Read the source', 'Paste the error into AI', 'Reinstall it']), 2)
+  assert.equal(screenPollColumns(['a', 'b', 'c']), 3)
+  assert.equal(screenPollColumns(['a', 'b', 'An option long enough to need a row of its own']), 2)
+  assert.equal(screenPollColumns(['x'.repeat(60), 'b']), 1)
 })
 
 test('a word keeps its colour', () => {
