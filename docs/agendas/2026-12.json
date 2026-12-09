@@ -1,0 +1,873 @@
+{
+  "cycle": "December 2026",
+  "meetingAt": "2026-12-11T05:30:00+00:00",
+  "theme": "Niche Tools Month",
+  "about": "Hand-written to docs/07. More taps than November: two word clouds and a poll to warm up, four quizzes (a git alias, a leak count, a speed stat, a JS sort), two debate polls, and a three-stage Boss Round to finish. Every quiz is a predict activity: it shows code, locks one tap, and reveals the right tile.",
+  "agenda": [
+    {
+      "id": "hello",
+      "kind": "warmup",
+      "slide": "title",
+      "section": "Warm-up",
+      "title": "December guild meeting",
+      "detail": "Niche Tools Month: quizzes, two debates, your secret toolbox, and a three-stage Boss Round.",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Phones out: open GuildBoard and join the room.",
+      "prep": {
+        "points": [
+          "Wait until the room count passes ten before you move on.",
+          "Today has four quizzes. Answers are anonymous, scores are the room’s, nobody gets a leaderboard."
+        ],
+        "opener": "Morning, guild. Phones out, tap the banner, you’re in. Today you vote, guess and code. Lurking is allowed, but your phone will judge you.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "warmup-cloud",
+      "kind": "warmup",
+      "slide": "activity",
+      "section": "Warm-up",
+      "title": "Your terminal, in one word",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 75,
+      "topicIds": [],
+      "cue": "One word. “Default” is a brave and valid answer.",
+      "prep": {
+        "points": ["Close it once ten-odd words are in. The results slide comes next by itself."],
+        "opener": "One word on your phone: your terminal setup. Theme, shell, font, or just “default”. No shame. Some shame.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "warmup-results",
+      "kind": "warmup",
+      "slide": "results",
+      "section": "Warm-up",
+      "of": "warmup-cloud",
+      "title": "Your terminals, in words",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Biggest word wins. Who’s hiding the 400-line dotfile?",
+      "prep": {
+        "points": [
+          "Read the biggest word and the strangest one out loud.",
+          "Ask the strangest word’s owner to unmute for ten seconds. Volunteers only."
+        ],
+        "opener": "Read the biggest word back: is that a choice, or did nobody ever change the default?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "warmup-poll",
+      "kind": "warmup",
+      "slide": "activity",
+      "section": "Warm-up",
+      "title": "A CLI tool breaks. First move?",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 60,
+      "topicIds": [],
+      "cue": "One tap. Be honest, it’s anonymous.",
+      "prep": {
+        "points": [],
+        "opener": "Tool breaks, error on screen. What do your hands do first? One tap, and be honest.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "warmup-poll-results",
+      "kind": "warmup",
+      "slide": "results",
+      "section": "Warm-up",
+      "of": "warmup-poll",
+      "title": "First moves",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Smallest camp: what do you know that we don’t?",
+      "prep": {
+        "points": [
+          "If “Read the source” is small, ask that camp for the last time it saved them.",
+          "If “Reinstall it” wins, ask whether it ever actually worked."
+        ],
+        "opener": "Smallest camp gets the mic. What does your first move catch that the rest of us miss?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "meme-tools",
+      "kind": "custom",
+      "slide": "meme",
+      "section": "Niche tools",
+      "meme": {
+        "panels": [
+          { "label": "My dotfiles", "text": "847 lines, lovingly tuned", "face": "proud" },
+          { "label": "What I use", "text": "ls, cd, and the up arrow", "face": "sleepy" }
+        ],
+        "caption": "Niche tools, next."
+      },
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "prep": null
+    },
+    {
+      "id": "tools-post",
+      "kind": "custom",
+      "slide": "content",
+      "section": "Niche tools",
+      "title": "Bring a niche tool",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": ["a9b4a5b9-ba26-40df-a4b7-7625d92655e1"],
+      "cue": "The month’s theme. Tap the post to read it on your phone.",
+      "cards": [
+        { "kind": "post", "postId": "a9b4a5b9-ba26-40df-a4b7-7625d92655e1" },
+        { "kind": "note", "title": "Odd git aliases", "text": "the one you’d never admit to" },
+        { "kind": "note", "title": "Tiny scripts", "text": "ten lines, saves an hour a week" },
+        { "kind": "note", "title": "Obscure libraries", "text": "does one thing, does it well" }
+      ],
+      "prep": {
+        "points": [
+          "The AWS post: an official local emulator, written in Rust, so tests run without paid API keys.",
+          "The fun bit: an agent swarm made over 29,000 commits to it. Ask who’d trust that in their own test setup.",
+          "Then turn it to us: which local tool saves your day and nobody else here uses?"
+        ],
+        "opener": "This month’s theme was niche tools. Name one thing on your machine you’d panic about if it vanished tomorrow.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "tools-cloud",
+      "kind": "custom",
+      "slide": "activity",
+      "section": "Niche tools",
+      "title": "A tool nobody here has heard of",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 90,
+      "topicIds": [],
+      "cue": "Type its name. Script, alias, app, library: all count.",
+      "prep": {
+        "points": ["If it’s slow, prompt: a git alias counts, a browser extension counts, a shell function counts."],
+        "opener": "Type the name of a tool you think nobody else here uses. Bonus points if we have to search for it.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "tools-results",
+      "kind": "custom",
+      "slide": "results",
+      "section": "Niche tools",
+      "of": "tools-cloud",
+      "title": "The guild’s secret toolbox",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Rarest name: thirty seconds on what it does. Unmute or type in chat.",
+      "prep": {
+        "points": [
+          "Pick the two smallest words, not the biggest. Biggest is probably something we all know.",
+          "Ask the owner to post it on the board after the meeting so it lands in the month’s recap.",
+          "Write the names down for the recap."
+        ],
+        "opener": "Let’s go small. Who typed the tiniest word on the cloud? Thirty seconds, sell it to us.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "tools-quiz",
+      "kind": "custom",
+      "slide": "activity",
+      "section": "Niche tools",
+      "title": "Quiz: the oops alias",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 45,
+      "topicIds": [],
+      "cue": "Tap your answer. One tap locks it.",
+      "prep": {
+        "points": [],
+        "opener": "Quiz time. Someone made a git alias called oops. You run it. What just happened? One tap.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "tools-quiz-results",
+      "kind": "custom",
+      "slide": "results",
+      "section": "Niche tools",
+      "of": "tools-quiz",
+      "title": "Oops, explained",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Your favourite git alias. Chat counts.",
+      "prep": {
+        "points": [
+          "reset --soft HEAD~1 undoes the last commit and keeps its changes staged. Nothing is lost.",
+          "The hard version, --hard, is the one that takes your changes with it.",
+          "Ask for one alias each in chat. Collect them for the recap."
+        ],
+        "opener": "Soft reset: the commit’s gone, your changes stay staged. Who has an alias they’d actually recommend?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "meme-radar",
+      "kind": "radar",
+      "slide": "meme",
+      "section": "Radar",
+      "meme": {
+        "panels": [
+          { "label": "The agent, 9 am", "text": "May I edit one file?", "face": "nosy" },
+          { "label": "Me, 6 pm", "text": "Don’t Ask Again", "face": "sleepy" }
+        ],
+        "caption": "Radar: what happens next."
+      },
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "prep": null
+    },
+    {
+      "id": "radar-news",
+      "kind": "radar",
+      "slide": "content",
+      "section": "Radar",
+      "title": "How much rope for the agents?",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": ["cd108fbf-b50a-4eb6-8330-6d249535ead5"],
+      "cue": "Tap one on your phone to read it. Quiz in a minute.",
+      "cards": [
+        {
+          "kind": "news",
+          "title": "The Daily Diff",
+          "source": "tdd.cat",
+          "url": "https://tdd.cat/",
+          "why": "A member’s pick: a short daily read, in the spirit of our Bytes.",
+          "from": "member"
+        },
+        {
+          "kind": "news",
+          "title": "Building the Agent Host Protocol for sessions that continue across devices",
+          "source": "GitHub",
+          "url": "https://github.blog/engineering/engineering-principles/building-the-agent-host-protocol-for-sessions-that-continue-across-devices/",
+          "why": "An open protocol so one agent session carries on across editors, phone and cloud.",
+          "from": "digest"
+        },
+        {
+          "kind": "news",
+          "title": "How Pinterest Improved Analytics Agent Compliance with Loop Engineering",
+          "source": "Pinterest",
+          "url": "https://medium.com/pinterest-engineering/how-pinterest-improved-analytics-agent-compliance-with-loop-engineering-d3c52d0abaa2?source=rss----4c5a5f6279b6---4",
+          "why": "Their agents drifted from the rules, and tuning the instructions by hand barely helped.",
+          "from": "digest"
+        },
+        { "kind": "post", "postId": "cd108fbf-b50a-4eb6-8330-6d249535ead5" }
+      ],
+      "prep": {
+        "points": [
+          "One thread: agents get more reach (sessions that follow you across devices) and drift from the rules anyway (Pinterest).",
+          "The board post: researchers found “Don’t Ask Again” in Claude Code exposed plain-text credentials in public repos. The quiz is how many.",
+          "The Daily Diff is a member’s link. Say so: that’s the kind of thing we want more of."
+        ],
+        "opener": "Three links and a post, one question: how much do you let an agent do while you’re not looking?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "radar-quiz",
+      "kind": "radar",
+      "slide": "activity",
+      "section": "Radar",
+      "title": "Quiz: how many repos?",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 45,
+      "topicIds": ["cd108fbf-b50a-4eb6-8330-6d249535ead5"],
+      "cue": "Tap your guess. One tap locks it.",
+      "prep": {
+        "points": [],
+        "opener": "Guess: how many public GitHub repos leaked credentials through one agent setting? One tap.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "radar-quiz-results",
+      "kind": "radar",
+      "slide": "results",
+      "section": "Radar",
+      "of": "radar-quiz",
+      "title": "1,122",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Where would a secret leak from in our repos first?",
+      "prep": {
+        "points": [
+          "1,122 public repos, from one convenience setting. The leak was local environment values ending up in committed files.",
+          "Ask: do we scan commits for secrets today, and would it catch a file an agent wrote?"
+        ],
+        "opener": "1,122 repos. Was your guess too low or too high, and what does that say about how much we trust these tools?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "radar-poll",
+      "kind": "radar",
+      "slide": "activity",
+      "section": "Radar",
+      "title": "How much can your agent do unasked?",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 60,
+      "topicIds": [],
+      "cue": "Vote on your phone. What you actually do, not what you should.",
+      "prep": {
+        "points": [],
+        "opener": "Honest vote: not your policy, your actual setup. What can your coding agent do without asking you?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "radar-results",
+      "kind": "radar",
+      "slide": "results",
+      "section": "Radar",
+      "of": "radar-poll",
+      "title": "The room’s leash",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "“Ask me every time” camp: how many prompts before you stop reading them?",
+      "prep": {
+        "points": [
+          "If “Don’t Ask Again” has votes, ask that camp what makes it safe for them. No judging, it’s anonymous.",
+          "Pinterest’s finding fits here: writing better instructions alone didn’t keep their agents in line.",
+          "Write down one thing worth trying: a sandbox, a secret scan, a read-only default."
+        ],
+        "opener": "Read the split back. Is the biggest camp the safe one, or just the tired one?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "meme-topic",
+      "kind": "topic",
+      "slide": "meme",
+      "section": "Writers or reviewers?",
+      "meme": {
+        "panels": [
+          { "label": "Me, 2019", "text": "I write the code", "face": "proud" },
+          { "label": "Me, now", "text": "I review what the agent wrote", "face": "dramatic" }
+        ],
+        "caption": "Next: are we writers or reviewers now?"
+      },
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "prep": null
+    },
+    {
+      "id": "topic-post",
+      "kind": "topic",
+      "slide": "content",
+      "section": "Writers or reviewers?",
+      "title": "Writers or reviewers?",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": ["ef964ee3-2f9e-45d9-862b-10d02a2b0370", "72429366-bbb9-4d1a-ada8-04a2a5616b30"],
+      "cue": "Read them, then pick a side.",
+      "cards": [
+        { "kind": "post", "postId": "ef964ee3-2f9e-45d9-862b-10d02a2b0370" },
+        { "kind": "post", "postId": "72429366-bbb9-4d1a-ada8-04a2a5616b30" },
+        { "kind": "side", "label": "Writing still matters", "text": "You can’t review well what you could never have written." },
+        { "kind": "side", "label": "Reviewing is the job", "text": "The skill now is specs, tests and spotting the wrong answer fast." }
+      ],
+      "prep": {
+        "points": [
+          "The anonymous post: one person running a lot of agents. The host frames it, nobody claims it.",
+          "Shopify rebuilt its mobile app in 12 weeks with agents writing the code. The team built the validation systems instead.",
+          "Turn it on us: which part of our pipeline would have to exist before we let an agent write a feature?"
+        ],
+        "opener": "Shopify says its engineers spent the rebuild building checks, not code. Would you take that job?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "topic-poll",
+      "kind": "topic",
+      "slide": "activity",
+      "section": "Writers or reviewers?",
+      "title": "End of 2027: most of my day is",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 60,
+      "topicIds": [],
+      "cue": "Vote before you overthink it.",
+      "prep": {
+        "points": [],
+        "opener": "Fast forward a year. What fills most of your day? Vote before you overthink it.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "topic-results",
+      "kind": "topic",
+      "slide": "results",
+      "section": "Writers or reviewers?",
+      "of": "topic-poll",
+      "title": "The split",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Smallest camp: defend it.",
+      "prep": {
+        "points": [
+          "Smallest camp first, one sentence each.",
+          "If “Meetings, still” wins, take the hint and keep this one short."
+        ],
+        "opener": "Read the split back. Smallest camp: what do you see coming that the rest of us don’t?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "topic-debate",
+      "kind": "topic",
+      "slide": "text",
+      "section": "Writers or reviewers?",
+      "title": "An agent ships a bug to prod. Whose name is on the postmortem?",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "One sentence. Unmute or type it in chat.",
+      "prep": {
+        "points": [
+          "Collect three answers, then ask: does our review process change if the answer is “the reviewer”?",
+          "Write down any rule the room agrees on. That’s a decision for the recap."
+        ],
+        "opener": "The agent wrote it, someone approved it, it broke at 2 am. Who gets paged, and who writes it up?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "speed-quiz",
+      "kind": "custom",
+      "slide": "activity",
+      "section": "Speed quiz",
+      "title": "Quiz: what’s 0.1 s worth?",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 45,
+      "topicIds": ["2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"],
+      "cue": "Tap your guess. One tap locks it.",
+      "prep": {
+        "points": ["From a board post this month: Google and Deloitte looked at over 30 million mobile sessions."],
+        "opener": "From the board: shave a tenth of a second off a mobile page. How much do retail sales move? Guess now.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "speed-results",
+      "kind": "custom",
+      "slide": "results",
+      "section": "Speed quiz",
+      "of": "speed-quiz",
+      "title": "About 8%",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": ["2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"],
+      "cue": "Every page in the flow had to get faster. Which of ours is the slow one?",
+      "prep": {
+        "points": [
+          "Retail conversions rose about 8%, travel about 10%.",
+          "The catch from the post: every page in the flow had to get faster, not just the homepage.",
+          "Ask: has anyone here sped something up and actually seen a number move?"
+        ],
+        "opener": "About 8% for retail, 10% for travel. Name one page or screen of ours you’d shave a tenth off first.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "clinic-cloud",
+      "kind": "clinic",
+      "slide": "activity",
+      "section": "Problem clinic",
+      "title": "What slowed you down most this month?",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 75,
+      "topicIds": [],
+      "cue": "One word. Nobody sees who typed what.",
+      "prep": {
+        "points": ["No problem posts this month, so this cloud is the clinic’s agenda."],
+        "opener": "No problem posts this month, so you set the agenda. One word: what slowed you down most?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "clinic-results",
+      "kind": "clinic",
+      "slide": "results",
+      "section": "Problem clinic",
+      "of": "clinic-cloud",
+      "title": "This month’s blockers",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Top two get three minutes each. One owner, one next step.",
+      "prep": {
+        "points": [
+          "Take the two biggest words. Three minutes each, then stop.",
+          "For each: one owner and one next step. Write both down for the recap.",
+          "If a niche tool from earlier fixes one of these, say so. That’s the best possible ending."
+        ],
+        "opener": "Biggest word first. Who’s willing to say thirty seconds about it?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "meme-boss",
+      "kind": "boss",
+      "slide": "meme",
+      "section": "Boss Round",
+      "meme": {
+        "panels": [
+          { "label": "With the agent", "text": "Reverse each word, done", "face": "smug" },
+          { "label": "Without it", "text": "Is it split or splice again", "face": "grumpy" }
+        ],
+        "caption": "Boss Round. No agents allowed."
+      },
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "prep": null
+    },
+    {
+      "id": "boss-intro",
+      "kind": "boss",
+      "slide": "title",
+      "section": "Boss Round",
+      "title": "Kers’ Boss Round",
+      "detail": "Three stages: predict the output, fill the blanks, then write it.",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Three stages. Phones for the first two, laptops for the last.",
+      "prep": {
+        "points": [
+          "Stage one and two are taps on any phone. Stage three is a laptop, tests run in the browser.",
+          "Scores are the room’s %. Nobody is named, nobody gets a leaderboard."
+        ],
+        "opener": "You lot tell me what to write all day. Let’s see if you can still code.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-predict",
+      "kind": "boss",
+      "slide": "activity",
+      "section": "Boss Round",
+      "title": "Predict the output",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 60,
+      "topicIds": [],
+      "cue": "Tap your answer on your phone. One tap locks it.",
+      "prep": {
+        "points": [],
+        "opener": "Stage one. Three numbers, one sort. What prints? No running it.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-predict-results",
+      "kind": "boss",
+      "slide": "results",
+      "section": "Boss Round",
+      "of": "boss-predict",
+      "title": "Who called it",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Anyone want to explain it?",
+      "prep": {
+        "points": [
+          "sort() with no compare function sorts as strings, so 10 comes before 9.",
+          "The fix is sort((a, b) => a - b). Ask who has shipped this bug."
+        ],
+        "opener": "It sorts as text, so 10 beats 9. Who here has shipped this exact bug? Hands up, cameras optional.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-fill",
+      "kind": "boss",
+      "slide": "activity",
+      "section": "Boss Round",
+      "title": "Fill the blank",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 90,
+      "topicIds": [],
+      "cue": "Tap the chips on your phone to fill the gaps.",
+      "prep": {
+        "points": [],
+        "opener": "Stage two. A palindrome check with two holes in it. Tap the chips to fill them.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-fill-results",
+      "kind": "boss",
+      "slide": "results",
+      "section": "Boss Round",
+      "of": "boss-fill",
+      "title": "The answer",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Who had another way?",
+      "prep": {
+        "points": [
+          "split turns the string into letters, reverse flips them, join glues them back.",
+          "Ask for a version without arrays. A two-pointer loop is the classic one."
+        ],
+        "opener": "split, reverse, join. Anyone who’d do it without making an array?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-write",
+      "kind": "boss",
+      "slide": "activity",
+      "section": "Boss Round",
+      "title": "Write it",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 300,
+      "topicIds": [],
+      "cue": "Laptops: write it and run the tests. Phones: cheer them on.",
+      "prep": {
+        "points": [
+          "Five minutes. Call out the coding count on the screen now and then.",
+          "Phones can’t code this one. They get a cheer button, so tell them to use it."
+        ],
+        "opener": "Final stage. Reverse every word, keep the order. Laptops, go. Phones, cheer.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-verdict",
+      "kind": "boss",
+      "slide": "results",
+      "section": "Boss Round",
+      "of": "boss-write",
+      "title": "Kers’ verdict",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Who passed? Show us how.",
+      "prep": {
+        "points": [
+          "Ask one person who passed to paste their solution in chat.",
+          "Ask what tripped people: the single word, or the empty string?"
+        ],
+        "opener": "Read the pass rate back. Anyone brave enough to paste theirs in chat?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "wrap-asks",
+      "kind": "wrap",
+      "slide": "content",
+      "section": "Wrap",
+      "title": "Before you go",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "One line: which tool from today will you actually try?",
+      "cards": [
+        { "kind": "note", "title": "Decisions and owners", "text": "read back from today’s notes" },
+        { "kind": "note", "title": "Post your niche tool", "text": "the board’s open till the month ends" },
+        { "kind": "note", "title": "One Radar link each", "text": "before next month" }
+      ],
+      "prep": {
+        "points": [
+          "Read back the owners and next steps you wrote down.",
+          "Ask the rarest-tool owners to post them on the board today."
+        ],
+        "opener": "Before you go: which tool from today will you install this week? One line in chat.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "rate-poll",
+      "kind": "wrap",
+      "slide": "activity",
+      "section": "Wrap",
+      "title": "Rate today’s meeting",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 45,
+      "topicIds": [],
+      "cue": "Vote on your phone. Be honest.",
+      "prep": {
+        "points": [],
+        "opener": "Last tap: how was it? Be honest, it’s anonymous, and we change things based on it.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "rate-results",
+      "kind": "wrap",
+      "slide": "results",
+      "section": "Wrap",
+      "of": "rate-poll",
+      "title": "How did we do?",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Thanks for being honest. We read every one.",
+      "prep": {
+        "points": ["If “Meh” or below has votes, ask for one thing to cut next time, in chat or on the board."],
+        "opener": "Read it back. Thanks. We read every one.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "thanks",
+      "kind": "wrap",
+      "slide": "text",
+      "section": "Wrap",
+      "title": "Thanks, guild. Go install something weird.",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "See you in January. Bring the tool.",
+      "prep": null
+    }
+  ],
+  "activities": [
+    { "segment": "warmup-cloud", "kind": "cloud", "prompt": "Your terminal setup, in one word", "options": [] },
+    { "segment": "warmup-poll", "kind": "poll", "prompt": "A CLI tool breaks. Your first move?", "options": ["Read the docs", "Read the source", "Paste the error into AI", "Reinstall it"] },
+    { "segment": "tools-cloud", "kind": "cloud", "prompt": "A tool you use that nobody here has heard of", "options": [] },
+    {
+      "segment": "tools-quiz",
+      "kind": "predict",
+      "prompt": "You run git oops. What just happened?",
+      "options": ["Commit and changes gone", "Commit undone, changes staged", "Remote history rewritten", "Git apologised"],
+      "config": { "code": "$ git config --global alias.oops 'reset --soft HEAD~1'\n$ git oops", "answer": 1 }
+    },
+    {
+      "segment": "radar-quiz",
+      "kind": "predict",
+      "prompt": "How many public repos leaked credentials?",
+      "options": ["12", "112", "1,122", "None, we’re fine"],
+      "config": { "code": "// Researchers searched public GitHub repos\n// for AI agents set to \"Don't Ask Again\".\nconst leaked = repos.filter(r => r.hasPlainTextSecrets)\nconsole.log(leaked.length)", "answer": 2 }
+    },
+    { "segment": "radar-poll", "kind": "poll", "prompt": "What can your coding agent do without asking?", "options": ["Nothing, ask every time", "Read only, ask to write", "Anything in a sandbox", "Don’t Ask Again"] },
+    { "segment": "topic-poll", "kind": "poll", "prompt": "End of 2027: most of my day is", "options": ["Writing code", "Reviewing agent code", "Writing specs and tests", "Meetings, still"] },
+    {
+      "segment": "speed-quiz",
+      "kind": "predict",
+      "prompt": "Mobile page 0.1 s faster. Retail conversions go up by?",
+      "options": ["About 1%", "About 8%", "About 25%", "About 80%"],
+      "config": { "code": "// Google + Deloitte, 30M+ mobile sessions\npage.loadTime -= 0.1 // seconds\nconsole.log(retail.conversions) // up by…?", "answer": 1 }
+    },
+    { "segment": "clinic-cloud", "kind": "cloud", "prompt": "One word: what slowed you down most this month?", "options": [] },
+    {
+      "segment": "boss-predict",
+      "kind": "predict",
+      "prompt": "What does this print?",
+      "options": ["[1, 9, 10]", "[10, 9, 1]", "[1, 10, 9]", "TypeError"],
+      "config": { "code": "const scores = [10, 9, 1]\nconsole.log(scores.sort())", "answer": 2 }
+    },
+    {
+      "segment": "boss-fill",
+      "kind": "fill",
+      "prompt": "Fill the blanks: is it a palindrome?",
+      "options": [],
+      "config": {
+        "code": "function isPalindrome(s) {\n  const clean = s.toLowerCase().replaceAll(' ', '')\n  return clean === clean.___('').___().join('')\n}",
+        "answers": ["split", "reverse"],
+        "decoys": ["sort", "slice", "map", "concat"]
+      }
+    },
+    { "segment": "boss-write", "kind": "boss", "prompt": "Reverse each word, keep the word order", "options": [], "config": { "problem": 2 } },
+    { "segment": "rate-poll", "kind": "poll", "prompt": "How was today’s meeting?", "options": ["Loved it", "Good", "Meh", "Not for me"] }
+  ]
+}

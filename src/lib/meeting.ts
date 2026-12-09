@@ -223,8 +223,12 @@ export interface MeetingState {
   hidden?: { activityId: string; words: string[] } | null
 }
 
-/** Admins see the meeting card on the board (Rehearse, Start) from this long before: the day before. */
-export const MEET_REHEARSE_MS = 24 * 3_600_000
+/**
+ * Admins see the meeting card on the board (Preview slides, Start with its
+ * Rehearse option) from this long before: a week, so the slides can be
+ * previewed and rehearsed as soon as the agenda exists, not only the day before.
+ */
+export const MEET_REHEARSE_MS = 7 * 24 * 3_600_000
 /**
  * Inside this long before the meeting, "Start" just starts it; earlier, it
  * asks first (going live a day early by accident is the risk). It is also

@@ -16,8 +16,10 @@ import { rehearsalLeft, rehearsalOn } from '@/lib/meet/liveRehearsal'
 
 type Mode = 'live' | 'rehearse'
 
-function until(ms: number): string {
+function until(ms: number, at: number): string {
   if (ms <= 0) return 'now'
+  // A day or more out: the day, not a pile of hours.
+  if (ms >= 24 * 3_600_000) return `on ${new Date(at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' })}`
   const m = Math.round(ms / 60_000)
   return m >= 60 ? `in ${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `in ${m} min`
 }
@@ -34,7 +36,7 @@ async function send(action: string, cycleId: string): Promise<MeetingState> {
 }
 
 /**
- * The meeting card at the top of the board for admins, from the day before
+ * The meeting card at the top of the board for admins, from a week before
  * the meeting (MEET_REHEARSE_MS) until it ends (docs/08-meeting-mode-v2.md).
  * Two actions: "Preview slides" opens the presenter screen in solo
  * rehearsal (/meet/present?rehearse=1: the real agenda and prep, sample
@@ -239,11 +241,11 @@ export function StartMeetingCardView({ s, now, busy, onStart, onReopen }: { s: M
     body = meeting.presenterId === s.me ? 'You’re presenting.' : s.presenterName ? `@${s.presenterName} is presenting. You can follow along or take over.` : 'Nobody is presenting yet.'
     action = <Link href="/meet/present" className={button}>Open the presenter screen</Link>
   } else if (!meeting.agenda.length) {
-    title = `The meeting is ${until(at - now)}`
+    title = `The meeting is ${until(at - now, at)}`
     body = 'There’s no agenda saved yet, so there’s nothing to present.'
     action = <Link href="/admin/run" className={button}>Build the agenda</Link>
   } else {
-    title = `Guild meeting ${until(at - now)} · ${time}`
+    title = `Guild meeting ${until(at - now, at)} · ${time}`
     body = prepped
       ? `Notes ready for ${prepped} of ${notable.length} ${meeting.agenda.some(x => x.slide) ? 'slides' : 'segments'}.`
       : 'Kers is still on his prep. Preview the slides before you start.'

@@ -257,7 +257,7 @@ for the agenda prompt) as a worked example, then this month's material as JSON.
 ## 9. Writing a month by hand
 
 1. Copy the latest `docs/agendas/YYYY-MM.json`, set `cycle` to the month's label, write to this page. Keep `ask` empty.
-2. Dry run (the default), then apply. The script checks the shape: every activity slide has exactly one activity, every results slide's `of` is an activity slide, memes are valid.
+2. Dry run (the default), then apply. The script checks the shape: every activity slide has exactly one activity, every results slide's `of` is an activity slide, memes are valid, and each activity is complete (poll options, a quiz's code and right answer, a fill's gaps). It also stores each activity on its slide, so the slide editor can change it later. Quizzes are `predict` activities (code, 2–4 tiles, `config.answer`): see December (`agendas/2026-12.json`).
    ```sh
    node --env-file=.env.local scripts/apply-agenda.mjs docs/agendas/2026-11.json          # check, prints the plan
    node --env-file=.env.local scripts/apply-agenda.mjs docs/agendas/2026-11.json --apply  # writes meetings.agenda

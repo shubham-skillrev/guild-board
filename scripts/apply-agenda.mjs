@@ -156,9 +156,39 @@ function checkMeme(m) {
   return errs
 }
 
+/**
+ * An activity against lib/meeting.ts cleanAgenda and lib/meet/bossStages.ts
+ * stageProblem: a poll has 2-4 options, a predict stage its code, 2-4 tiles
+ * and the right one, a fill stage a ___ gap per answer, a boss its problem.
+ */
+function checkActivity(a) {
+  const errs = []
+  const options = a.options ?? []
+  const config = a.config ?? {}
+  if (!['poll', 'cloud', 'boss', 'predict', 'fill'].includes(a.kind)) errs.push(`kind must be poll / cloud / boss / predict / fill`)
+  if (typeof a.prompt !== 'string' || !a.prompt.trim() || a.prompt.length > 200) errs.push('prompt must be 1-200 characters')
+  if (options.some(o => typeof o !== 'string' || !o.trim() || o.length > 80)) errs.push('options must be 1-80 characters each')
+  if ((a.kind === 'poll' || a.kind === 'predict') && (options.length < 2 || options.length > 4)) errs.push('needs 2-4 options')
+  if (a.kind === 'predict') {
+    if (typeof config.code !== 'string' || !config.code.trim() || config.code.length > 600) errs.push('config.code must be 1-600 characters')
+    if (!Number.isInteger(config.answer) || config.answer < 0 || config.answer >= options.length) errs.push('config.answer must be the right option\'s index')
+  }
+  if (a.kind === 'fill') {
+    const blanks = Math.min(2, (String(config.code ?? '').match(/_{3,}/g) ?? []).length)
+    if (!blanks || String(config.code).length > 600) errs.push('config.code needs one or two ___ gaps, up to 600 characters')
+    if (!Array.isArray(config.answers) || config.answers.length !== blanks || config.answers.some(t => typeof t !== 'string' || !t.trim())) errs.push('config.answers needs one token per gap')
+    if ([...(config.answers ?? []), ...(config.decoys ?? [])].length > 8) errs.push('at most 8 chips (answers and decoys)')
+  }
+  if (a.kind === 'boss' && !Number.isInteger(config.problem)) errs.push('config.problem must be a Boss problem id')
+  return errs
+}
+
 async function main() {
   const ref = JSON.parse(readFileSync(file, 'utf8'))
-  const errors = check(ref.agenda, ref.activities ?? [])
+  const errors = [
+    ...check(ref.agenda, ref.activities ?? []),
+    ...(ref.activities ?? []).flatMap(a => checkActivity(a).map(e => `activity "${a.segment}": ${e}`)),
+  ]
   if (errors.length) throw new Error(`${file} doesn't fit the agenda shape:\n  ${errors.join('\n  ')}`)
 
   const cycle = cycleArg
@@ -205,15 +235,19 @@ async function main() {
   }
 
   const at = new Date().toISOString()
+  // Each activity slide carries its activity, as the slide editor keeps it (lib/meeting.ts SlideActivity).
+  const activityOf = new Map((ref.activities ?? []).map(a => [a.segment, a]))
   const agenda = ref.agenda.map(s => {
     const ids = s.topicIds ?? []
     const ask = [...new Set(ids.flatMap(id => [...(people.get(id) ?? [])]))].slice(0, ASK_MAX)
+    const act = s.slide === 'activity' ? activityOf.get(s.id) : undefined
     return {
       id: s.id,
       kind: s.kind,
       ...(s.slide ? { slide: s.slide, section: s.section } : {}),
       ...(s.of ? { of: s.of } : {}),
       ...(s.duration_s ? { duration_s: s.duration_s } : {}),
+      ...(act ? { activity: { kind: act.kind, prompt: act.prompt, ...(act.options?.length ? { options: act.options } : {}), ...(act.config ? { config: act.config } : {}) } } : {}),
       ...(s.meme ? { meme: s.meme } : {}),
       title: (s.title ?? '').trim(),
       detail: (s.detail ?? '').trim(),

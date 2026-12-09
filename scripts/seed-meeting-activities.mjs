@@ -96,6 +96,7 @@ async function main() {
 
   console.log(`${cycle.label}: ${agenda.length} slides${dry ? ' (dry run)' : ''}${fromArg ? `, activities from ${fromArg}` : ''}`)
   const targeted = new Set()
+  let failed = 0
   for (const item of items) {
     // An activity lives on an activity slide (or an old segment without `slide`).
     const fits = s => !s.slide || s.slide === 'activity'
@@ -123,7 +124,12 @@ async function main() {
     const { error } = had
       ? await db.from('meeting_activities').update(row).eq('id', had.id)
       : await db.from('meeting_activities').insert({ ...row, status: 'ready' })
-    if (error) throw error
+    if (error) {
+      // Keep going: one row the database refuses (a Boss stage before migration 050) shouldn't strand the rest.
+      const hint = /check constraint/i.test(error.message) && (item.activity === 'predict' || item.activity === 'fill') ? ' (apply migration 050 for quiz and Boss stage kinds, then re-run)' : ''
+      console.log(`  FAIL  ${seg.id}: ${error.message}${hint}`)
+      failed++
+    }
   }
 
   const ids = new Set(agenda.map(s => s.id))
@@ -136,6 +142,7 @@ async function main() {
       }
     }
   }
+  if (failed) throw new Error(`${failed} activit${failed === 1 ? 'y' : 'ies'} not written (see FAIL above).`)
   console.log('Done.')
 }
 
