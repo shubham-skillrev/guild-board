@@ -6,12 +6,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from '@phosphor-icons/react/dist/ssr'
 import { Kers } from '@/components/kers/Kers'
 import { useGuestGate } from '@/components/auth/GuestGate'
-import { SpotlightInvite } from '@/components/showtell/SpotlightInvite'
 import { NudgeCard } from '@/components/board/NudgeCard'
 import { GettingStarted } from '@/components/board/GettingStarted'
-import { VolunteerModal } from '@/components/showtell/ShowAndTell'
 import { AddLink } from '@/components/radar/RadarSection'
-import { useShowTell } from '@/components/showtell/useShowTell'
 import type { Step, StepKind } from '@/lib/guild/nextSteps'
 
 /* ✕ puts a step away for a week. The survey gives up after three. */
@@ -39,16 +36,15 @@ function snooze(kind: StepKind) {
 
 /**
  * One Kers card at the top of the board: the single most useful thing this
- * person could do next (an invitation to answer, a note, their first week,
- * the survey, the demo slot, the Radar). Closing or "Not now" moves to the
- * next one, so the board never stacks a pile of banners.
+ * person could do next (a note, their first week, the survey, the Radar).
+ * Closing or "Not now" moves to the next one, so the board never stacks a
+ * pile of banners.
  */
 export function KersSlot() {
   const reduce = useReducedMotion()
   const { blockGuest } = useGuestGate()
-  const { data: showTell, refresh } = useShowTell()
   const [steps, setSteps] = useState<Step[] | null>(null)
-  const [modal, setModal] = useState<'volunteer' | 'radar' | null>(null)
+  const [modal, setModal] = useState<'radar' | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -65,28 +61,16 @@ export function KersSlot() {
   const step = steps?.[0]
 
   let card: React.ReactNode = null
-  const month = showTell?.cycle?.label ?? 'next'
   const primary = 'press inline-flex h-8 shrink-0 items-center rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85 pointer-coarse:h-10'
-  if (step?.kind === 'invite') card = <SpotlightInvite onDone={advance} />
-  else if (step?.kind === 'note') card = <NudgeCard onDone={advance} />
+  if (step?.kind === 'note') card = <NudgeCard onDone={advance} />
   else if (step?.kind === 'getting_started') card = <GettingStarted onDone={advance} />
   else if (step?.kind === 'survey') {
     card = (
       <Ask
         title="Two minutes for the guild?"
-        body="Seven quick questions on what would make the meeting worth your hour."
+        body="Five quick questions on what would make the meeting worth your hour."
         action={<Link href="/survey" className={primary}>Answer the survey</Link>}
         onHide={() => notNow('survey')}
-      />
-    )
-  } else if (step?.kind === 'volunteer') {
-    const idea = shortIdea(step.idea)
-    card = (
-      <Ask
-        title="The demo slot is still open"
-        body={idea ? `You said you could show “${idea}”. Ten minutes at the ${month} meeting.` : `Ten minutes at the ${month} meeting: a tool, a script, a bug that ate your week.`}
-        action={<button type="button" className={primary} onClick={() => { if (!blockGuest()) setModal('volunteer') }}>Take the slot</button>}
-        onHide={() => notNow('volunteer')}
       />
     )
   } else if (step?.kind === 'radar') {
@@ -116,24 +100,10 @@ export function KersSlot() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {modal === 'volunteer' && (
-          <VolunteerModal
-            meeting={showTell?.cycle?.label ?? 'next'}
-            initialTitle={step?.kind === 'volunteer' ? step.idea ?? '' : ''}
-            onClose={() => setModal(null)}
-            onDone={() => { refresh(); advance() }}
-          />
-        )}
         {modal === 'radar' && <AddLink onClose={() => setModal(null)} onDone={advance} />}
       </AnimatePresence>
     </>
   )
-}
-
-/** An idea as a short quote: no trailing full stop, at most ~60 characters. */
-function shortIdea(idea: string | null | undefined): string {
-  const t = (idea ?? '').trim().replace(/[.!\s]+$/, '')
-  return t.length > 60 ? `${t.slice(0, 57).trimEnd()}…` : t
 }
 
 /**

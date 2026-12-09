@@ -6,12 +6,11 @@ import { cleanDuration } from './meet/timer.ts'
  * Shapes shared by the Run tab, meeting mode and the API (migration 041).
  */
 
-export type SegmentKind = 'warmup' | 'radar' | 'showtell' | 'topic' | 'clinic' | 'boss' | 'wrap' | 'custom'
+export type SegmentKind = 'warmup' | 'radar' | 'topic' | 'clinic' | 'boss' | 'wrap' | 'custom'
 
 export const KIND_LABELS: Record<SegmentKind, string> = {
   warmup: 'Warm-up',
   radar: 'Radar',
-  showtell: 'Show & Tell',
   topic: 'Topic',
   clinic: 'Problem clinic',
   boss: 'Boss Round',
@@ -48,7 +47,7 @@ export interface Prep {
  *   note  a short line, with an optional second (plain text)
  */
 export type Card =
-  | { kind: 'news'; title: string; source: string; url?: string; why: string; from?: 'member' | 'digest' }
+  | { kind: 'news'; title: string; source: string; url?: string; why: string; from?: 'member' | 'digest'; image?: string }
   | { kind: 'post'; postId: string }
   | { kind: 'side'; label: string; text: string }
   | { kind: 'note'; title: string; text?: string }
@@ -92,6 +91,8 @@ export type MemeFace = (typeof MEME_FACES)[number]
 export interface Meme {
   src?: string
   alt?: string
+  /** An image meme's setup line, above the picture ("Me, after clicking Don't Ask Again"). */
+  top?: string
   panels?: { label: string; text: string; face: MemeFace }[]
   caption?: string
 }
@@ -278,6 +279,20 @@ export function meetingDone(m: { startedAt: string | null; endedAt: string | nul
   return new Date(m.startedAt).getTime() >= at - MEET_LEAD_MS
 }
 
+/**
+ * Kers drafts the recap by himself once the meeting is over: when the admin
+ * ends it, or this long after its planned start (12:15 for an 11:00
+ * meeting), whichever comes first. Only a draft: posting it stays a click.
+ */
+export const RECAP_AUTO_MS = 75 * 60_000
+
+/** Whether the recap is due: the real meeting has ended, or RECAP_AUTO_MS has passed since its planned start. */
+export function recapDue(m: { startedAt: string | null; endedAt: string | null } | null | undefined, meetingAt: string | null | undefined, now = Date.now()): boolean {
+  if (meetingDone(m, meetingAt)) return true
+  const at = meetingAt ? new Date(meetingAt).getTime() : NaN
+  return Number.isFinite(at) && now >= at + RECAP_AUTO_MS
+}
+
 /** After End, the board card offers "Reopen meeting" for this long (answers kept). */
 export const REOPEN_MS = 3_600_000
 
@@ -381,9 +396,16 @@ export const MEME_BUCKET = 'meeting-memes'
 const LOCAL_MEME = /^\/meet\/memes\/[\w.\-]+\.(png|jpe?g|gif|webp|svg)$/i
 const UPLOADED_MEME = new RegExp(`^https://[a-z0-9-]+\\.supabase\\.co/storage/v1/object/public/${MEME_BUCKET}/[\\w.\\-]+\\.(png|jpe?g|gif|webp)$`, 'i')
 
-/** Whether a meme image's src is one we serve: a file under /meet/memes/, or an upload in the meme bucket. */
+/**
+ * Meme and GIF hosts a slide may link straight to: their files are made to be
+ * embedded, and linking keeps copies of other people's memes out of this
+ * (public) repo. https only; the page sends no referrer.
+ */
+const HOTLINK_MEME = /^https:\/\/(media\d?\.giphy\.com|i\.giphy\.com|media\.tenor\.com|i\.imgflip\.com|i\.imgur\.com|upload\.wikimedia\.org)\/[^\s"'<>]+$/i
+
+/** Whether a meme image's src is one we show: a file under /meet/memes/, an upload in the meme bucket, or a GIF/meme host. */
 export function memeSrcOk(src: string): boolean {
-  return LOCAL_MEME.test(src) || UPLOADED_MEME.test(src)
+  return LOCAL_MEME.test(src) || UPLOADED_MEME.test(src) || HOTLINK_MEME.test(src)
 }
 
 /** A meme as the file or the editor sent it: an image (under /meet/memes/ or uploaded), or Kers panels. Null when empty. */
@@ -402,8 +424,9 @@ export function cleanMeme(raw: unknown): Meme | null {
     .slice(0, 2)
   const caption = str(r.caption, LIMITS.memeText)
   const alt = str(r.alt, LIMITS.cardText)
+  const top = src ? str(r.top, LIMITS.memeText) : ''
   if (!src && !panels.length && !caption) return null
-  return { ...(src ? { src, alt } : {}), ...(panels.length ? { panels } : {}), ...(caption ? { caption } : {}) }
+  return { ...(src ? { src, alt } : {}), ...(top ? { top } : {}), ...(panels.length ? { panels } : {}), ...(caption ? { caption } : {}) }
 }
 
 /** A link a phone may open: http(s) only, else nothing. */
@@ -428,7 +451,9 @@ export function cleanCard(raw: unknown): Card | null {
       if (!title) return null
       const url = cleanUrl(r.url)
       const from = r.from === 'member' || r.from === 'digest' ? r.from : undefined
-      return { kind: 'news', title, source: str(r.source, LIMITS.source), ...(url ? { url } : {}), why: str(r.why, LIMITS.cardText), ...(from ? { from } : {}) }
+      // A screenshot or the article's own preview picture (https only, hotlinked, never fetched by us).
+      const image = cleanUrl(r.image)
+      return { kind: 'news', title, source: str(r.source, LIMITS.source), ...(url ? { url } : {}), why: str(r.why, LIMITS.cardText), ...(from ? { from } : {}), ...(image?.startsWith('https://') ? { image } : {}) }
     }
     case 'post':
       return typeof r.postId === 'string' && UUID.test(r.postId) ? { kind: 'post', postId: r.postId } : null

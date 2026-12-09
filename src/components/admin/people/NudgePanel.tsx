@@ -85,7 +85,7 @@ export function NudgePanel({
   }
 
   const setRole = async (p: Person, role: 'viewer' | 'user' | 'admin') => {
-    if (role === 'admin' && !window.confirm(`Make ${p.name} a guild admin? They'll be able to run everything, including nudges, the meeting and Kers' draw. Only someone with database access can undo this.`)) return
+    if (role === 'admin' && !window.confirm(`Make ${p.name} a guild admin? They'll be able to run everything, including nudges and the meeting. Only someone with database access can undo this.`)) return
     const res = await fetch('/api/admin/roles', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -146,7 +146,6 @@ export function NudgePanel({
             <dt className="text-ink-muted">Posts · comments*</dt><dd className="text-ink tabular">{one.namedPosts} · {one.namedComments}</dd>
             <dt className="text-ink-muted">Votes · demos</dt><dd className="text-ink tabular">{one.votes} · {one.demos}</dd>
             <dt className="text-ink-muted">App · push</dt><dd className="text-ink">{one.app ? 'Yes' : 'No'} · {one.push ? 'On' : 'Off'}</dd>
-            {one.survey?.demoIdea && (<><dt className="text-ink-muted">Could show</dt><dd className="text-ink">{one.survey.demoIdea}</dd></>)}
             {one.survey?.learnNext && (<><dt className="text-ink-muted">Wants to learn</dt><dd className="text-ink">{one.survey.learnNext}</dd></>)}
           </dl>
           {!readOnly && one.member && one.userId && !one.isAdmin && (

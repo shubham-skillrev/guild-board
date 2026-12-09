@@ -24,10 +24,7 @@ function draftFacts(p: Person) {
     has_demoed: p.demos > 0,
     survey: p.survey
       ? {
-          could_show_something: p.survey.demo,
-          what_they_would_show: p.survey.demoIdea,
           want_to_learn: p.survey.learnNext,
-          nominated_someone: !!p.survey.nominated,
         }
       : null,
   }
@@ -40,9 +37,8 @@ const SYSTEM = [
   'first person, warm, plain, like a Slack DM to a colleague. English only.',
   '',
   'Each note: 2 or 3 sentences, under 280 characters, one clear ask.',
-  '- Build it on what the person told us: what they would show, what they want to',
-  '  learn. If they said they could show something, ask them to take a demo slot.',
-  '  If they want to learn something, mention the guild is a good place to ask.',
+  '- Build it on what the person told us: what they want to learn. If they want',
+  '  to learn something, mention the guild is a good place to ask.',
   '- If has_account is false, invite them to join (the link is added for you).',
   '- Never mention visits, activity, how often they come, being quiet or missing,',
   '  tracking, levels, or numbers about them. Never guilt, never pressure.',
@@ -59,11 +55,8 @@ export interface Draft {
 function fallbackDraft(p: Person): string {
   const first = p.name.replace(/^@/, '').split(/\s+/)[0]
   if (!p.member) {
-    return p.survey?.demoIdea
-      ? `Hi ${first}, thanks for the survey! You mentioned you could show "${p.survey.demoIdea}". Join the guild and grab a demo slot, it would be great to see.`
-      : `Hi ${first}, thanks for answering the guild survey! Come join us on GuildBoard, it takes one tap with your SkillRev Google account.`
+    return `Hi ${first}, thanks for answering the guild survey! Come join us on GuildBoard, it takes one tap with your SkillRev Google account.`
   }
-  if (p.survey?.demoIdea) return `Hi ${first}, you said in the survey you could show "${p.survey.demoIdea}". Want to take the demo slot at the next meeting? Ten minutes, no slides.`
   if (p.survey?.learnNext) return `Hi ${first}, you wanted to learn about ${p.survey.learnNext}. Drop it on the board as a topic, I bet others want it too.`
   return `Hi ${first}, the guild board is open for this month's topics. Is there something you've been wanting to talk about? Post it, even half-formed.`
 }

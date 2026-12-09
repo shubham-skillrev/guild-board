@@ -42,7 +42,6 @@ export function surveyImage(stats: SurveyStats, role: Role | 'all'): ImageRespon
             <div style={{ display: 'flex', fontSize: 160, fontWeight: 700, letterSpacing: -6, lineHeight: 1 }}>{String(stats.total)}</div>
             <div style={{ display: 'flex', fontSize: 28, color: SOFT, marginTop: 8 }}>answers</div>
             <Figure value={stats.newVoices} label="without an account" />
-            <Figure value={stats.couldDemo} label="could show something" />
           </div>
 
           <Bars title="What would make them join" bars={q('join').slice(0, 6)} total={stats.total} width={620} />

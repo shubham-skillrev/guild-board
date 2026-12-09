@@ -14,12 +14,10 @@ export function peopleBriefing(people: Person[]) {
     quiet: members.filter(p => p.level === 'quiet').length,
     went_quiet_this_month: members.filter(p => p.wentQuiet).length,
     survey_without_account: people.filter(p => !p.member).length,
-    could_show_something: people.filter(p => p.survey?.demo === 'yes' || p.survey?.demo === 'maybe').length,
     can_be_nudged_now: people.filter(p => p.canNudge).length,
   }
   const actions = [
     facts.survey_without_account ? `Invite the ${facts.survey_without_account} survey people waiting at the door` : '',
-    facts.could_show_something ? `Ask the ${facts.could_show_something} who could show something to take a demo slot` : '',
     facts.went_quiet_this_month ? `Send a friendly note to the ${facts.went_quiet_this_month} who went quiet` : '',
   ].filter(Boolean)
   const lit = facts.driving_it + facts.regulars

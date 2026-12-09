@@ -1,12 +1,12 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { aiJson } from '@/lib/ai'
-import { openCycle, slotsFor } from '@/lib/guild/demos'
+import { openCycle } from '@/lib/guild/cycle'
 import { serializeTopic } from '@/lib/utils/anonymity'
 import { RADAR_TOP } from '@/lib/radar'
 import { escapeSlack, extLink, appLink } from '@/lib/slack/send'
 import { OUTCOME_LABELS } from '@/lib/constants'
-import { cleanAgenda, cleanCards, cleanMeme, cleanUrl, LIMITS, sectionsOf, type Card, type Meeting, type Prep, type Segment } from '@/lib/meeting'
+import { cleanAgenda, cleanCards, cleanMeme, cleanUrl, LIMITS, recapDue, sectionsOf, type Card, type Meeting, type Prep, type Segment } from '@/lib/meeting'
 import { AGENDA_SCHEMA, AGENDA_SYSTEM, exampleFor, type ReferenceAgenda } from '@/lib/meetingPrompts'
 import reference from '../../../docs/agendas/2026-11.json'
 
@@ -277,8 +277,21 @@ export function agendaMessage(label: string, meetingAt: string | null, m: Meetin
     const minutes = !first.slide && first.minutes ? ` (${first.minutes} min)` : ''
     return `• *${escapeSlack(sec.title)}*${minutes}${detail ? `: ${escapeSlack(detail)}` : ''}`
   })
+  // A teaser: what the room gets to do, and the first quiz question to chew on before it starts.
+  const acts = m.agenda.map(s => s.activity).filter((a): a is NonNullable<typeof a> => !!a)
+  const count = (k: string[]) => acts.filter(a => k.includes(a.kind)).length
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const bits = [
+    count(['predict', 'fill']) ? plural(count(['predict', 'fill']), 'quiz', 'quizzes') : '',
+    count(['poll']) ? plural(count(['poll']), 'poll', 'polls') : '',
+    count(['cloud']) ? plural(count(['cloud']), 'word cloud', 'word clouds') : '',
+    count(['boss']) ? 'a live coding round' : '',
+  ].filter(Boolean)
+  const firstQuiz = acts.find(a => a.kind === 'predict')?.prompt
   const text = [
     `*${escapeSlack(label)} guild meeting* · ${when(meetingAt)} IST`,
+    bits.length ? `Bring your phone: ${bits.join(', ')}. All anonymous.` : '',
+    firstQuiz ? `Warm-up teaser: _${escapeSlack(firstQuiz)}_ Answer it live.` : '',
     ...lines,
     m.meetUrl ? `Join: ${extLink(m.meetUrl, 'the call')}` : '',
     `Vote and add to the Radar on ${appLink('/board', 'GuildBoard')}`,
@@ -297,31 +310,45 @@ export function recapMessage(label: string, m: Meeting) {
 }
 
 /**
+ * The recap, drafted once by itself (lib/meeting.ts recapDue): on End, at
+ * 12:15 by cron, or when an admin opens the Run tab after either. Writes
+ * only while there's no recap yet, so an admin's words are never replaced.
+ */
+export async function autoRecap(cycle: { id: string; label: string; meeting_at: string | null }, now = Date.now()): Promise<{ drafted: boolean; reason?: string }> {
+  const m = await getMeeting(cycle.id)
+  if (m.recap) return { drafted: false, reason: 'has_recap' }
+  if (!recapDue(m, cycle.meeting_at, now)) return { drafted: false, reason: 'not_due' }
+  const { recap } = await draftRecap(cycle.id, cycle.label, m)
+  if (!recap.trim()) return { drafted: false, reason: 'empty' }
+  const { data, error } = await createAdminClient()
+    .from('meetings')
+    .update({ recap, updated_at: new Date().toISOString() })
+    .eq('cycle_id', cycle.id)
+    .is('recap', null)
+    .select('cycle_id')
+  if (error) return { drafted: false, reason: error.message }
+  return { drafted: !!data?.length, ...(data?.length ? {} : { reason: 'raced' }) }
+}
+
+/**
  * Kers' first draft of the recap, from what was actually captured: the
- * agenda, the notes and decisions, topic outcomes and Show & Tell. Written
+ * agenda, the notes and decisions, and topic outcomes. Written
  * as the organiser (it's posted under their name in Slack), plain, short.
  * Falls back to a list built straight from the notes.
  */
 export async function draftRecap(cycleId: string, label: string, m: Meeting): Promise<{ recap: string; byAi: boolean }> {
   const admin = createAdminClient()
-  const [{ data: topics }, slots] = await Promise.all([
-    admin.from('topics').select('title, outcome_tag, outcome_note').eq('cycle_id', cycleId).eq('is_deleted', false).not('outcome_tag', 'is', null),
-    slotsFor(admin, cycleId),
-  ])
+  const { data: topics } = await admin.from('topics').select('title, outcome_tag, outcome_note').eq('cycle_id', cycleId).eq('is_deleted', false).not('outcome_tag', 'is', null)
   const decisions = m.notes.filter(n => n.decision)
   const facts = {
     month: label,
     agenda: m.agenda.filter(s => s.slide !== 'meme' && s.title).map(s => ({ title: s.title, detail: s.detail })),
     notes: m.notes.map(n => ({ text: n.text, owner: n.owner, decision: n.decision })),
     topic_outcomes: (topics ?? []).map(t => ({ title: t.title, outcome: OUTCOME_LABELS[t.outcome_tag] ?? t.outcome_tag, note: t.outcome_note })),
-    spotlight: slots.spotlight ? { by: slots.spotlight.username, title: slots.spotlight.title } : null,
-    demo: slots.demo ? { by: slots.demo.username, title: slots.demo.title } : null,
   }
 
   const fallback = [
     `Thanks to everyone who came to the ${label} guild meeting.`,
-    slots.spotlight ? `Spotlight: @${slots.spotlight.username}${slots.spotlight.title ? ` on ${slots.spotlight.title}` : ''}.` : '',
-    slots.demo ? `Demo: @${slots.demo.username}${slots.demo.title ? ` showed ${slots.demo.title}` : ''}.` : '',
     decisions.length ? `Decisions:\n${decisions.map(d => `- ${d.text}${d.owner ? ` (${d.owner})` : ''}`).join('\n')}` : '',
     (topics ?? []).length ? `Topics: ${(topics ?? []).map(t => `${t.title} (${OUTCOME_LABELS[t.outcome_tag] ?? t.outcome_tag})`).join('; ')}.` : '',
     'Next month’s board is open: post what you want to hear about.',
@@ -335,8 +362,8 @@ export async function draftRecap(cycleId: string, label: string, m: Meeting): Pr
       'Slack by the organiser under their own name. Plain, warm, short: under 900 characters.',
       'Use only what is in the input: who presented, decisions and owners, topic outcomes.',
       'Never invent names, numbers, decisions or links. Thank presenters by their @handle.',
-      'Structure: one thank-you line, then short lines for Show & Tell, decisions (with',
-      'owners) and topics, then one line inviting people to next month\'s board. No emoji.',
+      'Structure: one thank-you line, then short lines for what was presented, decisions',
+      '(with owners) and topics, then one line inviting people to next month\'s board. No emoji.',
     ].join('\n'),
     prompt: JSON.stringify(facts, null, 2),
     schema: { type: 'object', properties: { recap: { type: 'string' } }, required: ['recap'] },

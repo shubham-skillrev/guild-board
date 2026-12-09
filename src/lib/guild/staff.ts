@@ -6,7 +6,7 @@ export interface Staff {
   userId: string
   isAdmin: boolean
   /** A viewer (migration 043) sees the control room's analytics, read-only:
-   *  no Run tab, no nudges, no Kers' draw, no edits. */
+   *  no Run tab, no nudges, no edits. */
   readOnly: boolean
 }
 

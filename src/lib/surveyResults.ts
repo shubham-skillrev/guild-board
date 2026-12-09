@@ -19,7 +19,7 @@ export async function getSurveyRows(): Promise<SurveyRow[]> {
   const admin = createAdminClient()
   const { data } = await admin
     .from('survey_responses')
-    .select('id, name, email, verified, role, attended, join_reasons, join_other, learn_next, demo, demo_idea, nominee_name, nominee_why, meeting_slot, updated_at')
+    .select('id, name, email, verified, role, attended, join_reasons, join_other, learn_next, meeting_slot, updated_at')
     .eq('survey', SURVEY_KEY)
     .order('updated_at', { ascending: false })
 
@@ -37,9 +37,6 @@ export async function getSurveyRows(): Promise<SurveyRow[]> {
     join_reasons: r.join_reasons ?? [],
     join_other: r.join_other ?? '',
     learn_next: r.learn_next ?? '',
-    demo_idea: r.demo_idea ?? '',
-    nominee_name: r.nominee_name ?? '',
-    nominee_why: r.nominee_why ?? '',
     member: members.has(r.email),
   }))
 }

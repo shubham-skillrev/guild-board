@@ -67,7 +67,7 @@ export default async function RunPage() {
             {recapCycle && recapMeeting && (
               <div className="rounded-[20px] border border-border bg-paper p-5">
                 {recapCycle.id !== current.id && <p className="mb-2 text-meta text-ink-muted">{recapCycle.label}</p>}
-                <RecapPanel key={recapCycle.id} initial={recapMeeting} />
+                <RecapPanel key={recapCycle.id} initial={recapMeeting} meetingAt={recapCycle.meeting_at ?? null} />
               </div>
             )}
             {!recapCycle && (

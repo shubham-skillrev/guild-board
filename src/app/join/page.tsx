@@ -3,7 +3,7 @@
 //          board, and one tap to join with Google. Linked from Kers' Slack
 //          drafts for people without an account (?n= greets them by name),
 //          and shareable as-is. Members are sent to the board.
-// DB TABLES: (read) cycles, topics, demos, users via getGuildSnapshot
+// DB TABLES: (read) cycles, topics, users via getGuildSnapshot
 
 import type { Metadata } from 'next'
 import Link from 'next/link'

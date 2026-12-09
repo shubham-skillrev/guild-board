@@ -38,7 +38,7 @@ import { createClient } from '@supabase/supabase-js'
 const LIMITS = { title: 80, detail: 400, point: 200, opener: 240, points: 3, topics: 3, segments: 40, cue: 120, cards: 6, cardTitle: 120, cardText: 180, source: 60, label: 40, url: 500, section: 40, memeText: 90 }
 const SLIDES = ['title', 'content', 'activity', 'results', 'text', 'meme']
 const FACES = ['smug', 'proud', 'dramatic', 'excited', 'bored', 'nosy', 'sleepy', 'grumpy', 'relieved', 'lonely']
-const KINDS = ['warmup', 'radar', 'showtell', 'topic', 'clinic', 'boss', 'wrap', 'custom']
+const KINDS = ['warmup', 'radar', 'topic', 'clinic', 'boss', 'wrap', 'custom']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ASK_MAX = 20
 
@@ -120,6 +120,7 @@ function checkCard(c) {
       text(c.why, LIMITS.cardText, 'why')
       if (c.url !== undefined && !(typeof c.url === 'string' && /^https?:\/\/\S+$/i.test(c.url) && c.url.length <= LIMITS.url)) errs.push('url must be an http(s) link')
       if (c.from !== undefined && !['member', 'digest'].includes(c.from)) errs.push('from must be member or digest')
+      if (c.image !== undefined && !(typeof c.image === 'string' && /^https:\/\/\S+$/i.test(c.image) && c.image.length <= LIMITS.url)) errs.push('image must be an https link')
       break
     case 'post':
       if (!UUID.test(c.postId ?? '')) errs.push('postId must be a post id')
@@ -142,7 +143,11 @@ function checkCard(c) {
 function checkMeme(m) {
   if (!m || typeof m !== 'object') return ['missing']
   const errs = []
-  if (m.src !== undefined && !/^\/meet\/memes\/[\w.\-]+\.(png|jpe?g|gif|webp|svg)$/i.test(m.src)) errs.push('src must be /meet/memes/<file>.png|jpg|gif|webp|svg')
+  // Mirrors lib/meeting.ts memeSrcOk: a local file, or a GIF/meme host's https link.
+  const local = /^\/meet\/memes\/[\w.\-]+\.(png|jpe?g|gif|webp|svg)$/i
+  const hosted = /^https:\/\/(media\d?\.giphy\.com|i\.giphy\.com|media\.tenor\.com|i\.imgflip\.com|i\.imgur\.com|upload\.wikimedia\.org)\/[^\s"'<>]+$/i
+  if (m.src !== undefined && !local.test(m.src) && !hosted.test(m.src)) errs.push('src must be /meet/memes/<file> or a giphy / tenor / imgflip / imgur / wikimedia https link')
+  if ((m.top ?? '').length > LIMITS.memeText) errs.push(`top over ${LIMITS.memeText}`)
   if (m.src && !m.alt) errs.push('an image needs alt text')
   const panels = m.panels ?? []
   if (!m.src && !panels.length && !m.caption) errs.push('needs src, panels or a caption')

@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { openCycle, slotsFor } from '@/lib/guild/demos'
+import { openCycle } from '@/lib/guild/cycle'
 import { getMeeting } from '@/lib/guild/meeting'
 
 const DAY = 86_400_000
@@ -12,9 +12,8 @@ export async function runBriefing() {
   if (!cycle) {
     return { facts: { month: null }, actions: ['Open the next month'], fallback: 'No month is open. The board is a ghost town, and not the fun anonymous kind. Open the next month.' }
   }
-  const [m, slots, { count: picked }] = await Promise.all([
+  const [m, { count: picked }] = await Promise.all([
     getMeeting(cycle.id),
-    slotsFor(admin, cycle.id),
     admin.from('topics').select('id', { count: 'exact', head: true }).eq('cycle_id', cycle.id).eq('is_selected', true).eq('is_deleted', false),
   ])
   const days = cycle.meeting_at ? Math.ceil((new Date(cycle.meeting_at).getTime() - Date.now()) / DAY) : null
@@ -24,8 +23,6 @@ export async function runBriefing() {
     agenda_ready: m.agenda.length > 0,
     agenda_posted: !!m.agendaPostedAt,
     call_link_set: !!m.meetUrl,
-    spotlight_booked: !!slots.spotlight,
-    demo_booked: !!slots.demo,
     topics_picked: picked ?? 0,
     recap_posted: !!m.recapPostedAt,
   }

@@ -56,7 +56,6 @@ export default async function PulsePage() {
           <p className="mt-3 text-footnote text-ink-muted">
             This month: {facts.cycle.topics} topic{facts.cycle.topics === 1 ? '' : 's'}, {facts.cycle.comments} comment{facts.cycle.comments === 1 ? '' : 's'}
             , {facts.cycle.votes} vote{facts.cycle.votes === 1 ? '' : 's'}, {facts.radar} Radar link{facts.radar === 1 ? '' : 's'}.
-            Show & Tell: Spotlight {facts.showTell.spotlight ? 'booked' : 'open'}, demo {facts.showTell.demo ? 'booked' : 'open'}.
           </p>
         )}
       </section>

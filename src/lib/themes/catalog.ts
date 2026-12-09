@@ -211,7 +211,7 @@ const ENTRIES: Entry[] = [
     'Show a tool', 'Built an internal tool or dashboard people actually use? Show it.'],
   ['demo-day', 'show_tell', 'Demo Month', 'Show a live demo.', 'demo', "This month's theme: demo day",
     "Five minutes, one screen, something working. A feature, a prototype, a proof of concept. Post what you'll demo so we can plan the hour around it.",
-    'Offer a demo', 'Got something you can demo in five minutes? Post it and claim a slot.'],
+    'Offer a demo', 'Got something you can demo in five minutes? Post it.'],
   ['ai-builds', 'show_tell', 'AI Build Month', 'Show something you built with AI.', 'AI', "This month's theme: things built with AI",
     'An agent, a bot, a script written mostly by a model, an app built on an LLM API. Show what you made, and where the AI helped or got in the way.',
     'Show an AI build', "Built something with AI? Show it, and where the AI helped or didn't."],

@@ -1,7 +1,6 @@
 // ROUTE: /survey (public, no login)
 // PURPOSE: The guild survey: what would make people at SkillRev come to the
-//          monthly meeting, who would show something, who deserves the
-//          Spotlight. Anyone can answer with a name and @skillrev.dev email;
+//          monthly meeting. Anyone can answer with a name and @skillrev.dev email;
 //          "Fill with Google" signs them up and fills both in.
 // DB TABLES: survey_responses, users (read here only for a signed-in viewer),
 //            surveys (closed: the form gives way to a note)
@@ -21,7 +20,7 @@ import { getGuildSnapshot } from '@/lib/guild/snapshot'
 
 const SITE = process.env.NEXT_PUBLIC_APP_URL || 'https://guildboard.skillrev.in'
 const TITLE = 'What would make the guild worth your hour?'
-const DESCRIPTION = 'Two minutes, seven questions. Help shape the SkillRev guild meeting, for devs, DevOps, QA, PMs and scrum masters alike.'
+const DESCRIPTION = 'Two minutes, five questions. Help shape the SkillRev guild meeting, for devs, DevOps, QA, PMs and scrum masters alike.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -67,10 +66,6 @@ async function getViewer(): Promise<{ viewer: SurveyViewer | null; initial: Surv
     join_reasons: answer.join_reasons ?? [],
     join_other: answer.join_other ?? '',
     learn_next: answer.learn_next ?? '',
-    demo: answer.demo,
-    demo_idea: answer.demo_idea ?? '',
-    nominee_name: answer.nominee_name ?? '',
-    nominee_why: answer.nominee_why ?? '',
     meeting_slot: answer.meeting_slot,
   }
   return { viewer, initial, answeredAt: answer.updated_at }

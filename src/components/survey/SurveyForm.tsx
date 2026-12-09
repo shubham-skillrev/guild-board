@@ -13,7 +13,6 @@ import type { GuildSnapshot } from '@/lib/guild/snapshot'
 import { cn } from '@/lib/utils/cn'
 import {
   ATTENDED,
-  DEMO,
   EMPTY_ANSWERS,
   JOIN_REASONS,
   LIMITS,
@@ -30,17 +29,15 @@ export interface SurveyViewer {
   needsUsername: boolean
 }
 
-const QUESTION_COUNT = 7
+const QUESTION_COUNT = 5
 
-/** How many of the seven questions have an answer, for the progress meter. */
+/** How many of the five questions have an answer, for the progress meter. */
 function answered(a: SurveyAnswers): number {
   return [
     a.role,
     a.attended,
     a.join_reasons.length > 0,
     a.learn_next.trim(),
-    a.demo,
-    a.nominee_name.trim(),
     a.meeting_slot,
   ].filter(Boolean).length
 }
@@ -250,57 +247,7 @@ export function SurveyForm({
                 />
               </Question>
 
-              <Question
-                n={5}
-                title="Could you show something in 5 to 10 minutes?"
-                hint="A tool you use, a script that saves you time, a bug that ate your week. No slides needed."
-              >
-                <Choices name="demo" label="Could you show something?" options={DEMO} value={a.demo} onChange={v => set('demo', v)} />
-                <Reveal show={a.demo === 'yes' || a.demo === 'maybe'}>
-                  <Label htmlFor="survey-demo-idea">What would you show?</Label>
-                  <Input
-                    id="survey-demo-idea"
-                    maxLength={LIMITS.demo_idea}
-                    placeholder={a.demo === 'maybe' ? 'A rough idea is fine' : ''}
-                    value={a.demo_idea}
-                    onChange={e => set('demo_idea', e.target.value)}
-                    className="h-11 text-[15px]"
-                  />
-                </Reveal>
-              </Question>
-
-              <Question
-                n={6}
-                title="Nominate someone for the Spotlight"
-                hint="Someone whose work more people should see. They get an invitation, and can always say no."
-              >
-                <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                  <div>
-                    <Label htmlFor="survey-nominee">Their name</Label>
-                    <Input
-                      id="survey-nominee"
-                      maxLength={LIMITS.nominee_name}
-                      value={a.nominee_name}
-                      onChange={e => set('nominee_name', e.target.value)}
-                      className="h-11 text-[15px]"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="survey-nominee-why">Why, in one line</Label>
-                    <Input
-                      id="survey-nominee-why"
-                      maxLength={LIMITS.nominee_why}
-                      disabled={!a.nominee_name.trim()}
-                      placeholder="e.g. fixed our flaky CI"
-                      value={a.nominee_why}
-                      onChange={e => set('nominee_why', e.target.value)}
-                      className="h-11 text-[15px] disabled:opacity-50"
-                    />
-                  </div>
-                </div>
-              </Question>
-
-              <Question n={7} title="Best time for the monthly meeting?">
+              <Question n={5} title="Best time for the monthly meeting?">
                 <Choices name="meeting_slot" label="Best time for the monthly meeting?" options={MEETING_SLOTS} value={a.meeting_slot} onChange={v => set('meeting_slot', v)} />
               </Question>
 
@@ -379,8 +326,7 @@ function Rail({ done, busy, sent, closed }: { done: number; busy: boolean; sent:
       <ol className="mt-8 hidden space-y-3.5 lg:block">
         {[
           'Totals go up at the next guild meeting, so you see what the rest of SkillRev asked for.',
-          'If you can show something, an organiser says hello. Nothing is booked without you.',
-          'Nominees get an invitation, never an assignment.',
+          'Change your mind later: sending again replaces your answers.',
         ].map((step, i) => (
           <li key={step} className="flex gap-3 text-footnote leading-relaxed text-ink-soft">
             <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong font-mono text-[10px] text-ink-muted">
@@ -561,7 +507,7 @@ function ThankYou({ name, viewer, snapshot, onEdit }: { name: string; viewer: Su
         <Link href="/" className="text-center text-footnote text-ink-muted hover:text-ink sm:px-4">Look around first</Link>
       </div>
       <p className="mt-3 text-meta text-ink-muted">
-        Once you&apos;re in: vote on what we talk about, put a link on the Radar, or take a Show & Tell slot.
+        Once you&apos;re in: vote on what we talk about, or put a link on the Radar.
       </p>
       <button type="button" onClick={onEdit} className="mt-6 block text-footnote text-ink-muted underline-offset-2 hover:text-ink hover:underline">
         Change my answers

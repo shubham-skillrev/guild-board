@@ -47,7 +47,7 @@ import {
 import type { PublicActivity } from '@/lib/meet/activity'
 import { BOSS_PROBLEMS } from '@/lib/meet/boss'
 import { blankCount, CODE_MAX, fillConfig, MAX_CHIPS, predictConfig, stageProblem, TOKEN_MAX } from '@/lib/meet/bossStages'
-import { activityKeyFor, KIND_LABELS, LIMITS, MEME_FACES, sectionsOf, slideKind, type Meeting, type MeetPost, type Meme, type Segment, type SlideActivity } from '@/lib/meeting'
+import { activityKeyFor, KIND_LABELS, LIMITS, MEME_FACES, memeSrcOk, sectionsOf, slideKind, type Meeting, type MeetPost, type Meme, type Segment, type SlideActivity } from '@/lib/meeting'
 
 /** The preview is drawn at this size, then scaled to fit, so it lays out as the shared screen does. */
 const STAGE_W = 1600
@@ -874,6 +874,26 @@ function DurationInput({ value, fallback, shown, onChange }: { value: number | u
   )
 }
 
+/** A meme from the web: paste a GIPHY, Tenor, Imgflip, Imgur or Wikimedia image link (lib/meeting.ts memeSrcOk). */
+function MemeLink({ onPick }: { onPick: (src: string) => void }) {
+  const [url, setUrl] = useState('')
+  const toast = useToast()
+  const use = () => {
+    const u = url.trim()
+    if (!memeSrcOk(u)) return toast('Paste a direct image or GIF link from GIPHY, Tenor, Imgflip, Imgur or Wikimedia (https).', 'error')
+    onPick(u)
+    setUrl('')
+  }
+  return (
+    <Field label="Or a GIF / meme link" hint="Right-click the GIF on GIPHY or Tenor, copy the image address, paste it here.">
+      <div className="flex gap-2">
+        <Input value={url} placeholder="https://media.giphy.com/media/…/giphy.gif" onChange={e => setUrl(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); use() } }} className="h-8 py-0" />
+        <Button variant="secondary" size="sm" disabled={!url.trim()} onClick={use}>Use it</Button>
+      </div>
+    </Field>
+  )
+}
+
 function MemeFields({ seg, set, cycleId, uploads }: { seg: Segment; set: (p: Partial<Segment>, field?: string) => void; cycleId: string; uploads: boolean }) {
   const toast = useToast()
   const meme = seg.meme ?? {}
@@ -897,7 +917,10 @@ function MemeFields({ seg, set, cycleId, uploads }: { seg: Segment; set: (p: Par
       {meme.src ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded meme, any size */}
-          <img src={meme.src} alt="" className="max-h-40 w-full rounded-(--radius-control) border border-border object-contain" />
+          <img src={meme.src} alt="" referrerPolicy="no-referrer" className="max-h-40 w-full rounded-(--radius-control) border border-border object-contain" />
+          <Field label="Setup line" hint="Above the picture: “Me, after clicking Don’t Ask Again”.">
+            <Input value={meme.top ?? ''} maxLength={LIMITS.memeText} onChange={e => put({ top: e.target.value }, 'top')} className="h-8 py-0" />
+          </Field>
           <Field label="Alt text" hint="What it shows, for screen readers.">
             <Input value={meme.alt ?? ''} maxLength={LIMITS.cardText} onChange={e => put({ alt: e.target.value }, 'alt')} className="h-8 py-0" />
           </Field>
@@ -931,6 +954,7 @@ function MemeFields({ seg, set, cycleId, uploads }: { seg: Segment; set: (p: Par
             </div>
           ))}
           {panels.length < 2 && <Button variant="ghost" size="sm" icon={Plus} onClick={() => put({ panels: [...panels, { label: '', text: '', face: 'dramatic' }] })}>Panel</Button>}
+          <MemeLink onPick={src => put({ src, alt: meme.alt ?? '', panels: undefined })} />
           {uploads && (
             <label className={cn('press inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] text-ink-muted hover:bg-kinu/60 hover:text-ink', uploading && 'pointer-events-none opacity-60')}>
               <Icon icon={UploadSimple} size="sm" />

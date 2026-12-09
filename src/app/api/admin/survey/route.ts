@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSurveyRows } from '@/lib/surveyResults'
-import { ATTENDED, DEMO, JOIN_REASONS, MEETING_SLOTS, ROLES, SURVEY_KEY, labelOf } from '@/lib/survey'
+import { ATTENDED, JOIN_REASONS, MEETING_SLOTS, ROLES, SURVEY_KEY, labelOf } from '@/lib/survey'
 
 function cell(value: string | boolean): string {
   const s = String(value)
@@ -60,7 +60,7 @@ export async function GET() {
   const rows = await getSurveyRows()
   const header = [
     'Name', 'Email', 'Verified', 'Member', 'Role', 'Attended', 'Would join for', 'Other reason',
-    'Learn next', 'Could demo', 'Demo idea', 'Nominee', 'Nominee why', 'Meeting slot', 'Answered at',
+    'Learn next', 'Meeting slot', 'Answered at',
   ]
   const lines = rows.map(r => [
     r.name,
@@ -72,10 +72,6 @@ export async function GET() {
     r.join_reasons.map(v => labelOf(JOIN_REASONS, v)).join('; '),
     r.join_other,
     r.learn_next,
-    labelOf(DEMO, r.demo),
-    r.demo_idea,
-    r.nominee_name,
-    r.nominee_why,
     labelOf(MEETING_SLOTS, r.meeting_slot),
     r.updated_at,
   ].map(cell).join(','))

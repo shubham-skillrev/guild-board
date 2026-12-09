@@ -7,49 +7,26 @@ import { AnimatePresence } from 'framer-motion'
 import { Check } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { PushToggleButton } from '@/components/pwa/PushOptIn'
-import { VolunteerModal } from '@/components/showtell/ShowAndTell'
 import { AddLink } from '@/components/radar/RadarSection'
-import { formatLabel } from '@/lib/showtell'
 import { cn } from '@/lib/utils/cn'
 import type { Involvement } from '@/lib/guild/nextSteps'
 
-const DEMO_STATUS: Record<string, string> = {
-  proposed: 'In the queue',
-  invited: 'Invited: answer on the board',
-  confirmed: 'Booked',
-  done: 'Done',
-}
-
 /**
- * Every way to take part in the guild, from the member's own profile: their
- * Show & Tell so far, then one-tap actions that tick themselves off once done.
+ * Every way to take part in the guild, from the member's own profile: one-tap
+ * actions that tick themselves off once done.
  */
-export function WaysToTakePart({ involvement, meeting, idea }: { involvement: Involvement; meeting: string | null; idea: string | null }) {
+export function WaysToTakePart({ involvement, meeting }: { involvement: Involvement; meeting: string | null }) {
   const router = useRouter()
-  const [modal, setModal] = useState<'volunteer' | 'radar' | null>(null)
+  const [modal, setModal] = useState<'radar' | null>(null)
   const i = involvement
 
   const rows: { key: string; title: string; hint: string; done: boolean; action?: React.ReactNode }[] = [
-    {
-      key: 'volunteer',
-      title: 'Show something at a meeting',
-      hint: idea ? `You said you could show “${idea}”.` : 'Ten minutes: a tool, a script, a bug that ate your week. No slides.',
-      done: i.offered,
-      action: meeting ? <Button size="sm" variant="secondary" onClick={() => setModal('volunteer')}>Volunteer</Button> : null,
-    },
     {
       key: 'radar',
       title: 'Put a link on this month’s Radar',
       hint: 'The top three open the meeting.',
       done: i.radarThisMonth,
       action: meeting ? <Button size="sm" variant="secondary" onClick={() => setModal('radar')}>Add a link</Button> : null,
-    },
-    {
-      key: 'nominate',
-      title: 'Nominate someone for the Spotlight',
-      hint: 'Someone whose work more people should see. Nominations live in the survey.',
-      done: i.nominated,
-      action: <Link href="/survey" className="press inline-flex h-6.5 items-center rounded-(--radius-control) bg-kinu/70 px-2.5 text-[12px] text-ink-soft hover:bg-kinu hover:text-ink pointer-coarse:h-10">Nominate</Link>,
     },
     {
       key: 'survey',
@@ -75,23 +52,6 @@ export function WaysToTakePart({ involvement, meeting, idea }: { involvement: In
         <span className="text-meta text-ink-muted tabular">{done} of {rows.length}</span>
       </div>
 
-      {i.demos.length > 0 && (
-        <div className="mt-4 rounded-(--radius-card) bg-kinu/40 p-3.5">
-          <p className="text-meta text-ink-muted">Your Show & Tell</p>
-          <ul className="mt-1.5 space-y-1">
-            {i.demos.map(d => (
-              <li key={d.id} className="flex flex-wrap items-baseline gap-x-2 text-footnote">
-                <span className="text-ink">{d.title || (d.kind === 'spotlight' ? 'Spotlight' : formatLabel('demo'))}</span>
-                <span className="text-meta text-ink-muted">
-                  {d.kind === 'spotlight' ? 'Spotlight' : 'Demo'}{d.cycle ? ` · ${d.cycle}` : ''} · {DEMO_STATUS[d.status] ?? d.status}
-                </span>
-                {d.status === 'invited' && <Link href="/board" className="text-meta text-ink underline underline-offset-2">Answer</Link>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       <ol className="mt-4 divide-y divide-separator border-y border-separator">
         {rows.map(r => (
           <li key={r.key} className="flex items-center gap-3 py-3">
@@ -111,9 +71,6 @@ export function WaysToTakePart({ involvement, meeting, idea }: { involvement: In
       </ol>
 
       <AnimatePresence>
-        {modal === 'volunteer' && meeting && (
-          <VolunteerModal meeting={meeting} initialTitle={idea ?? ''} onClose={() => setModal(null)} onDone={() => router.refresh()} />
-        )}
         {modal === 'radar' && <AddLink onClose={() => setModal(null)} onDone={() => router.refresh()} />}
       </AnimatePresence>
     </section>

@@ -1,6 +1,5 @@
-import { Broadcast, CalendarBlank, ChatsCircle, MicrophoneStage } from '@phosphor-icons/react/dist/ssr'
+import { Broadcast, CalendarBlank, ChatsCircle, Wrench } from '@phosphor-icons/react/dist/ssr'
 import { Icon } from '@/components/ui/Icon'
-import { formatLabel } from '@/lib/showtell'
 import type { GuildSnapshot } from '@/lib/guild/snapshot'
 
 function when(iso: string | null): string {
@@ -10,8 +9,8 @@ function when(iso: string | null): string {
 
 const HOUR = [
   { icon: Broadcast, title: 'Radar', text: 'Three things that shipped this month, a minute each.' },
-  { icon: MicrophoneStage, title: 'Show & Tell', text: 'Two people show something: a tool, a script, a bug that ate their week.' },
   { icon: ChatsCircle, title: 'The top topic', text: 'Whatever the board voted for. Devs, DevOps, QA, PMs, everyone weighs in.' },
+  { icon: Wrench, title: 'Problem clinic', text: 'Real blockers from the board. One owner, one next step for each.' },
 ]
 
 /**
@@ -48,30 +47,14 @@ export function GuildWelcome({ snapshot }: { snapshot: GuildSnapshot }) {
         </ol>
       </div>
 
-      {(snapshot.topics.length > 0 || snapshot.spotlight || snapshot.demo) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {snapshot.topics.length > 0 && (
-            <div className="min-w-0">
-              <p className="mb-2 text-footnote font-medium text-ink">On the board right now</p>
-              <ul className="space-y-1.5">
-                {snapshot.topics.map(t => (
-                  <li key={t} className="truncate rounded-(--radius-control) bg-kinu/40 px-3 py-2 text-footnote text-ink-soft">{t}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {(snapshot.spotlight || snapshot.demo) && (
-            <div className="min-w-0">
-              <p className="mb-2 text-footnote font-medium text-ink">Showing something this month</p>
-              <ul className="space-y-1.5">
-                {[snapshot.spotlight, snapshot.demo].filter(Boolean).map(s => (
-                  <li key={s!.id} className="rounded-(--radius-control) bg-kinu/40 px-3 py-2 text-footnote text-ink-soft">
-                    <span className="text-ink">@{s!.username}</span> · {s!.title || formatLabel(s!.format)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+      {snapshot.topics.length > 0 && (
+        <div className="min-w-0">
+          <p className="mb-2 text-footnote font-medium text-ink">On the board right now</p>
+          <ul className="space-y-1.5">
+            {snapshot.topics.map(t => (
+              <li key={t} className="truncate rounded-(--radius-control) bg-kinu/40 px-3 py-2 text-footnote text-ink-soft">{t}</li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

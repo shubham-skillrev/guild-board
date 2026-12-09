@@ -103,6 +103,10 @@ function CardView({ card: c, tone, posts, screen, dense, shownCount }: { card: E
             {c.from === 'member' && <span className={cn('ml-auto shrink-0 rounded-full px-2 py-0.5 font-sans text-[11px] normal-case tracking-normal', t.chip)}>A member’s pick</span>}
           </p>
           <p className={title}>{c.title}</p>
+          {c.image && (
+            // eslint-disable-next-line @next/next/no-img-element -- the article's own preview picture, hotlinked
+            <img src={c.image} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn('w-full rounded-(--radius-control) border border-border object-cover object-top', screen ? (dense ? 'mt-3 max-h-[150px]' : 'mt-3.5 max-h-[220px]') : 'mt-2.5 max-h-[160px]')} onError={e => { e.currentTarget.style.display = 'none' }} />
+          )}
           {c.why && <p className={body}>{c.why}</p>}
           {c.url && (
             <p className={cn('mt-auto flex items-center gap-1.5 pt-4 text-ink-muted', screen ? 'text-[14px]' : 'text-[13px]')}>

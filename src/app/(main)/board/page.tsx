@@ -15,10 +15,8 @@ import { ShareIntent } from '@/components/topics/ShareIntent'
 import { MeetingPill } from '@/components/layout/MeetingPill'
 import { OutcomesRecap } from '@/components/board/OutcomesRecap'
 import { MeetingRecap } from '@/components/board/MeetingRecap'
-import { ShowTellBanner } from '@/components/showtell/ShowTellBanner'
 import { KersSlot } from '@/components/board/KersSlot'
 import { StartMeetingCard } from '@/components/meet/StartMeetingCard'
-import { ShowAndTell } from '@/components/showtell/ShowAndTell'
 import { RadarTeaser } from '@/components/radar/RadarTeaser'
 import { BytesTeaser } from '@/components/board/BytesTeaser'
 import { TopContributors } from '@/components/board/TopContributors'
@@ -189,11 +187,8 @@ export default function BoardPage() {
           {/* ─── Admins, from 3 h before the meeting: start meeting mode ─── */}
           {isViewingActive && <StartMeetingCard />}
 
-          {/* ─── This month's Show & Tell, once someone said yes ─── */}
-          <ShowTellBanner />
-
-          {/* ─── Kers: the one thing worth doing next (an invitation, a note,
-              the first week, the survey, the demo slot, the Radar) ─── */}
+          {/* ─── Kers: the one thing worth doing next (a note, the first
+              week, the survey, the Radar) ─── */}
           <KersSlot />
 
           {/* ─── What came of last cycle ─── */}
@@ -298,7 +293,6 @@ export default function BoardPage() {
               being measured. Bytes has its own switch. */}
           {showRail && (
             <aside className="min-w-0 space-y-(--gap-section) lg:sticky lg:top-20">
-              <ShowAndTell />
               <RadarTeaser />
               {!FOCUS_FORMAT && <TopContributors topics={displayTopics as Topic[]} />}
               {!HIDE_BYTES && <BytesTeaser />}

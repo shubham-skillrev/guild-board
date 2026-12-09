@@ -37,11 +37,10 @@ export function PublicHall({ windows, spark }: { windows: PublicWindow[]; spark:
           level: w.level,
           seed: w.username,
           name: `@${w.username}`,
-          label: `@${w.username}${w.isYou ? ' (you)' : ''}${w.isNew ? ', new' : ''}${w.presenting ? ', presenting this month' : ''}: ${LIT_LABEL[w.level]}`,
+          label: `@${w.username}${w.isYou ? ' (you)' : ''}${w.isNew ? ', new' : ''}: ${LIT_LABEL[w.level]}`,
           selected: picked === w.key,
           you: w.isYou,
           isNew: w.isNew,
-          presenting: w.presenting,
           onClick: () => setPicked(picked === w.key ? null : w.key),
         }))}
       />

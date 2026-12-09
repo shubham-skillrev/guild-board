@@ -11,7 +11,7 @@ import { ProfileSwitch } from '@/components/profile/ProfileSwitch'
 import { MyYearCard } from '@/components/profile/MyYearCard'
 import { WaysToTakePart } from '@/components/profile/WaysToTakePart'
 import { getInvolvement } from '@/lib/guild/nextSteps'
-import { openCycle } from '@/lib/guild/demos'
+import { openCycle } from '@/lib/guild/cycle'
 import { getMyYear, myYearLine } from '@/lib/guild/myYear'
 
 export const metadata: Metadata = { title: 'Your profile' }
@@ -86,7 +86,7 @@ export default async function ProfilePage() {
 
       {/* Your ideas */}
       <MyYearCard year={year} line={myYearLine(year)} />
-      <WaysToTakePart involvement={involvement} meeting={meeting} idea={involvement.idea} />
+      <WaysToTakePart involvement={involvement} meeting={meeting} />
 
       <div className="mb-8 space-y-4">
         <RoastMeToggle initial={profile.roast_me === true} />

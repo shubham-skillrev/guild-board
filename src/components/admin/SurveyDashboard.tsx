@@ -7,7 +7,7 @@ import { ChartBar, DownloadSimple, FilePdf, Image as ImageIcon } from '@phosphor
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Section'
 import { cn } from '@/lib/utils/cn'
-import { DEMO, JOIN_REASONS, ROLES, SURVEY_KEY, labelOf, type Role } from '@/lib/survey'
+import { JOIN_REASONS, ROLES, SURVEY_KEY, labelOf, type Role } from '@/lib/survey'
 import { pct, surveyStats, type Bar } from '@/lib/surveyStats'
 import type { SurveyRow, SurveyState } from '@/lib/surveyResults'
 import { KersBriefing, type BriefingView } from '@/components/admin/pulse/KersBriefing'
@@ -45,8 +45,6 @@ export function SurveyDashboard({
   const stats = useMemo(() => surveyStats(rows, role), [rows, role])
   const rolesPresent = ROLES.filter(o => rows.some(r => r.role === o.value))
 
-  const demos = view.filter(r => r.demo === 'yes' || r.demo === 'maybe')
-  const nominations = view.filter(r => r.nominee_name)
   const wishes = view.filter(r => r.learn_next)
   const otherReasons = view.filter(r => r.join_other)
 
@@ -141,14 +139,9 @@ export function SurveyDashboard({
                 {stats.newVoices} without an account · {stats.signedIn} signed in
               </p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Verdict label="Why they’d come" bar={topOf(stats, 'join')} total={stats.total} />
               <Verdict label="Best time" bar={topOf(stats, 'slot')} total={stats.total} />
-              <div className="rounded-[20px] border border-border bg-paper px-5 py-4">
-                <p className="text-meta text-ink-muted">Could show something</p>
-                <p className="mt-2 text-[34px] leading-none font-semibold tracking-tight text-ink">{stats.couldDemo}</p>
-                <p className="mt-2 text-meta text-ink-muted">{stats.total ? pct(stats.couldDemo / stats.total) : '0%'} said yes or maybe: that’s the demo queue</p>
-              </div>
             </div>
           </section>
 
@@ -173,29 +166,6 @@ export function SurveyDashboard({
 
           {/* ─── Follow-ups ─── */}
           <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
-            <List
-              title="Could show something"
-              count={demos.length}
-              empty="Nobody yet."
-              items={demos.map(r => ({
-                key: r.id,
-                lead: names ? r.name : labelOf(ROLES, r.role),
-                meta: names ? `${labelOf(ROLES, r.role)} · ${labelOf(DEMO, r.demo)}` : labelOf(DEMO, r.demo),
-                body: r.demo_idea,
-              }))}
-            />
-            <List
-              title="Spotlight nominations"
-              count={nominations.length}
-              empty="No nominations yet."
-              hidden={!names}
-              items={nominations.map(r => ({
-                key: r.id,
-                lead: r.nominee_name,
-                meta: `from ${r.name}`,
-                body: r.nominee_why,
-              }))}
-            />
             <List
               title="Want to learn"
               count={wishes.length}

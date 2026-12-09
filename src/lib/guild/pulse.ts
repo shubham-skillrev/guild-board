@@ -2,7 +2,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SURVEY_KEY } from '@/lib/survey'
 import { getSurveyState } from '@/lib/surveyResults'
-import { openCycle } from '@/lib/guild/demos'
+import { openCycle } from '@/lib/guild/cycle'
 
 /**
  * The numbers behind Pulse, and the to-do list they imply.
@@ -51,8 +51,7 @@ export interface PulseFacts {
   pushOn: number
   weeks: Week[]
   cycle: { label: string; daysToMeeting: number | null; topics: number; votes: number; comments: number } | null
-  survey: { open: boolean; answers: number; noAccount: number; couldDemo: number; nominations: number }
-  showTell: { spotlight: boolean; demo: boolean; invited: number; queued: number; draw: 'none' | 'review' | 'inviting' | 'failed' }
+  survey: { open: boolean; answers: number; noAccount: number }
   radar: number
 }
 
@@ -98,7 +97,7 @@ export async function getPulseFacts(teamId?: string): Promise<PulseFacts> {
     admin.from('push_subscriptions').select('user_id'),
     openCycle(admin),
     getSurveyState(),
-    admin.from('survey_responses').select('email, demo, nominee_name').eq('survey', SURVEY_KEY),
+    admin.from('survey_responses').select('email').eq('survey', SURVEY_KEY),
   ])
 
   const mine = visits.filter(v => ids.has(v.user_id))
@@ -120,15 +119,12 @@ export async function getPulseFacts(teamId?: string): Promise<PulseFacts> {
   }
 
   let cycleFacts: PulseFacts['cycle'] = null
-  let showTell: PulseFacts['showTell'] = { spotlight: false, demo: false, invited: 0, queued: 0, draw: 'none' }
   let radar = 0
   if (cycle) {
-    const [{ data: topics }, { count: votes }, { data: demos }, { count: links }, { data: draws }] = await Promise.all([
+    const [{ data: topics }, { count: votes }, { count: links }] = await Promise.all([
       admin.from('topics').select('id, user_id, comment_count').eq('cycle_id', cycle.id).eq('is_deleted', false).eq('is_system', false),
       admin.from('votes').select('id', { count: 'exact', head: true }).eq('cycle_id', cycle.id),
-      admin.from('demos').select('kind, status, cycle_id, user_id').in('status', ['invited', 'proposed', 'confirmed']),
       admin.from('radar_links').select('id', { count: 'exact', head: true }).eq('cycle_id', cycle.id).eq('is_deleted', false),
-      admin.from('draws').select('kind, round, status').eq('cycle_id', cycle.id).eq('kind', 'spotlight').order('round', { ascending: false }).limit(1),
     ])
     const inTeam = <T extends { user_id: string }>(rows: T[]) => (teamId ? rows.filter(r => ids.has(r.user_id)) : rows)
     const ts = inTeam(topics ?? [])
@@ -138,14 +134,6 @@ export async function getPulseFacts(teamId?: string): Promise<PulseFacts> {
       topics: ts.length,
       votes: teamId ? 0 : votes ?? 0,
       comments: ts.reduce((n, t) => n + (t.comment_count ?? 0), 0),
-    }
-    const ds = inTeam(demos ?? [])
-    showTell = {
-      spotlight: ds.some(d => d.kind === 'spotlight' && d.status === 'confirmed' && d.cycle_id === cycle.id),
-      demo: ds.some(d => d.kind === 'demo' && d.status === 'confirmed' && d.cycle_id === cycle.id),
-      invited: ds.filter(d => d.status === 'invited').length,
-      queued: ds.filter(d => d.kind === 'demo' && d.status === 'proposed').length,
-      draw: (['review', 'inviting', 'failed'] as const).find(st => st === draws?.[0]?.status) ?? 'none',
     }
     radar = links ?? 0
   }
@@ -165,10 +153,7 @@ export async function getPulseFacts(teamId?: string): Promise<PulseFacts> {
       open: surveyState.open,
       answers: surveyRows.length,
       noAccount: surveyRows.filter(a => !emails.has(a.email)).length,
-      couldDemo: surveyRows.filter(a => a.demo === 'yes' || a.demo === 'maybe').length,
-      nominations: surveyRows.filter(a => a.nominee_name).length,
     },
-    showTell,
     radar,
   }
 }
@@ -178,32 +163,6 @@ export function pulseActions(f: PulseFacts): PulseAction[] {
   const out: PulseAction[] = []
   const meetingSoon = f.cycle?.daysToMeeting != null && f.cycle.daysToMeeting >= 0 && f.cycle.daysToMeeting <= 10
 
-  if (f.cycle && !f.showTell.spotlight && f.showTell.draw === 'review') {
-    out.push({ id: 'spotlight', text: 'Kers drew for the Spotlight: check his picks before the invitation goes out', href: '/admin/topics#admin-draw', weight: 100 })
-  } else if (f.cycle && !f.showTell.spotlight && f.showTell.draw === 'failed') {
-    out.push({ id: 'spotlight', text: `Kers' draw came up empty for ${f.cycle.label}: invite someone to the Spotlight`, href: '/admin/topics#showtell', weight: 100 })
-  } else if (f.cycle && !f.showTell.spotlight && f.showTell.draw !== 'inviting') {
-    out.push({
-      id: 'spotlight',
-      text: f.showTell.invited
-        ? `${f.showTell.invited} invitation${f.showTell.invited === 1 ? ' is' : 's are'} waiting for an answer: send a personal Slack message (copy it on Topics)`
-        : `No Spotlight for ${f.cycle.label} yet${f.survey.nominations ? `: ${plural(f.survey.nominations, 'nomination')} to pick from` : ''}`,
-      href: '/admin/topics#showtell',
-      weight: meetingSoon ? 100 : 80,
-    })
-  }
-  if (f.cycle && !f.showTell.demo) {
-    out.push({
-      id: 'demo',
-      text: f.showTell.queued
-        ? `Demo slot is open and ${f.showTell.queued} offer${f.showTell.queued === 1 ? ' is' : 's are'} in the queue: book one`
-        : f.survey.couldDemo
-          ? `Demo slot is open: ${f.survey.couldDemo === 1 ? '1 person' : `${f.survey.couldDemo} people`} said in the survey they could show something`
-          : 'Demo slot is open and nobody has offered yet',
-      href: f.showTell.queued ? '/admin/topics#showtell' : '/admin/people?segment=could-demo',
-      weight: meetingSoon ? 95 : 70,
-    })
-  }
   if (f.survey.noAccount > 0) {
     out.push({
       id: 'no-account',
@@ -257,8 +216,6 @@ export function kersFacts(f: PulseFacts) {
     topics_this_month: f.cycle?.topics ?? 0,
     survey_answers: f.survey.answers,
     survey_answers_without_account: f.survey.noAccount,
-    spotlight_booked: f.showTell.spotlight,
-    demo_booked: f.showTell.demo,
     radar_links: f.radar,
   }
 }

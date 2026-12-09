@@ -3,7 +3,7 @@
 // PURPOSE: The board's one Kers card: everything this person could do next,
 //          most important first. The board shows the top one; "Not now"
 //          moves to the next.
-// DB TABLES: users, demos, nudges, survey_responses, surveys, radar_links,
+// DB TABLES: users, nudges, survey_responses, surveys, radar_links,
 //            topics, comments, votes, push_subscriptions, user_visits
 
 import { NextResponse } from 'next/server'

@@ -14,7 +14,7 @@ import { sendPushToUser } from '@/lib/push/send'
 
 const GRANTED = {
   viewer: { title: 'You can now see the guild’s analytics', body: 'Pulse, People, Topics and the survey, read-only. Find them under Analytics in the top bar.' },
-  admin: { title: 'You’re now a guild admin', body: 'You can run the guild: the meeting, Show & Tell, nudges and the rest. Find it all under Admin.' },
+  admin: { title: 'You’re now a guild admin', body: 'You can run the guild: the meeting, topics, nudges and the rest. Find it all under Admin.' },
 } as const
 
 export async function PATCH(request: Request) {

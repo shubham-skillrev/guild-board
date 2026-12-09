@@ -79,7 +79,7 @@ export function PeopleTable({
               <td className="px-3 py-2 text-right tabular">{p.namedComments}</td>
               <td className="px-3 py-2 text-right tabular">{p.votes}</td>
               <td className="px-3 py-2 text-ink-soft">{p.app ? 'App' : '—'} · {p.push ? 'On' : '—'}</td>
-              <td className="px-3 py-2 text-ink-soft">{p.survey ? (p.survey.demo === 'yes' ? 'Could demo' : 'Answered') : '—'}</td>
+              <td className="px-3 py-2 text-ink-soft">{p.survey ? 'Answered' : '—'}</td>
               <td className="px-3 py-2 text-ink-soft">{p.nudgesOff ? 'Opted out' : p.canNudge ? 'Can' : 'Wait 14d'}</td>
             </tr>
           ))}

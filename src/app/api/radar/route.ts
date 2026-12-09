@@ -10,7 +10,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { openCycle } from '@/lib/guild/demos'
+import { openCycle } from '@/lib/guild/cycle'
 import { RADAR_LIMITS, type RadarItem } from '@/lib/radar'
 
 function domainOf(url: string): string {

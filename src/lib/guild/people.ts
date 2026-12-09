@@ -68,7 +68,7 @@ export async function getPeople(): Promise<{ people: Person[] }> {
     admin.from('radar_links').select('user_id').gte('created_at', since).eq('is_deleted', false),
     admin.from('demos').select('user_id, status').in('status', ['confirmed', 'done']),
     admin.from('push_subscriptions').select('user_id'),
-    admin.from('survey_responses').select('name, email, role, demo, demo_idea, learn_next, nominee_name').eq('survey', SURVEY_KEY),
+    admin.from('survey_responses').select('name, email, role, learn_next').eq('survey', SURVEY_KEY),
     admin.from('nudges').select('email, sent_at').gte('sent_at', new Date(now - 90 * DAY).toISOString()).order('sent_at', { ascending: false }),
   ])
 
@@ -134,7 +134,7 @@ export async function getPeople(): Promise<{ people: Person[] }> {
       namedComments: namedComments.get(u.id) ?? 0,
       votes: voteCount.get(u.id) ?? 0,
       demos: demoCount.get(u.id) ?? 0,
-      survey: s ? { demo: s.demo, demoIdea: s.demo_idea, learnNext: s.learn_next, nominated: s.nominee_name } : null,
+      survey: s ? { learnNext: s.learn_next } : null,
       nudgesOff: u.nudges_off === true,
       lastNudged: lastNudge.get(email) ?? null,
       canNudge: u.nudges_off !== true && nudgeOpen(email),
@@ -164,7 +164,7 @@ export async function getPeople(): Promise<{ people: Person[] }> {
       namedComments: 0,
       votes: 0,
       demos: 0,
-      survey: { demo: s.demo, demoIdea: s.demo_idea, learnNext: s.learn_next, nominated: s.nominee_name },
+      survey: { learnNext: s.learn_next },
       nudgesOff: false,
       lastNudged: lastNudge.get(s.email) ?? null,
       canNudge: nudgeOpen(s.email),

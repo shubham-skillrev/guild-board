@@ -12,13 +12,10 @@ export function surveyBriefing(rows: SurveyRow[]) {
   const reason = top('join')
   const slot = top('slot')
   const role = top('role')
-  const nominations = rows.filter(r => r.nominee_name).length
 
   const facts = {
     answers: stats.total,
     without_an_account: stats.newVoices,
-    could_show_something: stats.couldDemo,
-    spotlight_nominations: nominations,
     top_reason_to_join: reason ? labelOf(JOIN_REASONS, reason.value) : null,
     top_reason_share: reason ? pct(reason.share) : null,
     best_meeting_time: slot ? labelOf(MEETING_SLOTS, slot.value) : null,
@@ -26,9 +23,7 @@ export function surveyBriefing(rows: SurveyRow[]) {
   }
   const actions = [
     reason ? `Build the next meeting around "${facts.top_reason_to_join}"` : '',
-    stats.couldDemo ? `Book the ${stats.couldDemo} people who could show something into demo slots` : '',
     stats.newVoices ? `Invite the ${stats.newVoices} who answered without an account` : '',
-    nominations ? `Turn the ${nominations} Spotlight nominations into invitations` : '',
   ].filter(Boolean)
 
   const fallback = stats.total

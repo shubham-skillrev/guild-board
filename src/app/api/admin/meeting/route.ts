@@ -57,6 +57,7 @@
 //            note          { note: { text, owner?, decision?, segment? } }
 //            delete_note   { id }
 //            draft_recap   -> { recap, byAi } from what was captured (not saved)
+//            auto_recap    drafts and saves the recap if it's due and empty (lib/meeting.ts recapDue)
 //            post_recap    the saved recap to Slack
 // DB TABLES: meetings, cycles, topics, demos, radar_links, bytes,
 //            meeting_activities, meeting_participants, meeting_responses (046)
@@ -64,7 +65,7 @@
 import { after, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminId } from '@/lib/guild/staff'
-import { agendaMessage, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveMeeting } from '@/lib/guild/meeting'
+import { agendaMessage, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveMeeting } from '@/lib/guild/meeting'
 import { draftPrep, ensurePrepBeforeMeeting } from '@/lib/guild/meetingPrep'
 import { keepDraft, resetToDraft, rewriteSlide, saveEditedAgenda, syncActivities } from '@/lib/guild/meetingEditor'
 import { editLocked, LOCKED_MESSAGE } from '@/lib/meet/agendaEdit'
@@ -294,6 +295,8 @@ export async function POST(request: Request) {
       }
       const { error } = await saveMeeting(cycle.id, { ended_at: now })
       if (!error) await closeRoom(createAdminClient(), cycle.id)
+      // End is one of the recap's two triggers (the other is 12:15, by cron): Kers drafts it after the response.
+      if (!error) after(() => autoRecap(cycle).catch(err => console.error('auto recap', err)))
       // Nobody joined, nothing answered: an accident, undone (state heals it).
       return fail(error) ?? NextResponse.json(await state(cycle, adminId, true))
     }
@@ -354,6 +357,11 @@ export async function POST(request: Request) {
     }
     case 'draft_recap':
       return NextResponse.json(await draftRecap(cycle.id, cycle.label, await getMeeting(cycle.id)))
+    case 'auto_recap': {
+      // The Run tab opened once the recap is due and still empty: draft it now (no-op otherwise).
+      await autoRecap(cycle)
+      return NextResponse.json({ meeting: await getMeeting(cycle.id) })
+    }
     case 'post_recap': {
       const m = await getMeeting(cycle.id)
       if (!m.recap) return NextResponse.json({ error: 'Save the recap first.' }, { status: 400 })

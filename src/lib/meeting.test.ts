@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activityKeyFor, liveSlideTitle, canReopen, defaultStartMode, hollowRun, REOPEN_MS, cleanAgenda, cleanCards, cleanMeme, earlyStartWarning, MEET_LEAD_MS, MEET_LIVE_MAX_MS, meetingDone, meetingLive, phoneAgenda, publicSegments, sectionsOf, segmentCards, slideKind } from './meeting.ts'
+import { activityKeyFor, liveSlideTitle, canReopen, defaultStartMode, hollowRun, REOPEN_MS, cleanAgenda, cleanCards, cleanMeme, earlyStartWarning, MEET_LEAD_MS, MEET_LIVE_MAX_MS, meetingDone, meetingLive, recapDue, phoneAgenda, publicSegments, sectionsOf, segmentCards, slideKind } from './meeting.ts'
 
 test('meetingLive: started, not ended, not left running from long ago', () => {
   const now = Date.parse('2026-11-12T12:00:00Z')
@@ -172,4 +172,22 @@ test('liveSlideTitle: the current slide’s title, else its section', () => {
   assert.equal(liveSlideTitle(agenda, 'b'), 'Warm-up')
   assert.equal(liveSlideTitle(agenda, 'zzz'), null)
   assert.equal(liveSlideTitle(agenda, null), null)
+})
+
+test('recapDue: on End of the real meeting, or 75 minutes after its planned start', () => {
+  const at = '2026-12-11T05:30:00.000Z'
+  const t = (iso: string) => new Date(iso).getTime()
+  assert.equal(recapDue({ startedAt: null, endedAt: null }, at, t('2026-12-11T06:44:00Z')), false)
+  assert.equal(recapDue({ startedAt: null, endedAt: null }, at, t('2026-12-11T06:45:00Z')), true)
+  assert.equal(recapDue({ startedAt: '2026-12-11T05:31:00Z', endedAt: '2026-12-11T06:20:00Z' }, at, t('2026-12-11T06:21:00Z')), true)
+  // A test start and End the day before isn't the meeting.
+  assert.equal(recapDue({ startedAt: '2026-12-10T05:00:00Z', endedAt: '2026-12-10T05:10:00Z' }, at, t('2026-12-10T06:00:00Z')), false)
+  assert.equal(recapDue({ startedAt: null, endedAt: null }, null, t('2026-12-11T09:00:00Z')), false)
+})
+
+test('cleanMeme: GIF hosts and a setup line are kept, other hosts dropped', () => {
+  const gif = 'https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif'
+  assert.deepEqual(cleanMeme({ src: gif, alt: 'dog', top: 'Me', caption: 'Fine' }), { src: gif, alt: 'dog', top: 'Me', caption: 'Fine' })
+  assert.equal(cleanMeme({ src: 'https://evil.example.com/x.gif', caption: 'c' })?.src, undefined)
+  assert.equal(cleanMeme({ src: 'http://media.giphy.com/media/x/giphy.gif', caption: 'c' })?.src, undefined)
 })

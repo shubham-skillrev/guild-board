@@ -18,7 +18,7 @@ export function ReportButton({ cycleId, label, className }: { cycleId: string; l
   const src = `/api/admin/meeting/report/image?cycle_id=${encodeURIComponent(cycleId)}&t=${stamp}`
   const file = `guild-meeting-${(label ?? 'report').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
   return (
-    <div className={cn('flex items-end gap-4', className)}>
+    <div className={cn('flex flex-wrap items-end gap-3', className)}>
       <a href={src} target="_blank" rel="noreferrer" aria-label="Open the report image" className="press block shrink-0 overflow-hidden rounded-(--radius-card) border border-border bg-sumi">
         {failed ? (
           <span className="flex h-[150px] w-[120px] items-center justify-center p-3 text-center text-footnote text-ink-muted">No report yet</span>
@@ -30,7 +30,7 @@ export function ReportButton({ cycleId, label, className }: { cycleId: string; l
       <a
         href={src}
         download={file}
-        className="press inline-flex h-8 items-center gap-1.5 rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink"
+        className="press inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink"
       >
         <Icon icon={DownloadSimple} size="sm" />
         Download report image

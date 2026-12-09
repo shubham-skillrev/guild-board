@@ -2,7 +2,7 @@
   "cycle": "December 2026",
   "meetingAt": "2026-12-11T05:30:00+00:00",
   "theme": "Niche Tools Month",
-  "about": "Hand-written to docs/07. More taps than November: two word clouds and a poll to warm up, four quizzes (a git alias, a leak count, a speed stat, a JS sort), two debate polls, and a three-stage Boss Round to finish. Every quiz is a predict activity: it shows code, locks one tap, and reveals the right tile.",
+  "about": "Hand-written to docs/07. More taps than November: two word clouds and a poll to warm up, four quizzes (a git alias, a leak count, a speed stat, a JS sort), two debate polls, and a three-stage Boss Round to finish. Memes are GIFs linked from GIPHY (setup line above, punchline below); Radar and tool cards carry the link’s own preview picture. Every quiz is a predict activity: it shows code, locks one tap, and reveals the right tile.",
   "agenda": [
     {
       "id": "hello",
@@ -37,7 +37,9 @@
       "topicIds": [],
       "cue": "One word. “Default” is a brave and valid answer.",
       "prep": {
-        "points": ["Close it once ten-odd words are in. The results slide comes next by itself."],
+        "points": [
+          "Close it once ten-odd words are in. The results slide comes next by itself."
+        ],
         "opener": "One word on your phone: your terminal setup. Theme, shell, font, or just “default”. No shame. Some shame.",
         "by": "admin",
         "at": null,
@@ -113,10 +115,9 @@
       "slide": "meme",
       "section": "Niche tools",
       "meme": {
-        "panels": [
-          { "label": "My dotfiles", "text": "847 lines, lovingly tuned", "face": "proud" },
-          { "label": "What I use", "text": "ls, cd, and the up arrow", "face": "sleepy" }
-        ],
+        "src": "https://media.giphy.com/media/P8ef3Dkynk0xLx1h1T/giphy.gif",
+        "alt": "A cat hammering a laptop keyboard in front of a wall of green hacker screens",
+        "top": "Me running my 12-line shell alias in front of the whole team",
         "caption": "Niche tools, next."
       },
       "title": "",
@@ -133,13 +134,28 @@
       "title": "Bring a niche tool",
       "detail": "",
       "minutes": 0,
-      "topicIds": ["a9b4a5b9-ba26-40df-a4b7-7625d92655e1"],
-      "cue": "The month’s theme. Tap the post to read it on your phone.",
+      "topicIds": [
+        "a9b4a5b9-ba26-40df-a4b7-7625d92655e1"
+      ],
+      "cue": "This month’s theme. Your tool is next, so start thinking.",
       "cards": [
-        { "kind": "post", "postId": "a9b4a5b9-ba26-40df-a4b7-7625d92655e1" },
-        { "kind": "note", "title": "Odd git aliases", "text": "the one you’d never admit to" },
-        { "kind": "note", "title": "Tiny scripts", "text": "ten lines, saves an hour a week" },
-        { "kind": "note", "title": "Obscure libraries", "text": "does one thing, does it well" }
+        {
+          "kind": "post",
+          "postId": "a9b4a5b9-ba26-40df-a4b7-7625d92655e1"
+        },
+        {
+          "kind": "news",
+          "title": "aws/aws-emulator",
+          "source": "GitHub",
+          "url": "https://github.com/aws/aws-emulator",
+          "why": "Run tests against AWS services locally, no paid API keys. Written in Rust.",
+          "image": "https://opengraph.githubassets.com/45fd6e1e6f9f7057e75ca2fe1117f218f02159efef33c1ef8b72482a6a476e65/aws/aws-emulator"
+        },
+        {
+          "kind": "note",
+          "title": "Your turn next",
+          "text": "an alias, a script, a library nobody else uses"
+        }
       ],
       "prep": {
         "points": [
@@ -165,7 +181,9 @@
       "topicIds": [],
       "cue": "Type its name. Script, alias, app, library: all count.",
       "prep": {
-        "points": ["If it’s slow, prompt: a git alias counts, a browser extension counts, a shell function counts."],
+        "points": [
+          "If it’s slow, prompt: a git alias counts, a browser extension counts, a shell function counts."
+        ],
         "opener": "Type the name of a tool you think nobody else here uses. Bonus points if we have to search for it.",
         "by": "admin",
         "at": null,
@@ -243,11 +261,10 @@
       "slide": "meme",
       "section": "Radar",
       "meme": {
-        "panels": [
-          { "label": "The agent, 9 am", "text": "May I edit one file?", "face": "nosy" },
-          { "label": "Me, 6 pm", "text": "Don’t Ask Again", "face": "sleepy" }
-        ],
-        "caption": "Radar: what happens next."
+        "src": "https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif",
+        "alt": "A cartoon dog in a hat sipping coffee while the room around him burns",
+        "top": "My repo, 30 seconds after I clicked “Don’t Ask Again”",
+        "caption": "Radar: how much rope for the agents?"
       },
       "title": "",
       "detail": "",
@@ -263,7 +280,9 @@
       "title": "How much rope for the agents?",
       "detail": "",
       "minutes": 0,
-      "topicIds": ["cd108fbf-b50a-4eb6-8330-6d249535ead5"],
+      "topicIds": [
+        "cd108fbf-b50a-4eb6-8330-6d249535ead5"
+      ],
       "cue": "Tap one on your phone to read it. Quiz in a minute.",
       "cards": [
         {
@@ -272,7 +291,8 @@
           "source": "tdd.cat",
           "url": "https://tdd.cat/",
           "why": "A member’s pick: a short daily read, in the spirit of our Bytes.",
-          "from": "member"
+          "from": "member",
+          "image": "https://tdd-edge.b-cdn.net//infographics/01-hn-50810899.jpg"
         },
         {
           "kind": "news",
@@ -280,7 +300,8 @@
           "source": "GitHub",
           "url": "https://github.blog/engineering/engineering-principles/building-the-agent-host-protocol-for-sessions-that-continue-across-devices/",
           "why": "An open protocol so one agent session carries on across editors, phone and cloud.",
-          "from": "digest"
+          "from": "digest",
+          "image": "https://blog.github.com/wp-content/uploads/2026/11/agents-everywhere.png"
         },
         {
           "kind": "news",
@@ -290,7 +311,10 @@
           "why": "Their agents drifted from the rules, and tuning the instructions by hand barely helped.",
           "from": "digest"
         },
-        { "kind": "post", "postId": "cd108fbf-b50a-4eb6-8330-6d249535ead5" }
+        {
+          "kind": "post",
+          "postId": "cd108fbf-b50a-4eb6-8330-6d249535ead5"
+        }
       ],
       "prep": {
         "points": [
@@ -313,7 +337,9 @@
       "detail": "",
       "minutes": 0,
       "duration_s": 45,
-      "topicIds": ["cd108fbf-b50a-4eb6-8330-6d249535ead5"],
+      "topicIds": [
+        "cd108fbf-b50a-4eb6-8330-6d249535ead5"
+      ],
       "cue": "Tap your guess. One tap locks it.",
       "prep": {
         "points": [],
@@ -393,10 +419,9 @@
       "slide": "meme",
       "section": "Writers or reviewers?",
       "meme": {
-        "panels": [
-          { "label": "Me, 2019", "text": "I write the code", "face": "proud" },
-          { "label": "Me, now", "text": "I review what the agent wrote", "face": "dramatic" }
-        ],
+        "src": "https://media.giphy.com/media/UeT0nnRnkuaUo/giphy.gif",
+        "alt": "A woman staring in confusion while geometry formulas float around her",
+        "top": "Me reviewing the 2,000-line PR the agent wrote in four minutes",
         "caption": "Next: are we writers or reviewers now?"
       },
       "title": "",
@@ -413,13 +438,30 @@
       "title": "Writers or reviewers?",
       "detail": "",
       "minutes": 0,
-      "topicIds": ["ef964ee3-2f9e-45d9-862b-10d02a2b0370", "72429366-bbb9-4d1a-ada8-04a2a5616b30"],
+      "topicIds": [
+        "ef964ee3-2f9e-45d9-862b-10d02a2b0370",
+        "72429366-bbb9-4d1a-ada8-04a2a5616b30"
+      ],
       "cue": "Read them, then pick a side.",
       "cards": [
-        { "kind": "post", "postId": "ef964ee3-2f9e-45d9-862b-10d02a2b0370" },
-        { "kind": "post", "postId": "72429366-bbb9-4d1a-ada8-04a2a5616b30" },
-        { "kind": "side", "label": "Writing still matters", "text": "You can’t review well what you could never have written." },
-        { "kind": "side", "label": "Reviewing is the job", "text": "The skill now is specs, tests and spotting the wrong answer fast." }
+        {
+          "kind": "post",
+          "postId": "ef964ee3-2f9e-45d9-862b-10d02a2b0370"
+        },
+        {
+          "kind": "post",
+          "postId": "72429366-bbb9-4d1a-ada8-04a2a5616b30"
+        },
+        {
+          "kind": "side",
+          "label": "Writing still matters",
+          "text": "You can’t review well what you could never have written."
+        },
+        {
+          "kind": "side",
+          "label": "Reviewing is the job",
+          "text": "The skill now is specs, tests and spotting the wrong answer fast."
+        }
       ],
       "prep": {
         "points": [
@@ -496,6 +538,23 @@
       }
     },
     {
+      "id": "meme-speed",
+      "kind": "custom",
+      "slide": "meme",
+      "section": "Speed quiz",
+      "meme": {
+        "src": "https://media.giphy.com/media/6bt7096m6fy1i/giphy.gif",
+        "alt": "A badly drawn blue hedgehog running, with the words Gotta go fast",
+        "top": "Our homepage after someone shaves off 0.1 seconds",
+        "caption": "Speed quiz, next."
+      },
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "prep": null
+    },
+    {
       "id": "speed-quiz",
       "kind": "custom",
       "slide": "activity",
@@ -504,10 +563,14 @@
       "detail": "",
       "minutes": 0,
       "duration_s": 45,
-      "topicIds": ["2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"],
+      "topicIds": [
+        "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
+      ],
       "cue": "Tap your guess. One tap locks it.",
       "prep": {
-        "points": ["From a board post this month: Google and Deloitte looked at over 30 million mobile sessions."],
+        "points": [
+          "From a board post this month: Google and Deloitte looked at over 30 million mobile sessions."
+        ],
         "opener": "From the board: shave a tenth of a second off a mobile page. How much do retail sales move? Guess now.",
         "by": "admin",
         "at": null,
@@ -523,7 +586,9 @@
       "title": "About 8%",
       "detail": "",
       "minutes": 0,
-      "topicIds": ["2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"],
+      "topicIds": [
+        "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
+      ],
       "cue": "Every page in the flow had to get faster. Which of ours is the slow one?",
       "prep": {
         "points": [
@@ -549,7 +614,9 @@
       "topicIds": [],
       "cue": "One word. Nobody sees who typed what.",
       "prep": {
-        "points": ["No problem posts this month, so this cloud is the clinic’s agenda."],
+        "points": [
+          "No problem posts this month, so this cloud is the clinic’s agenda."
+        ],
         "opener": "No problem posts this month, so you set the agenda. One word: what slowed you down most?",
         "by": "admin",
         "at": null,
@@ -585,10 +652,9 @@
       "slide": "meme",
       "section": "Boss Round",
       "meme": {
-        "panels": [
-          { "label": "With the agent", "text": "Reverse each word, done", "face": "smug" },
-          { "label": "Without it", "text": "Is it split or splice again", "face": "grumpy" }
-        ],
+        "src": "https://media.giphy.com/media/DUuyU3KyYGLNS/giphy.gif",
+        "alt": "SpongeBob biting his nails, sweating",
+        "top": "Me, writing code with no autocomplete and no agent",
         "caption": "Boss Round. No agents allowed."
       },
       "title": "",
@@ -755,9 +821,21 @@
       "topicIds": [],
       "cue": "One line: which tool from today will you actually try?",
       "cards": [
-        { "kind": "note", "title": "Decisions and owners", "text": "read back from today’s notes" },
-        { "kind": "note", "title": "Post your niche tool", "text": "the board’s open till the month ends" },
-        { "kind": "note", "title": "One Radar link each", "text": "before next month" }
+        {
+          "kind": "note",
+          "title": "Decisions and owners",
+          "text": "read back from today’s notes"
+        },
+        {
+          "kind": "note",
+          "title": "Post your niche tool",
+          "text": "the board’s open till the month ends"
+        },
+        {
+          "kind": "note",
+          "title": "One Radar link each",
+          "text": "before next month"
+        }
       ],
       "prep": {
         "points": [
@@ -801,7 +879,9 @@
       "topicIds": [],
       "cue": "Thanks for being honest. We read every one.",
       "prep": {
-        "points": ["If “Meh” or below has votes, ask for one thing to cut next time, in chat or on the board."],
+        "points": [
+          "If “Meh” or below has votes, ask for one thing to cut next time, in chat or on the board."
+        ],
         "opener": "Read it back. Thanks. We read every one.",
         "by": "admin",
         "at": null,
@@ -811,50 +891,132 @@
     {
       "id": "thanks",
       "kind": "wrap",
-      "slide": "text",
+      "slide": "meme",
       "section": "Wrap",
-      "title": "Thanks, guild. Go install something weird.",
+      "meme": {
+        "src": "https://media.giphy.com/media/obKQ9VKZt0sL6dOo7m/giphy.gif",
+        "alt": "A cartoon blue cat holding a microphone, with the words My work here is done",
+        "top": "Thanks, guild. Go install something weird.",
+        "caption": "See you in January. Bring the tool."
+      },
+      "title": "",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "See you in January. Bring the tool.",
       "prep": null
     }
   ],
   "activities": [
-    { "segment": "warmup-cloud", "kind": "cloud", "prompt": "Your terminal setup, in one word", "options": [] },
-    { "segment": "warmup-poll", "kind": "poll", "prompt": "A CLI tool breaks. Your first move?", "options": ["Read the docs", "Read the source", "Paste the error into AI", "Reinstall it"] },
-    { "segment": "tools-cloud", "kind": "cloud", "prompt": "A tool you use that nobody here has heard of", "options": [] },
+    {
+      "segment": "warmup-cloud",
+      "kind": "cloud",
+      "prompt": "Your terminal setup, in one word",
+      "options": []
+    },
+    {
+      "segment": "warmup-poll",
+      "kind": "poll",
+      "prompt": "A CLI tool breaks. Your first move?",
+      "options": [
+        "Read the docs",
+        "Read the source",
+        "Paste the error into AI",
+        "Reinstall it"
+      ]
+    },
+    {
+      "segment": "tools-cloud",
+      "kind": "cloud",
+      "prompt": "A tool you use that nobody here has heard of",
+      "options": []
+    },
     {
       "segment": "tools-quiz",
       "kind": "predict",
       "prompt": "You run git oops. What just happened?",
-      "options": ["Commit and changes gone", "Commit undone, changes staged", "Remote history rewritten", "Git apologised"],
-      "config": { "code": "$ git config --global alias.oops 'reset --soft HEAD~1'\n$ git oops", "answer": 1 }
+      "options": [
+        "Commit and changes gone",
+        "Commit undone, changes staged",
+        "Remote history rewritten",
+        "Git apologised"
+      ],
+      "config": {
+        "code": "$ git config --global alias.oops 'reset --soft HEAD~1'\n$ git oops",
+        "answer": 1
+      }
     },
     {
       "segment": "radar-quiz",
       "kind": "predict",
       "prompt": "How many public repos leaked credentials?",
-      "options": ["12", "112", "1,122", "None, we’re fine"],
-      "config": { "code": "// Researchers searched public GitHub repos\n// for AI agents set to \"Don't Ask Again\".\nconst leaked = repos.filter(r => r.hasPlainTextSecrets)\nconsole.log(leaked.length)", "answer": 2 }
+      "options": [
+        "12",
+        "112",
+        "1,122",
+        "None, we’re fine"
+      ],
+      "config": {
+        "code": "// Researchers searched public GitHub repos\n// for AI agents set to \"Don't Ask Again\".\nconst leaked = repos.filter(r => r.hasPlainTextSecrets)\nconsole.log(leaked.length)",
+        "answer": 2
+      }
     },
-    { "segment": "radar-poll", "kind": "poll", "prompt": "What can your coding agent do without asking?", "options": ["Nothing, ask every time", "Read only, ask to write", "Anything in a sandbox", "Don’t Ask Again"] },
-    { "segment": "topic-poll", "kind": "poll", "prompt": "End of 2027: most of my day is", "options": ["Writing code", "Reviewing agent code", "Writing specs and tests", "Meetings, still"] },
+    {
+      "segment": "radar-poll",
+      "kind": "poll",
+      "prompt": "What can your coding agent do without asking?",
+      "options": [
+        "Nothing, ask every time",
+        "Read only, ask to write",
+        "Anything in a sandbox",
+        "Don’t Ask Again"
+      ]
+    },
+    {
+      "segment": "topic-poll",
+      "kind": "poll",
+      "prompt": "End of 2027: most of my day is",
+      "options": [
+        "Writing code",
+        "Reviewing agent code",
+        "Writing specs and tests",
+        "Meetings, still"
+      ]
+    },
     {
       "segment": "speed-quiz",
       "kind": "predict",
       "prompt": "Mobile page 0.1 s faster. Retail conversions go up by?",
-      "options": ["About 1%", "About 8%", "About 25%", "About 80%"],
-      "config": { "code": "// Google + Deloitte, 30M+ mobile sessions\npage.loadTime -= 0.1 // seconds\nconsole.log(retail.conversions) // up by…?", "answer": 1 }
+      "options": [
+        "About 1%",
+        "About 8%",
+        "About 25%",
+        "About 80%"
+      ],
+      "config": {
+        "code": "// Google + Deloitte, 30M+ mobile sessions\npage.loadTime -= 0.1 // seconds\nconsole.log(retail.conversions) // up by…?",
+        "answer": 1
+      }
     },
-    { "segment": "clinic-cloud", "kind": "cloud", "prompt": "One word: what slowed you down most this month?", "options": [] },
+    {
+      "segment": "clinic-cloud",
+      "kind": "cloud",
+      "prompt": "One word: what slowed you down most this month?",
+      "options": []
+    },
     {
       "segment": "boss-predict",
       "kind": "predict",
       "prompt": "What does this print?",
-      "options": ["[1, 9, 10]", "[10, 9, 1]", "[1, 10, 9]", "TypeError"],
-      "config": { "code": "const scores = [10, 9, 1]\nconsole.log(scores.sort())", "answer": 2 }
+      "options": [
+        "[1, 9, 10]",
+        "[10, 9, 1]",
+        "[1, 10, 9]",
+        "TypeError"
+      ],
+      "config": {
+        "code": "const scores = [10, 9, 1]\nconsole.log(scores.sort())",
+        "answer": 2
+      }
     },
     {
       "segment": "boss-fill",
@@ -863,11 +1025,37 @@
       "options": [],
       "config": {
         "code": "function isPalindrome(s) {\n  const clean = s.toLowerCase().replaceAll(' ', '')\n  return clean === clean.___('').___().join('')\n}",
-        "answers": ["split", "reverse"],
-        "decoys": ["sort", "slice", "map", "concat"]
+        "answers": [
+          "split",
+          "reverse"
+        ],
+        "decoys": [
+          "sort",
+          "slice",
+          "map",
+          "concat"
+        ]
       }
     },
-    { "segment": "boss-write", "kind": "boss", "prompt": "Reverse each word, keep the word order", "options": [], "config": { "problem": 2 } },
-    { "segment": "rate-poll", "kind": "poll", "prompt": "How was today’s meeting?", "options": ["Loved it", "Good", "Meh", "Not for me"] }
+    {
+      "segment": "boss-write",
+      "kind": "boss",
+      "prompt": "Reverse each word, keep the word order",
+      "options": [],
+      "config": {
+        "problem": 2
+      }
+    },
+    {
+      "segment": "rate-poll",
+      "kind": "poll",
+      "prompt": "How was today’s meeting?",
+      "options": [
+        "Loved it",
+        "Good",
+        "Meh",
+        "Not for me"
+      ]
+    }
   ]
 }

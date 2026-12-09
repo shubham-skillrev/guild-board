@@ -3,7 +3,6 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isSystemUsername } from '@/lib/system/identity'
 import type { ActivityLevel } from '@/lib/people'
 import { isNewMember } from '@/lib/onboarding'
-import { openCycle } from '@/lib/guild/demos'
 
 /**
  * The public guild hall on the leaderboard: lit only by things everyone can
@@ -12,8 +11,7 @@ import { openCycle } from '@/lib/guild/demos'
  * anything anonymous, so the hall can't reveal who writes as a ghost.
  *
  * Everyone is in it, quiet members too (smaller, at the edge of the heart);
- * people in their first two weeks are marked new, and this month's Show &
- * Tell presenters carry a mic.
+ * people in their first two weeks are marked new.
  */
 
 export interface PublicStats {
@@ -34,7 +32,6 @@ export interface PublicWindow {
   stats: PublicStats
   isYou: boolean
   isNew: boolean
-  presenting: boolean
 }
 
 export const SCORE_WEIGHTS = { sparks: 3, picked: 2, topics: 1, comments: 1, demos: 5, radar: 1 } as const
@@ -48,19 +45,14 @@ function levelOf(score: number): ActivityLevel {
 
 export async function getPublicHall(viewerId: string | null): Promise<{ windows: PublicWindow[]; lit: PublicWindow[] }> {
   const admin = createAdminClient()
-  const cycle = await openCycle(admin)
-  const [{ data: users }, { data: topics }, { data: sparks }, { data: comments }, { data: demos }, { data: radar }, { data: onNow }] = await Promise.all([
+  const [{ data: users }, { data: topics }, { data: sparks }, { data: comments }, { data: demos }, { data: radar }] = await Promise.all([
     admin.from('users').select('id, username, created_at').eq('is_system', false),
     admin.from('topics').select('user_id, is_selected, is_anonymous').eq('is_deleted', false),
     admin.from('sparks').select('to_user_id'),
     admin.from('comments').select('user_id, is_anonymous').eq('is_deleted', false),
     admin.from('demos').select('user_id').in('status', ['confirmed', 'done']),
     admin.from('radar_links').select('user_id').eq('is_deleted', false),
-    cycle
-      ? admin.from('demos').select('user_id').eq('cycle_id', cycle.id).eq('status', 'confirmed')
-      : Promise.resolve({ data: [] as { user_id: string }[] }),
   ])
-  const presenting = new Set((onNow ?? []).map(d => d.user_id))
 
   const tally = <T,>(rows: T[] | null | undefined, key: (r: T) => string | null | false) => {
     const m = new Map<string, number>()
@@ -98,7 +90,6 @@ export async function getPublicHall(viewerId: string | null): Promise<{ windows:
     stats: r.stats,
     isYou: r.id === viewerId,
     isNew: isNewMember(r.createdAt),
-    presenting: presenting.has(r.id),
   }))
   return { windows, lit: windows.filter(w => w.level !== 'quiet') }
 }

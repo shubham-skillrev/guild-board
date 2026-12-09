@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { openCycle } from '@/lib/guild/demos'
+import { openCycle } from '@/lib/guild/cycle'
 import { getMeeting } from '@/lib/guild/meeting'
 import { rehearsalOn } from '@/lib/meet/liveRehearsal'
 import { meetingRecap, meetingReport, type MeetingRecap, type MeetingReport } from '@/lib/meet/report'

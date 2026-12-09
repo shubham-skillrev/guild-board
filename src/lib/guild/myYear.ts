@@ -53,9 +53,9 @@ export async function getMyYear(userId: string, email: string): Promise<MyYear> 
 export function myYearLine(y: MyYear): string {
   const said = y.posts + y.comments
   if (y.demos > 0) return `You've stood up and shown something this year. I clapped. Nobody saw, but I clapped.`
-  if (said >= 10) return `${said} posts and comments this year. You're half the reason I have anything to narrate. Next step: the demo slot.`
+  if (said >= 10) return `${said} posts and comments this year. You're half the reason I have anything to narrate. Next step: a topic of your own.`
   if (y.votes >= 5 && said === 0) return `${y.votes} votes and not a word. A mysterious curator. Try one comment, I promise it doesn't bite.`
-  if (said > 0) return `You've joined in ${said} time${said === 1 ? '' : 's'} this year. Small, steady, respectable. Got something to show at a meeting?`
+  if (said > 0) return `You've joined in ${said} time${said === 1 ? '' : 's'} this year. Small, steady, respectable. Got a question the room should chew on?`
   if (!y.answeredSurvey) return `Fresh profile, big potential. Start with the two-minute survey, then tell the guild what you want to hear about.`
   return `Quiet so far. That's allowed. When something at work surprises you, that's a topic. Post it.`
 }

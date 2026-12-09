@@ -37,8 +37,8 @@ done. How the screen and phones draw each kind: docs/06, "Slides".
 | `meme` | A joke between sections: Kers panels or an image | panel lines ≤ 50 |
 
 `kind` is the section's kind (`warmup`, `radar`, `topic`, `clinic`, `boss`,
-`wrap`, `custom`); `showtell` is still accepted but not used while the guild
-has no Spotlight or Demo.
+`wrap`, `custom`). There is no Show & Tell kind: Spotlight and Demo were
+removed in December 2026.
 
 ## 2. Designing the flow
 
@@ -68,8 +68,8 @@ has no Spotlight or Demo.
   anonymous post).
 - **Clinic.** `problem` posts first. With none (Nov), the word cloud *is* the
   agenda.
-- **Show & Tell.** Not a section while nobody is confirmed. Never write a
-  name that hasn't said yes.
+- **No Show & Tell.** The guild doesn't run Spotlight or Demo slots. Never
+  write a presenter's name into the agenda who hasn't said yes.
 
 ## 3. What the room sees
 

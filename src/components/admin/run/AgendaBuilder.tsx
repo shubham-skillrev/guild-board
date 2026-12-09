@@ -93,7 +93,7 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
 
       {agenda.length === 0 ? (
         <div className="rounded-(--radius-card) border border-dashed border-border-strong p-6 text-center text-footnote text-ink-muted">
-          No agenda yet. “Build from the board” fills it from the Radar, Show & Tell and the top topics.
+          No agenda yet. “Build from the board” fills it from the Radar and the top topics.
         </div>
       ) : (
         <ol className="space-y-2.5">

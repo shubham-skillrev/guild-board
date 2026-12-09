@@ -42,7 +42,7 @@ export interface Person {
   namedComments: number
   votes: number
   demos: number
-  survey: { demo: string | null; demoIdea: string | null; learnNext: string | null; nominated: string | null } | null
+  survey: { learnNext: string | null } | null
   nudgesOff: boolean
   lastNudged: string | null
   canNudge: boolean
@@ -52,7 +52,6 @@ export const SEGMENTS = [
   { value: 'all', label: 'Everyone' },
   { value: 'quiet', label: 'Went quiet', test: (p: Person) => p.member && p.wentQuiet },
   { value: 'no-account', label: 'Survey, no account', test: (p: Person) => !p.member },
-  { value: 'could-demo', label: 'Could show something', test: (p: Person) => p.survey?.demo === 'yes' || p.survey?.demo === 'maybe' },
   { value: 'no-named-posts', label: 'No posts under their name', test: (p: Person) => p.member && p.namedPosts === 0 },
   { value: 'no-survey', label: 'Haven’t answered the survey', test: (p: Person) => p.member && !p.survey },
   { value: 'no-push', label: 'Notifications off', test: (p: Person) => p.member && !p.push },

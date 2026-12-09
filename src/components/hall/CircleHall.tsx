@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, DeviceMobile, MicrophoneStage } from '@phosphor-icons/react/dist/ssr'
+import { Bell, DeviceMobile } from '@phosphor-icons/react/dist/ssr'
 import { motion, useReducedMotion } from 'framer-motion'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { cn } from '@/lib/utils/cn'
@@ -18,8 +18,6 @@ export interface CircleItem {
   you?: boolean
   /** Joined in the last two weeks: ringed in Kers' mint. */
   isNew?: boolean
-  /** On for Show & Tell this month. */
-  presenting?: boolean
   app?: boolean
   push?: boolean
   onClick?: () => void
@@ -125,11 +123,6 @@ export function CircleHall({ items }: { items: CircleItem[] }) {
                   <UserAvatar username={item.seed} size={size} />
                 </span>
                 {item.isNew && <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-parchment bg-[#3DB88A]" />}
-                {item.presenting && (
-                  <span aria-hidden className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-ink text-parchment shadow-sm">
-                    <MicrophoneStage className="size-3" weight="fill" />
-                  </span>
-                )}
                 {(item.app || item.push) && (
                   <span aria-hidden className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 gap-0.5 rounded-full border border-border bg-paper px-1 py-px text-ink-muted">
                     {item.app && <DeviceMobile className="size-2.5" weight="bold" />}

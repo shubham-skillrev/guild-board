@@ -40,7 +40,7 @@ Planned 2026-11-12 (grill session). Progress is tracked at the bottom.
 | Boss Round line | "You lot tell me what to write all day. Let's see if you can still code." |
 | Pace | No timers anywhere (decided 2026-11-12, the day before the first run). The presenter finishes each slide or skips it. No countdown, no overtime, no "one minute left" nudges; the Boss Round has no clock either. Slides carry `minutes: 0` |
 | Presenter screen | Slides (decided 2026-11-12 evening): the agenda is a flat list of slides grouped into sections, as many as the flow needs. One idea per slide, few words, generous whitespace. Progress is one thin line with a dot per slide, grouped by section, no text. Kers is small, in the corner, and speaks only now and then |
-| Spotlight / Demo | Not in meeting mode: the guild has no Spotlight or Demo running yet. Show & Tell is not a section; a volunteer may share a trick for two minutes (the presenter's notes say when), and the Wrap asks for one desk-tour volunteer for next month |
+| Spotlight / Demo | Removed (2026-12): the guild doesn't run Spotlight, Demo or Kers' draw. Show & Tell is not a section; a volunteer may share a trick for two minutes (the presenter's notes say when), and the Wrap asks for one desk-tour volunteer for next month |
 
 ---
 
