@@ -2,24 +2,24 @@
   "cycle": "December 2026",
   "meetingAt": "2026-12-11T05:30:00+00:00",
   "theme": "Niche Tools Month · git log 2026",
-  "about": "The year's last meeting, written as the showcase run of meeting mode (and the demo deck for stdin, docs/09): every kind of tap in the order that builds a room up. A cloud and a number guess to warm up, three quizzes (a git alias, a leak count, a speed stat), a debate, the clinic, a four-stage Boss Round (spot the bug, order the lines, fill the blanks, write it), a 2027 cloud, and four quick feedback taps to end on. The guess is sourced from burjkhalifa.ae (Facts & Figures). Memes are GIPHY links; news cards carry their own preview images.",
+  "about": "The year’s last meeting, rewritten 2026-12-09 so anyone can run it cold: 45 minutes of content and 15 of buffer. Each section opens on a meme that says what’s next and how long; every slide has one action and one cue; the notes give the line to say and the time. Warm-up, niche tools, radar, standings, a debate, the clinic, a four-stage Boss Round, the podium, four feedback taps.",
   "agenda": [
     {
       "id": "hello",
       "kind": "warmup",
       "slide": "title",
       "section": "Warm-up",
-      "title": "December guild meeting",
-      "detail": "git log --since=2026: the year’s last meeting. Niche tools, a leak count, one debate, and Kers’ Boss Round.",
+      "title": "From cartridges to commits",
+      "detail": "Insert coin to join",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Phones out: open GuildBoard and tap the banner. You’re in.",
+      "cue": "Your phone is the controller: open GuildBoard and tap the banner.",
       "prep": {
         "points": [
-          "Wait for the room count to pass ten. Read it out as it climbs: people join faster when they hear the number.",
-          "14 rounds score points, then 4 feedback taps. Answers stay anonymous; only scores show, under the names phones pick."
+          "Start when the room count passes ten. Read it out as it climbs.",
+          "Today: warm-up, tools, radar, a debate, the clinic, Boss Round, podium. 45 minutes."
         ],
-        "opener": "Morning, guild. Last meeting of 2026, so let’s make it loud. Phones out, tap the banner. You’ll vote, guess and code. Lurking is allowed; your phone will judge you.",
+        "opener": "Morning, guild. Today runs in 8-bit: we grew up on cartridges, now we ship commits. Phones out, tap the banner. Every tap earns XP, and the top three get the podium.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -33,14 +33,14 @@
       "title": "Your 2026, in one word",
       "detail": "",
       "minutes": 0,
-      "duration_s": 75,
+      "duration_s": 60,
       "topicIds": [],
-      "cue": "One word. “Survived” is allowed.",
+      "cue": "One word. “Survived” counts.",
       "prep": {
         "points": [
-          "Close it once ten-odd words are in. The results come next by themselves."
+          "1 min. → closes it and shows the cloud."
         ],
-        "opener": "One word on your phone: your 2026. Shipped, survived, migrated, burnt out, all fair. Go.",
+        "opener": "One word: your 2026. Go.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -56,13 +56,12 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Biggest word wins. Who typed the one that needs a story?",
+      "cue": "Who typed the odd one out?",
       "prep": {
         "points": [
-          "Read the biggest word, then the oddest small one.",
-          "Volunteers only for the story. If nobody bites, tell yours."
+          "1 min."
         ],
-        "opener": "Read the biggest word back. Then the strangest one: whoever typed it, ten seconds, what happened?",
+        "opener": "Biggest word first. Now the oddest one: whose is it? Ten seconds.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -78,12 +77,12 @@
       "minutes": 0,
       "duration_s": 45,
       "topicIds": [],
-      "cue": "Type a number or slide. One go.",
+      "cue": "Type or slide. Closest wins.",
       "prep": {
         "points": [
-          "Answer: 828 m. Within 10% (745 to 911 m) counts as right."
+          "45 s."
         ],
-        "opener": "Easy one to wake up. The Burj Khalifa: how tall, in metres? Type it or slide it. One go, closest wins.",
+        "opener": "The Burj Khalifa. How tall, in metres? Closest wins.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -102,10 +101,10 @@
       "cue": "Closest guess: how did you get there?",
       "prep": {
         "points": [
-          "828 m to the tip, 163 floors. Source: burjkhalifa.ae, Facts & Figures (CTBUH lists the same).",
-          "Read the median back: did the room guess high or low?"
+          "Within 10% (745–911 m) counts as right. Source: burjkhalifa.ae, Facts & Figures.",
+          "1 min."
         ],
-        "opener": "828 metres. Closest guess, how did you get there: a fact you knew, or floors times three?",
+        "opener": "828 metres. Closest guess: how did you get there?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -120,7 +119,7 @@
         "src": "https://media.giphy.com/media/P8ef3Dkynk0xLx1h1T/giphy.gif",
         "alt": "A cat hammering a laptop keyboard in front of a wall of green hacker screens",
         "top": "Me running my 12-line shell alias in front of the whole team",
-        "caption": "Niche tools, next."
+        "caption": "Next: niche tools · 5 min"
       },
       "title": "",
       "detail": "",
@@ -129,64 +128,21 @@
       "prep": null
     },
     {
-      "id": "tools-post",
-      "kind": "custom",
-      "slide": "content",
-      "section": "Niche tools",
-      "title": "Bring a niche tool",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [
-        "a9b4a5b9-ba26-40df-a4b7-7625d92655e1"
-      ],
-      "cue": "This month’s theme. Your tool is next, so start thinking.",
-      "cards": [
-        {
-          "kind": "post",
-          "postId": "a9b4a5b9-ba26-40df-a4b7-7625d92655e1"
-        },
-        {
-          "kind": "news",
-          "title": "aws/aws-emulator",
-          "source": "GitHub",
-          "url": "https://github.com/aws/aws-emulator",
-          "why": "Run tests against AWS services locally, no paid API keys. Written in Rust.",
-          "image": "https://opengraph.githubassets.com/45fd6e1e6f9f7057e75ca2fe1117f218f02159efef33c1ef8b72482a6a476e65/aws/aws-emulator"
-        },
-        {
-          "kind": "note",
-          "title": "Your turn next",
-          "text": "an alias, a script, a library nobody else uses"
-        }
-      ],
-      "prep": {
-        "points": [
-          "The AWS post: an official local emulator, written in Rust, so tests run without paid API keys.",
-          "The fun bit: an agent swarm made over 29,000 commits to it. Ask who’d trust that in their own test setup.",
-          "Then turn it to us: which local tool saves your day and nobody else here uses?"
-        ],
-        "opener": "This month’s theme was niche tools. Name one thing on your machine you’d panic about if it vanished tomorrow.",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
       "id": "tools-cloud",
       "kind": "custom",
       "slide": "activity",
       "section": "Niche tools",
-      "title": "A tool nobody here has heard of",
+      "title": "A tool nobody here knows",
       "detail": "",
       "minutes": 0,
-      "duration_s": 90,
+      "duration_s": 75,
       "topicIds": [],
-      "cue": "Type its name. Script, alias, app, library: all count.",
+      "cue": "Type its name. Aliases and scripts count.",
       "prep": {
         "points": [
-          "If it’s slow, prompt: a git alias counts, a browser extension counts, a shell function counts."
+          "Slow start? A git alias or a browser extension counts."
         ],
-        "opener": "Type the name of a tool you think nobody else here uses. Bonus points if we have to search for it.",
+        "opener": "This month’s theme: niche tools. Type one you think nobody else here uses.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -202,14 +158,12 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Rarest name: thirty seconds on what it does. Unmute or chat.",
+      "cue": "Smallest word: sell it in 30 seconds.",
       "prep": {
         "points": [
-          "Pick the two smallest words, not the biggest. Biggest is probably something we all know.",
-          "Ask the owner to post it on the board after the meeting so it lands in the month’s recap.",
-          "Write the names down for the recap."
+          "Two people, 2 min. Ask them to post it on the board after."
         ],
-        "opener": "Let’s go small. Who typed the tiniest word on the cloud? Thirty seconds, sell it to us.",
+        "opener": "Smallest words first. Whose is it? Thirty seconds, sell it to us.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -225,10 +179,12 @@
       "minutes": 0,
       "duration_s": 45,
       "topicIds": [],
-      "cue": "Read the code. One tap locks it.",
+      "cue": "Read it. One tap.",
       "prep": {
-        "points": [],
-        "opener": "Quiz. Someone on your team made a git alias called oops. You run it. What just happened? One tap.",
+        "points": [
+          "45 s."
+        ],
+        "opener": "Someone made a git alias called oops. You run it. What happened?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -244,14 +200,13 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Drop your favourite git alias in chat. Best one goes in the recap.",
+      "cue": "Best git alias? Drop it in chat.",
       "prep": {
         "points": [
-          "reset --soft HEAD~1 undoes the last commit and keeps its changes staged. Nothing is lost.",
-          "The hard version, --hard, is the one that takes your changes with it.",
-          "Ask for one alias each in chat. Collect them for the recap."
+          "--hard is the one that takes your changes with it.",
+          "1 min."
         ],
-        "opener": "Soft reset: the commit’s gone, your changes stay staged. Who has an alias they’d actually recommend?",
+        "opener": "Soft reset: the commit goes, your changes stay staged. Nothing lost.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -266,7 +221,7 @@
         "src": "https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif",
         "alt": "A cartoon dog in a hat sipping coffee while the room around him burns",
         "top": "My repo, 30 seconds after I clicked “Don’t Ask Again”",
-        "caption": "Radar: how much rope for the agents?"
+        "caption": "Next: radar · 6 min"
       },
       "title": "",
       "detail": "",
@@ -285,7 +240,7 @@
       "topicIds": [
         "cd108fbf-b50a-4eb6-8330-6d249535ead5"
       ],
-      "cue": "Tap one on your phone to read it. Quiz in a minute.",
+      "cue": "Tap a card on your phone to read it. Quiz next.",
       "cards": [
         {
           "kind": "news",
@@ -320,11 +275,10 @@
       ],
       "prep": {
         "points": [
-          "One thread: agents get more reach (sessions that follow you across devices) and drift from the rules anyway (Pinterest).",
-          "The board post: researchers found “Don’t Ask Again” in Claude Code exposed plain-text credentials in public repos. The quiz is how many.",
-          "The Daily Diff is a member’s link. Say so: that’s the kind of thing we want more of."
+          "The post: “Don’t Ask Again” leaked plain-text secrets into public repos. The quiz asks how many.",
+          "1 min."
         ],
-        "opener": "Three links and a post, one question: how much do you let an agent do while you’re not looking?",
+        "opener": "Three links and a post, one question: how much do you let an agent do unwatched?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -342,10 +296,12 @@
       "topicIds": [
         "cd108fbf-b50a-4eb6-8330-6d249535ead5"
       ],
-      "cue": "Tap your guess. One tap locks it.",
+      "cue": "One tap.",
       "prep": {
-        "points": [],
-        "opener": "Guess: how many public GitHub repos leaked credentials through one agent setting? One tap.",
+        "points": [
+          "45 s."
+        ],
+        "opener": "How many public repos leaked secrets through that one setting?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -361,13 +317,12 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Where would a secret leak from in our repos first?",
+      "cue": "Would our secret scan catch this?",
       "prep": {
         "points": [
-          "1,122 public repos, from one convenience setting. The leak was local environment values ending up in committed files.",
-          "Ask: do we scan commits for secrets today, and would it catch a file an agent wrote?"
+          "1 min."
         ],
-        "opener": "1,122 repos. Was your guess too low or too high, and what does that say about how much we trust these tools?",
+        "opener": "1,122 repos, from one convenience setting. Would we catch it?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -378,15 +333,17 @@
       "kind": "radar",
       "slide": "activity",
       "section": "Radar",
-      "title": "How much can your agent do unasked?",
+      "title": "What can your agent do unasked?",
       "detail": "",
       "minutes": 0,
-      "duration_s": 60,
+      "duration_s": 45,
       "topicIds": [],
-      "cue": "Vote on your phone. What you actually do, not what you should.",
+      "cue": "What you actually do.",
       "prep": {
-        "points": [],
-        "opener": "Honest vote: not your policy, your actual setup. What can your coding agent do without asking you?",
+        "points": [
+          "45 s."
+        ],
+        "opener": "Honest vote: your actual setup, not your policy.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -402,14 +359,13 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "“Ask me every time” camp: how many prompts before you stop reading them?",
+      "cue": "Biggest camp: safe, or just tired?",
       "prep": {
         "points": [
-          "If “Don’t Ask Again” has votes, ask that camp what makes it safe for them. No judging, it’s anonymous.",
-          "Pinterest’s finding fits here: writing better instructions alone didn’t keep their agents in line.",
-          "Write down one thing worth trying: a sandbox, a secret scan, a read-only default."
+          "If “Don’t Ask Again” has votes, ask what makes it safe. It’s anonymous.",
+          "2 min."
         ],
-        "opener": "Read the split back. Is the biggest camp the safe one, or just the tired one?",
+        "opener": "Read the split. Is the biggest camp the safe one, or the tired one?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -424,11 +380,11 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Plenty of points still to play for.",
+      "cue": "Plenty still to play for.",
       "prep": {
         "points": [
-          "100 for taking part, 200 more for a right answer, up to 50 more for speed.",
-          "Names are the ones phones picked. Anyone can change theirs, or keep off the big screen, on their phone."
+          "100 XP to take part, +200 for right, up to +50 for speed.",
+          "Phones can rename, or keep off the screen."
         ],
         "opener": "Halfway. Here’s who’s been paying attention.",
         "by": "admin",
@@ -445,7 +401,7 @@
         "src": "https://media.giphy.com/media/UeT0nnRnkuaUo/giphy.gif",
         "alt": "A woman staring in confusion while geometry formulas float around her",
         "top": "Me reviewing the 2,000-line PR the agent wrote in four minutes",
-        "caption": "Next: are we writers or reviewers now?"
+        "caption": "Next: writers or reviewers? · 5 min"
       },
       "title": "",
       "detail": "",
@@ -465,7 +421,7 @@
         "ef964ee3-2f9e-45d9-862b-10d02a2b0370",
         "72429366-bbb9-4d1a-ada8-04a2a5616b30"
       ],
-      "cue": "Read them, then pick a side.",
+      "cue": "Read one, then vote.",
       "cards": [
         {
           "kind": "post",
@@ -488,11 +444,9 @@
       ],
       "prep": {
         "points": [
-          "The anonymous post: one person running a lot of agents. The host frames it, nobody claims it.",
-          "Shopify rebuilt its mobile app in 12 weeks with agents writing the code. The team built the validation systems instead.",
-          "Turn it on us: which part of our pipeline would have to exist before we let an agent write a feature?"
+          "30 s, then the vote."
         ],
-        "opener": "Shopify says its engineers spent the rebuild building checks, not code. Would you take that job?",
+        "opener": "Shopify rebuilt its app with agents writing the code. The team built the checks. Would you take that job?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -506,12 +460,14 @@
       "title": "End of 2027: most of my day is",
       "detail": "",
       "minutes": 0,
-      "duration_s": 60,
+      "duration_s": 45,
       "topicIds": [],
-      "cue": "Vote before you overthink it.",
+      "cue": "Don’t overthink it.",
       "prep": {
-        "points": [],
-        "opener": "Fast forward a year. What fills most of your day? Vote before you overthink it.",
+        "points": [
+          "45 s."
+        ],
+        "opener": "A year from now, what fills most of your day?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -530,59 +486,10 @@
       "cue": "Smallest camp: defend it.",
       "prep": {
         "points": [
-          "Smallest camp first, one sentence each.",
-          "Then the hard one: an agent ships a bug to prod at 2 am. Whose name is on the postmortem?",
-          "Write down any rule the room agrees on. That’s a decision for the recap."
+          "Then: an agent ships a bug at 2 am. Whose name is on the postmortem?",
+          "3 min."
         ],
-        "opener": "Read the split back. Smallest camp first: what do you see coming that the rest of us don’t?",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "speed-quiz",
-      "kind": "custom",
-      "slide": "activity",
-      "section": "Speed quiz",
-      "title": "Quiz: what’s 0.1 s worth?",
-      "detail": "",
-      "minutes": 0,
-      "duration_s": 45,
-      "topicIds": [
-        "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
-      ],
-      "cue": "Tap your guess. One tap locks it.",
-      "prep": {
-        "points": [
-          "From a board post this month: Google and Deloitte looked at over 30 million mobile sessions."
-        ],
-        "opener": "From the board: shave a tenth of a second off a mobile page. How much do retail sales move? Guess now.",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "speed-results",
-      "kind": "custom",
-      "slide": "results",
-      "section": "Speed quiz",
-      "of": "speed-quiz",
-      "title": "About 8%",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [
-        "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
-      ],
-      "cue": "Every page in the flow had to get faster. Which of ours is the slow one?",
-      "prep": {
-        "points": [
-          "Retail conversions rose about 8%, travel about 10%.",
-          "The catch from the post: every page in the flow had to get faster, not just the homepage.",
-          "Ask: has anyone here sped something up and actually seen a number move?"
-        ],
-        "opener": "About 8% for retail, 10% for travel. Name one page or screen of ours you’d shave a tenth off first.",
+        "opener": "Smallest camp first: what do you see that we don’t?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -593,17 +500,17 @@
       "kind": "clinic",
       "slide": "activity",
       "section": "Problem clinic",
-      "title": "What slowed you down most this month?",
+      "title": "What slowed you down this month?",
       "detail": "",
       "minutes": 0,
-      "duration_s": 75,
+      "duration_s": 60,
       "topicIds": [],
-      "cue": "One word. Nobody sees who typed what.",
+      "cue": "One word. The top two get fixed here.",
       "prep": {
         "points": [
-          "No problem posts this month, so this cloud is the clinic’s agenda."
+          "1 min."
         ],
-        "opener": "No problem posts this month, so you set the agenda. One word: what slowed you down most?",
+        "opener": "No problem posts this month, so you set the clinic. One word: what slowed you down?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -619,14 +526,13 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Top two get three minutes each. One owner, one next step.",
+      "cue": "Top two: two minutes each. One owner, one next step.",
       "prep": {
         "points": [
-          "Take the two biggest words. Three minutes each, then stop.",
-          "For each: one owner and one next step. Write both down for the recap.",
-          "If a niche tool from earlier fixes one of these, say so. That’s the best possible ending."
+          "Two words, 2 min each. Write down owner + next step for the recap.",
+          "A niche tool from earlier fixes one? Say so."
         ],
-        "opener": "Biggest word first. Who’s willing to say thirty seconds about it?",
+        "opener": "Biggest word. Who’ll say thirty seconds about it?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -641,7 +547,7 @@
         "src": "https://media.giphy.com/media/DUuyU3KyYGLNS/giphy.gif",
         "alt": "SpongeBob biting his nails, sweating",
         "top": "Me, writing code with no autocomplete and no agent",
-        "caption": "Boss Round. No agents allowed."
+        "caption": "Next: Kers’ Boss Round · 11 min"
       },
       "title": "",
       "detail": "",
@@ -655,16 +561,15 @@
       "slide": "title",
       "section": "Boss Round",
       "title": "Kers’ Boss Round",
-      "detail": "Four stages: spot the bug, order the lines, fill the blanks, then write it.",
+      "detail": "Spot the bug · Order the lines · Fill the blanks · Write it",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Four stages. Phones for the first three, laptops for the last.",
+      "cue": "Phones play 1 to 3. Laptops write 4.",
       "prep": {
         "points": [
-          "Stages one to three are taps on any phone. Stage four is a laptop, tests run in the browser.",
-          "Scores are the room’s %. Nobody is named, nobody gets a leaderboard."
+          "XP as usual. Passing stage 4 earns a badge on the podium."
         ],
-        "opener": "You lot tell me what to write all day. Let’s see if you can still code.",
+        "opener": "Four stages. Phones for the first three, laptops for the last.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -680,10 +585,12 @@
       "minutes": 0,
       "duration_s": 45,
       "topicIds": [],
-      "cue": "Tap the buggy line on your phone. One tap locks it.",
+      "cue": "Tap the buggy line.",
       "prep": {
-        "points": [],
-        "opener": "Stage one. A countdown to New Year with one bug in it. Find the line, tap it.",
+        "points": [
+          "45 s."
+        ],
+        "opener": "Stage one. A New Year countdown with one bug. Tap the line.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -702,11 +609,9 @@
       "cue": "Who has shipped this one?",
       "prep": {
         "points": [
-          "new Date(2027, 1, 1) is 1 February: months count from 0, days from 1.",
-          "From today it prints 52 days instead of 21.",
-          "Ask: date-fns, Temporal or raw Date? Temporal counts months from 1."
+          "1 min."
         ],
-        "opener": "Months count from zero, so 1 is February. The countdown said 52 days, not 21. Who’s been bitten by this?",
+        "opener": "Months count from zero, so 1 is February. It says 52 days, not 21.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -720,12 +625,14 @@
       "title": "Order the lines",
       "detail": "",
       "minutes": 0,
-      "duration_s": 75,
+      "duration_s": 60,
       "topicIds": [],
-      "cue": "Tap the lines into order on your phone. One is a decoy.",
+      "cue": "Tap them into order. One line is a decoy.",
       "prep": {
-        "points": [],
-        "opener": "Stage two. A debounce in pieces, plus one line that doesn’t belong. Tap them into order.",
+        "points": [
+          "1 min."
+        ],
+        "opener": "Stage two. A debounce in pieces, plus one line that doesn’t belong.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -741,14 +648,13 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Who saw the decoy?",
+      "cue": "Who spotted the decoy?",
       "prep": {
         "points": [
-          "clearTimeout before setTimeout: the other way round cancels the call it just scheduled.",
-          "The decoy, if (timer) return, would ignore every call after the first: the timer is never reset.",
-          "Ask where we debounce today: search boxes, resize, autosave."
+          "The decoy, if (timer) return, would ignore every call after the first.",
+          "45 s."
         ],
-        "opener": "Clear the old timer, then start a new one: only the last call in a burst runs. Who spotted the decoy?",
+        "opener": "Clear the old timer, start a new one: only the last call runs.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -759,15 +665,17 @@
       "kind": "boss",
       "slide": "activity",
       "section": "Boss Round",
-      "title": "Fill the blank",
+      "title": "Fill the blanks",
       "detail": "",
       "minutes": 0,
-      "duration_s": 90,
+      "duration_s": 60,
       "topicIds": [],
-      "cue": "Tap the chips on your phone to fill the gaps.",
+      "cue": "Tap a word into each gap.",
       "prep": {
-        "points": [],
-        "opener": "Stage three. A palindrome check with two holes in it. Tap the chips to fill them.",
+        "points": [
+          "1 min."
+        ],
+        "opener": "Stage three. A palindrome check with two gaps.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -779,17 +687,16 @@
       "slide": "results",
       "section": "Boss Round",
       "of": "boss-fill",
-      "title": "The answer",
+      "title": "split, reverse, join",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Who had another way?",
+      "cue": "Another way to do it?",
       "prep": {
         "points": [
-          "split turns the string into letters, reverse flips them, join glues them back.",
-          "Ask for a version without arrays. A two-pointer loop is the classic one."
+          "45 s."
         ],
-        "opener": "split, reverse, join. Anyone who’d do it without making an array?",
+        "opener": "Split into letters, reverse, join. Anyone without arrays?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -803,15 +710,14 @@
       "title": "Write it",
       "detail": "",
       "minutes": 0,
-      "duration_s": 300,
+      "duration_s": 240,
       "topicIds": [],
-      "cue": "Laptops: write it and run the tests. Phones: cheer them on.",
+      "cue": "Laptops: write it, run the tests. Phones: cheer.",
       "prep": {
         "points": [
-          "Five minutes. Call out the coding count on the screen now and then.",
-          "Phones can’t code this one. They get a cheer button, so tell them to use it."
+          "4 min. Read the coding count out now and then."
         ],
-        "opener": "Final stage. Reverse every word, keep the order. Laptops, go. Phones, cheer.",
+        "opener": "Final stage. Reverse every word, keep the order. Laptops go, phones cheer.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -827,13 +733,12 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Who passed? Show us how.",
+      "cue": "Passed? Paste it in chat.",
       "prep": {
         "points": [
-          "Ask one person who passed to paste their solution in chat.",
-          "Ask what tripped people: the single word, or the empty string?"
+          "1 min."
         ],
-        "opener": "Read the pass rate back. Anyone brave enough to paste theirs in chat?",
+        "opener": "Read the pass rate. Anyone brave enough to paste theirs?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -847,14 +752,14 @@
       "title": "2027, in one word",
       "detail": "",
       "minutes": 0,
-      "duration_s": 75,
+      "duration_s": 60,
       "topicIds": [],
-      "cue": "What will you learn next year? One word.",
+      "cue": "One thing you’ll learn next year.",
       "prep": {
         "points": [
-          "Close it once the words slow down."
+          "1 min."
         ],
-        "opener": "Last cloud of the year. One thing you want to learn in 2027, one word. We’ll read it back next December.",
+        "opener": "Last cloud of the year: one thing you’ll learn in 2027.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -873,11 +778,10 @@
       "cue": "Screenshot this. We read it back next December.",
       "prep": {
         "points": [
-          "Read back the owners and next steps you wrote down today.",
-          "Ask the rarest-tool owners to post them on the board before the month ends.",
-          "Biggest word = a candidate theme for a 2027 meeting. Ask for a volunteer."
+          "Read back today’s owners and next steps.",
+          "1 min."
         ],
-        "opener": "Read the biggest word back. That’s a theme for a 2027 meeting. Anyone want to own it?",
+        "opener": "Biggest word: a theme for 2027. Anyone want to own it?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -892,13 +796,12 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "",
+      "cue": "A round of applause.",
       "prep": {
         "points": [
-          "Points only: poll and cloud answers stay anonymous.",
-          "Then the four feedback taps."
+          "Then four quick taps on today. 2 min."
         ],
-        "opener": "The most attentive people in the room. A round of applause.",
+        "opener": "The three most attentive people in the room. Round of applause.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -913,13 +816,13 @@
       "minutes": 0,
       "topicIds": [],
       "title": "How was today’s format?",
-      "duration_s": 30,
+      "duration_s": 20,
       "cue": "Four quick taps. Anonymous.",
       "prep": {
         "points": [
-          "No results slides here: close each one and move on. The recap has the numbers."
+          "→ closes each one and moves on."
         ],
-        "opener": "Last thing: four quick taps on how today went. It decides what we keep. Anonymous.",
+        "opener": "Four quick taps on today. It decides what we keep.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -934,11 +837,11 @@
       "minutes": 0,
       "topicIds": [],
       "title": "Most fun part?",
-      "duration_s": 30,
+      "duration_s": 20,
       "cue": "One tap.",
       "prep": {
         "points": [],
-        "opener": "Which bit was the most fun?",
+        "opener": "Most fun bit?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -953,11 +856,11 @@
       "minutes": 0,
       "topicIds": [],
       "title": "What confused you?",
-      "duration_s": 45,
+      "duration_s": 40,
       "cue": "One word. “Nothing” is fine.",
       "prep": {
         "points": [],
-        "opener": "One word: anything that confused you today. The UI, a rule, a quiz.",
+        "opener": "One word: anything that confused you today.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -971,14 +874,14 @@
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "title": "Your own talk?",
-      "duration_s": 30,
-      "cue": "One tap. Last one.",
+      "title": "Your own talk or workshop?",
+      "duration_s": 20,
+      "cue": "Last tap.",
       "prep": {
         "points": [
-          "If “Yes” wins, ask who has a talk coming up."
+          "If yes wins: who has one coming up?"
         ],
-        "opener": "Last one: would you use this for a talk or workshop of your own?",
+        "opener": "Would you use this for a talk or workshop of your own?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -1079,21 +982,6 @@
         "Writing specs and tests",
         "Meetings, still"
       ]
-    },
-    {
-      "segment": "speed-quiz",
-      "kind": "predict",
-      "prompt": "Mobile page 0.1 s faster. Retail conversions go up by?",
-      "options": [
-        "About 1%",
-        "About 8%",
-        "About 25%",
-        "About 80%"
-      ],
-      "config": {
-        "code": "// Google + Deloitte, 30M+ mobile sessions\npage.loadTime -= 0.1 // seconds\nconsole.log(retail.conversions) // up by…?",
-        "answer": 1
-      }
     },
     {
       "segment": "clinic-cloud",
