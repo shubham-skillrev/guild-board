@@ -23,7 +23,7 @@ From the grill, 2026-12-09. Each row is settled: change it here first, then buil
 | 1 | Shape | Separate product. GuildBoard is a customer, and the guild meeting is a deck. Board, Bytes, people and survey stay in GuildBoard. |
 | 2 | Audience | Tech speakers first. Code-native activities are the edge. |
 | 3 | Authoring | Upload the deck as a PDF. Pages become slides, and activities go in between them. |
-| 4 | Scoring | Attention plus accuracy: points for taking part in any activity, more for a right answer, a small capped speed bonus, and more for passing a code round. |
+| 4 | Scoring | Attention plus accuracy: points for taking part in any activity, more for a right answer, and a small capped speed bonus. Passing a code round earns a **badge, not points** (decided 2026-12-09, so laptop users don't dominate a phone audience's podium). |
 | 5 | Joining | Scan the QR code, pick a nickname (filtered, one suggested), and play. At the end, optionally "save my score" with GitHub or Google. |
 | 6 | Podium | The top 3 on stage at the end, and every phone sees its own rank. The speaker can add a Standings slide mid-talk. Poll and word-cloud answers stay anonymous; only scores are public, under nicknames. |
 | 7 | Guild | Scoring is a per-deck setting. The guild turns it on, which reverses November's "no leaderboard". |
@@ -83,7 +83,7 @@ v1 catalogue. Kinds marked *new* don't exist in GuildBoard yet.
 | Quiz *new* | Tap the right one of 2-4 answers, no code | yes | A `predict` without code. The right answer is hidden until it closes (`publicConfig`). |
 | Predict the output | Read code, tap the output | yes | Existing `predict`. |
 | Fill the blank | Tap code chips into one or two gaps | yes | Existing `fill`. |
-| Code round | Write a function; the tests run in the browser | yes, see §6 | Existing `boss`: a Web Worker with a timeout. Laptops write it; phones watch and cheer. Problems come from a fixed list in v1. |
+| Code round | Write a function; the tests run in the browser | taking part; passing earns a badge | Existing `boss`: a Web Worker with a timeout. Laptops write it; phones watch and cheer. Problems come from a fixed list in v1. |
 | Q&A | Ask anonymously, upvote | no | Existing ask-anything queue. Not scored, so it isn't spammed for points. |
 | Reactions | 🔥 😂 👏 float up on the screen | no | Existing, rate-limited. |
 | Standings *new* | — | — | The top 5 and the phone's own rank, mid-talk. |
@@ -105,7 +105,9 @@ Starting values, to tune after the first real talks:
 | Right answer on a quiz, predict or fill | +200 |
 | Speed bonus on a right answer | +0 to +50: `round(50 × (1 − t / T))`, where `t` is the time from open to the answer and `T` is the activity's duration |
 | Code round: started it (laptop) or cheered (phone) | +100 |
-| Code round: all tests passed | +300 |
+| Code round: all tests passed | no points: a **Passed** badge |
+
+**Badges.** Passing a code round earns a badge (`</> Passed`), shown on the attendee's phone and next to their nickname on Standings and the Podium. Badges never count towards rank, so the podium stays a measure of attention, which a phone audience can win. A saved attendee profile keeps its badges.
 
 - **Ties:** more right answers wins, then the lower total answer time. If they're still tied, they share the rank.
 - **Late joiners** get no catch-up points. The podium honours attention.
@@ -249,11 +251,7 @@ After M4: the slim grill on GuildBoard's admin pages (with meeting mode gone, th
 ## 16. Open questions
 
 1. **Name and domain.** Needed before M1 for the app's sign-in, room links and QR codes.
-2. **Code rounds and fairness.** Most of the audience is on phones, and they can't write code there. With +300 for passing, laptop users will dominate the podium. Options:
-   - (a) keep it, and tell speakers;
-   - (b) code rounds score only "took part" (+100), with passing as a badge, not points;
-   - (c) the speaker picks per deck.
-   - Proposed: (b).
+2. ~~**Code rounds and fairness.**~~ Decided 2026-12-09: code rounds score only "took part" (+100), and passing earns a badge, not points (§6).
 3. **Does GuildBoard keep its own meeting mode** as a fallback after January, or retire it once M4 succeeds? Proposed: retire it one month after a successful M4. The board banner then links to the product's room.
 4. **Privacy and terms for a global audience** (GDPR and similar): who writes them, and where the data lives (the Supabase project's region).
 5. **The quiz kind:** a plain quiz needs no code, but the screen layout for a long question with four long answers needs a design pass.
