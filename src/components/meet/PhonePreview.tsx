@@ -7,6 +7,8 @@ import type { MeetPost, PresenterNotes, PublicSegment } from '@/lib/meeting'
 import { addAnswer } from '@/lib/meet/rehearse'
 import { checkQuestion, type PublicQuestion } from '@/lib/meet/questions'
 import { isReaction, type Reaction } from '@/lib/meet/reactions'
+import type { MyScore } from '@/lib/meet/scoring'
+import type { StageScores } from '@/components/meet/Scoreboard'
 
 /** Rehearsal's extras, kept by the presenter screen: its sample questions and the reactions it floats. */
 export interface PreviewExtras {
@@ -38,6 +40,9 @@ export function PhonePreview({
   mine,
   onAnswer,
   extras,
+  score,
+  onScore,
+  stage,
 }: {
   cycleId: string
   label: string
@@ -51,15 +56,32 @@ export function PhonePreview({
   mine: Record<string, Record<string, unknown>[]>
   onAnswer: (activityId: string, values: Record<string, unknown>[]) => void
   extras?: PreviewExtras
+  /** Points on: this phone's sample score (useRehearsalScores), and setting its name or off-stage. */
+  score?: MyScore | null
+  onScore?: (patch: { name?: unknown; offStage?: unknown }) => string | null
+  /** Points on: what a Standings or Podium slide shows. */
+  stage?: StageScores | null
 }) {
   const questions = extras?.questions
   const shownQuestion = extras?.shownQuestion
   const room: RoomState = useMemo(
-    () => ({ cycleId, live: true, participants, segment, activity, warm: true, at: new Date().toISOString(), ...(questions ? { questions, shownQuestion: shownQuestion ?? null } : {}) }),
-    [cycleId, participants, segment, activity, questions, shownQuestion],
+    () => ({
+      cycleId,
+      live: true,
+      participants,
+      segment,
+      activity,
+      warm: true,
+      at: new Date().toISOString(),
+      ...(questions ? { questions, shownQuestion: shownQuestion ?? null, paceReady: true } : {}),
+      ...(stage ? { scoring: stage.on, scores: stage.scores } : {}),
+    }),
+    [cycleId, participants, segment, activity, questions, shownQuestion, stage],
   )
   const extrasRef = useRef(extras)
   useEffect(() => { extrasRef.current = extras })
+  const scoreRef = useRef(onScore)
+  useEffect(() => { scoreRef.current = onScore })
   const saved = useRef(mine)
   useEffect(() => { saved.current = mine })
   const kind = activity?.kind ?? 'poll'
@@ -82,13 +104,22 @@ export function PhonePreview({
     () => ({
       room,
       phone: true,
+      score: score ?? null,
       post: async (body: Record<string, unknown>) => {
+        // Points: the name and "Keep me off the stage", checked as the server would.
+        if (body.action === 'score') {
+          const e = scoreRef.current?.(body) ?? null
+          if (e) throw new Error(e)
+          return { ok: true }
+        }
         if (body.action === 'join') return { ...initial, joined: { kind: 'member', name: null } }
         // The extras, as POST /api/meet would answer them (no rate limit: it's one person rehearsing).
         if (body.action === 'react') {
           if (isReaction(body.reaction)) extrasRef.current?.react(body.reaction)
           return { ok: true, sent: true }
         }
+        // Pace goes to the speaker's remote only: nothing to show here.
+        if (body.action === 'pace') return { ok: true, sent: true }
         if (body.action === 'ask') {
           const c = checkQuestion(body.text)
           if (!c.ok) {
@@ -118,12 +149,12 @@ export function PhonePreview({
     }),
     // `initial` is rebuilt each render; the post only needs its shape.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [room, kind, onAnswer],
+    [room, kind, onAnswer, score],
   )
 
   return (
     <aside aria-label="Phone preview (rehearsal only)" className="fixed right-6 top-20 z-10 origin-top-right scale-[0.86]">
-      <p className="eyebrow mb-2 text-center">Phone preview · M hides</p>
+      <p className="eyebrow mb-2 text-center">Phone preview</p>
       <div className="rounded-[44px] border border-border-strong bg-[#16181D] p-2.5 shadow-[0_16px_40px_var(--shadow-tint-strong)]">
         <div className="h-[720px] w-[375px] overflow-y-auto rounded-[34px] bg-parchment [&>div]:min-h-full!">
           <MeetRoom key={`${activity?.id ?? 'none'}:${activity?.status ?? ''}`} initial={initial} offline={offline} />

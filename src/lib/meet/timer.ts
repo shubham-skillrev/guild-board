@@ -16,10 +16,10 @@
  * components may import it.
  */
 
-import type { ActivityKind } from './activity.ts'
+import type { RoomKind } from './activity.ts'
 
-/** Each kind's time when its slide doesn't set one, in seconds. */
-export const DEFAULT_DURATION_S: Record<ActivityKind, number> = { poll: 130, cloud: 130, boss: 300, predict: 60, fill: 90 }
+/** Each kind's time when its slide doesn't set one, in seconds (bug and guess are predict rows: a row's kind gets predict's). */
+export const DEFAULT_DURATION_S: Record<RoomKind, number> = { poll: 130, cloud: 130, boss: 300, predict: 60, fill: 90, bug: 60, guess: 60, order: 75 }
 /** What the editor allows. */
 export const MIN_DURATION_S = 10
 export const MAX_DURATION_S = 30 * 60
@@ -40,7 +40,7 @@ export function cleanDuration(raw: unknown): number | undefined {
 }
 
 /** How long an activity runs: its slide's own time, else its kind's default. */
-export function durationFor(kind: ActivityKind, slide?: { duration_s?: unknown } | null): number {
+export function durationFor(kind: RoomKind, slide?: { duration_s?: unknown } | null): number {
   return cleanDuration(slide?.duration_s) ?? DEFAULT_DURATION_S[kind] ?? DEFAULT_DURATION_S.poll
 }
 

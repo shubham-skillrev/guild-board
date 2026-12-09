@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChartBar, CloudSun, Code, Eye, Play, PuzzlePiece } from '@phosphor-icons/react/dist/ssr'
+import { ArrowRight, Bug, ChartBar, CloudSun, Code, Eye, ListNumbers, Play, PuzzlePiece, Target } from '@phosphor-icons/react/dist/ssr'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/utils/cn'
-import { pollRevealed, type ActivityKind, type PublicActivity } from '@/lib/meet/activity'
+import { pollRevealed, type PublicActivity, type RoomKind } from '@/lib/meet/activity'
 import { bossProblem, bossVerdict } from '@/lib/meet/boss'
 import { activityKeyFor, type MeetingState, type Segment } from '@/lib/meeting'
 import { PollResultTiles, WordCloud } from '@/components/meet/Results'
@@ -18,14 +18,17 @@ import { HiddenWords } from '@/components/meet/RoomExtras'
 import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 import { AnswerMeter } from '@/components/meet/AnswerMeter'
 import { VerdictBanner } from '@/components/meet/PhoneFun'
+import { PointsLine } from '@/components/meet/Scoreboard'
+import type { MyScore } from '@/lib/meet/scoring'
 import { pollVerdictFor, quizVerdictFor } from '@/lib/meet/phoneFun'
-import { fillPublic, predictPublic } from '@/lib/meet/bossStages'
+import { bugConfig, fillPublic, gradeGuess, guessConfig, predictPublic, QUIZ_LABELS } from '@/lib/meet/bossStages'
+import { orderPublic } from '@/components/meet/BossStages'
 import { revealPct } from '@/lib/meet/results'
 
-export const KIND_NAME: Record<ActivityKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank' }
-const KIND_ICON: Record<ActivityKind, PhosphorIcon> = { poll: ChartBar, cloud: CloudSun, boss: Code, predict: Eye, fill: PuzzlePiece }
+export const KIND_NAME: Record<RoomKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank', ...QUIZ_LABELS }
+const KIND_ICON: Record<RoomKind, PhosphorIcon> = { poll: ChartBar, cloud: CloudSun, boss: Code, predict: Eye, fill: PuzzlePiece, bug: Bug, guess: Target, order: ListNumbers }
 /** The presenter's close button, by kind. */
-export const CLOSE_LABEL: Record<ActivityKind, string> = { poll: 'Close voting', cloud: 'Close the cloud', boss: 'Close the round', predict: 'Close answers', fill: 'Close answers' }
+export const CLOSE_LABEL: Record<RoomKind, string> = { poll: 'Close voting', cloud: 'Close the cloud', boss: 'Close the round', predict: 'Close answers', fill: 'Close answers', bug: 'Close answers', guess: 'Close answers', order: 'Close answers' }
 const EASE = 'ease-[cubic-bezier(0.23,1,0.32,1)]'
 
 type Call = (action: string, payload?: Record<string, unknown>, done?: string) => Promise<unknown>
@@ -61,7 +64,7 @@ export function segmentActivity(state: MeetingState, segment: Segment): PublicAc
  * closed, and this person's own vote marked "you picked" (`mine`). Cloud:
  * the same pastel cloud, smaller. Boss: the pass rate and Kers' verdict.
  */
-export function ActivityResults({ activity: a, mine = null, mineValue = null }: { activity: PublicActivity; mine?: number | null; mineValue?: Record<string, unknown> | null }) {
+export function ActivityResults({ activity: a, mine = null, mineValue = null, score = null }: { activity: PublicActivity; mine?: number | null; mineValue?: Record<string, unknown> | null; score?: MyScore['last'] }) {
   const name = KIND_NAME[a.kind]
   const votes = (a.counts ?? []).reduce((n, c) => n + c, 0)
   const { passed = 0, trying = 0, pct = 0 } = a.tally ?? {}
@@ -77,7 +80,8 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null }: 
     : null
   return (
     <section aria-label={`${name} results`}>
-      {verdict && <VerdictBanner verdict={verdict} className="mb-5" />}
+      {verdict && <VerdictBanner verdict={verdict} points={score?.points} className="mb-5" />}
+      {!verdict && score && a.status === 'closed' && <PointsLine last={score} className="mb-5" />}
       <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
         <Icon icon={KIND_ICON[a.kind]} size="sm" />
         <span>{a.status === 'open' ? 'So far' : 'Results'} · <span className="tabular">{summary}</span></span>
@@ -105,6 +109,19 @@ function rightFor(a: PublicActivity, mine: Record<string, unknown> | null): bool
   if (a.kind === 'predict') {
     const { answer } = predictPublic(a.config)
     return typeof mine.option === 'number' && answer !== null ? mine.option === answer : null
+  }
+  if (a.kind === 'bug') {
+    const { answer } = bugConfig(a.config)
+    return typeof mine.line === 'number' && answer !== null ? mine.line === answer : null
+  }
+  if (a.kind === 'guess') {
+    const { answer } = guessConfig(a.config)
+    return typeof mine.value === 'number' && answer !== null ? gradeGuess(mine.value, answer) : null
+  }
+  if (a.kind === 'order') {
+    const { lines } = orderPublic(a.config)
+    const sent = Array.isArray(mine.lines) ? (mine.lines as unknown[]).map(String) : null
+    return sent && lines ? sent.length === lines.length && lines.every((l, i) => l === sent[i]) : null
   }
   if (a.kind === 'fill') {
     const f = fillPublic(a.config)
@@ -203,8 +220,7 @@ export function ActivityHero({
           <div className="ml-auto flex items-center gap-2">
             {open ? (
               <>
-              {/* While it's open the slide can't change (lib/meet/slides.ts navBlocked): say how to move on. */}
-              <span className="text-footnote text-ink-muted">{CLOSE_LABEL[a.kind]} to move on</span>
+              {/* While it's open the slide can't change (lib/meet/slides.ts navBlocked); the close button says how to move on. */}
               {countdown && (
                 <Button variant="ghost" disabled={!!busy} onClick={() => call('extend_activity', { activity_id: a.id })} aria-label={`Add ${EXTEND_S} seconds`}>
                   +{EXTEND_S}s

@@ -20,13 +20,18 @@ import type { MeetView, Mine, PublicActivity, RoomState } from '@/lib/meet/activ
 import { clockSkew } from '@/lib/meet/timer'
 import { AskAnything, ReactionBar } from '@/components/meet/RoomExtras'
 import type { Reaction } from '@/lib/meet/reactions'
+import type { Pace } from '@/lib/meet/pace'
+import { isQuiz } from '@/lib/meet/bossStages'
+import { PhoneRank, type StageScores } from '@/components/meet/Scoreboard'
+import { ScoreName } from '@/components/meet/ScoreName'
+import type { MyScore } from '@/lib/meet/scoring'
 
 /** Without the live channel. With it, a slow poll still catches anything missed. */
 const POLL_MS = 3000
 const SLOW_POLL_MS = 30_000
 
 /** What changed in the room that needs this person's own state pulled: the activity, and a rehearsal starting or ending. */
-const roomKey = (r: RoomState | null | undefined) => (r?.activity ? `${r.activity.id}:${r.activity.status}` : '') + (r?.rehearsal ? ':r' : '')
+const roomKey = (r: RoomState | null | undefined) => (r?.activity ? `${r.activity.id}:${r.activity.status}` : '') + (r?.rehearsal ? ':r' : '') + (r?.scores ? `:board:${r.segment}` : '')
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch('/api/meet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -67,6 +72,8 @@ export interface MeetRoomOffline {
   room?: RoomState | null
   /** Draw it as a phone whatever the window (the write stage's watch view). */
   phone?: boolean
+  /** Rehearsal's own score for this phone (points on); undefined: the view's. */
+  score?: MyScore | null
 }
 
 export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: MeetRoomOffline }) {
@@ -134,7 +141,8 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       if (key !== shownKey.current) {
         shownKey.current = key
         // Closed too: the results mark this person's own vote ("you picked").
-        if (next.activity || !next.live) refresh()
+        // A Standings or Podium slide: this phone's own rank.
+        if (next.activity || !next.live || next.scores) refresh()
       }
     },
     [refresh],
@@ -191,8 +199,55 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
 
   const setMine = useCallback((mine: Mine) => setView(v => ({ ...v, mine })), [])
 
+  // Points (lib/meet/scoring.ts): the name step once per meeting, between activities, and "Keep me off the stage".
+  const score = offline && offline.score !== undefined ? offline.score : view.score
+  const scoring = !!room?.scoring && !!score
+  const namedKey = `gb-meet-named:${view.cycleId ?? ''}`
+  const [named, setNamed] = useState(false)
+  // Kept per device (rehearsal's preview: per tab, so it can be tried again).
+  const namedStore = useCallback(() => (isOffline ? sessionStorage : localStorage), [isOffline])
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try { setNamed(namedStore().getItem(namedKey) === '1') } catch {}
+    }, 0)
+    return () => clearTimeout(id)
+  }, [namedStore, namedKey])
+  const [scoreBusy, setScoreBusy] = useState(false)
+  const saveScore = useCallback(
+    async (patch: { name?: string; offStage?: boolean }): Promise<string | null> => {
+      setScoreBusy(true)
+      try {
+        const r = await send({ action: 'score', ...patch })
+        if (r && 'score' in r) setView(v => ({ ...v, score: r.score }))
+        return null
+      } catch (err) {
+        return err instanceof Error ? err.message : 'Could not save that'
+      } finally {
+        setScoreBusy(false)
+      }
+    },
+    [send],
+  )
+  const keepName = useCallback(
+    async (next: string) => {
+      const error = next === score?.name ? null : await saveScore({ name: next })
+      if (error) return error
+      setNamed(true)
+      try { namedStore().setItem(namedKey, '1') } catch {}
+      return null
+    },
+    [saveScore, score?.name, namedStore, namedKey],
+  )
+  const offStage = useCallback((on: boolean) => {
+    setView(v => (v.score ? { ...v, score: { ...v.score, offStage: on } } : v))
+    saveScore({ offStage: on }).then(e => { if (e) toast(e, 'error') })
+  }, [saveScore, toast])
+  const stageScores: StageScores = { on: !!room?.scoring, scores: room?.scores ?? null }
+
   // The extras (migration 051): reactions are fire-and-forget; a question shows once the room says so.
   const react = useCallback((reaction: Reaction) => { send({ action: 'react', reaction }).catch(() => {}) }, [send])
+  // The pace pair (migration 053): fire-and-forget too, and only once the room says it's there.
+  const sendPace = useCallback((p: Pace) => { send({ action: 'pace', pace: p }).catch(() => {}) }, [send])
   const ask = useCallback(
     async (text: string): Promise<string | null> => {
       try {
@@ -265,13 +320,13 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       const mineAct = room?.activity && room.activity.segmentId === key ? room.activity : null
       body = (
         <div key={`seg-${seg.id}:${mineAct?.status ?? ''}`} className="gb-swap-in">
-          <PhoneSlide seg={seg} agenda={view.agenda!} index={segIdx} posts={view.posts ?? {}} notes={notes} activity={mineAct} mine={pickOf(view.mine, mineAct)} mineValue={mineAct && view.mine?.activityId === mineAct.id ? view.mine.values[0] ?? null : null} />
+          <PhoneSlide seg={seg} agenda={view.agenda!} index={segIdx} posts={view.posts ?? {}} notes={notes} activity={mineAct} mine={pickOf(view.mine, mineAct)} mineValue={mineAct && view.mine?.activityId === mineAct.id ? view.mine.values[0] ?? null : null} score={scoring ? score : null} stageScores={stageScores} onOffStage={scoring ? offStage : undefined} scoreBusy={scoreBusy} />
         </div>
       )
     } else if (!room?.warm) {
       body = <Notice kers="thinking" title="Kers is setting up…" text={people(room?.participants ?? 0)} />
     } else {
-      const verdict = (room?.activity?.kind === 'boss' || room?.activity?.kind === 'predict' || room?.activity?.kind === 'fill') && room.activity.status === 'closed'
+      const verdict = (room?.activity?.kind === 'boss' || isQuiz(room?.activity?.kind)) && room?.activity?.status === 'closed'
       body = <Notice kers="watching" title="Watch the screen." text={verdict ? 'That stage is closed. The answer is on the screen.' : 'The next poll or word cloud shows up here when it opens.'} />
     }
   }
@@ -294,10 +349,13 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         {joined && view.joined?.kind === 'guest' && view.joined.name && (
           <p className="mt-1 text-footnote text-ink-muted">You’re in as {view.joined.name}. Only you see that.</p>
         )}
+        {joined && scoring && !named && score && room?.activity?.status !== 'open' && (
+          <ScoreName key={score.name ?? ''} name={score.name} offStage={score.offStage} onSave={keepName} onOffStage={offStage} />
+        )}
         <div className="flex flex-1 flex-col">{body}</div>
         {extras && (
           <div className="mt-8 space-y-3 border-t border-border pt-4">
-            <ReactionBar onReact={react} />
+            <ReactionBar onReact={react} onPace={room!.paceReady ? sendPace : undefined} />
             <AskAnything questions={room!.questions ?? []} voted={view.voted ?? []} onAsk={ask} onVote={vote} />
           </div>
         )}
@@ -311,7 +369,33 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
  * tappable (a source, a board post, in a new tab); the next section is a
  * line at the bottom so nobody wonders what's coming.
  */
-function PhoneSlide({ seg, agenda, index, posts, notes, activity, mine, mineValue }: { seg: PublicSegment; agenda: PublicSegment[]; index: number; posts: Record<string, MeetPost>; notes: PresenterNotes[string] | null; activity: PublicActivity | null; mine: number | null; mineValue: Record<string, unknown> | null }) {
+function PhoneSlide({
+  seg,
+  agenda,
+  index,
+  posts,
+  notes,
+  activity,
+  mine,
+  mineValue,
+  score,
+  stageScores,
+  onOffStage,
+  scoreBusy,
+}: {
+  seg: PublicSegment
+  agenda: PublicSegment[]
+  index: number
+  posts: Record<string, MeetPost>
+  notes: PresenterNotes[string] | null
+  activity: PublicActivity | null
+  mine: number | null
+  mineValue: Record<string, unknown> | null
+  score: MyScore | null | undefined
+  stageScores: StageScores
+  onOffStage?: (on: boolean) => void
+  scoreBusy: boolean
+}) {
   const kind = slideKind(seg, !!activity)
   const sections = sectionsOf(agenda)
   const here = sections.findIndex(x => index >= x.start && index < x.start + x.slides)
@@ -328,7 +412,9 @@ function PhoneSlide({ seg, agenda, index, posts, notes, activity, mine, mineValu
     </p>
   )
   let main: React.ReactNode
-  if (kind === 'meme' && seg.meme) {
+  if (kind === 'standings' || kind === 'podium') {
+    main = <PhoneRank final={kind === 'podium'} title={seg.title} data={stageScores} score={score} onOffStage={onOffStage} busy={scoreBusy} />
+  } else if (kind === 'meme' && seg.meme) {
     main = <div className="pt-6"><MemeSlide meme={seg.meme} size="phone" /></div>
   } else if (kind === 'title') {
     main = (
@@ -356,7 +442,7 @@ function PhoneSlide({ seg, agenda, index, posts, notes, activity, mine, mineValu
       <div className="pt-5">
         {eyebrow(kind === 'results' ? 'Results on screen' : activity?.status === 'closed' ? 'Closed' : 'Opens in a moment')}
         <h1 className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{kind === 'results' ? seg.cue || seg.title : activity?.prompt ?? seg.title}</h1>
-        {activity && activity.status !== 'ready' && <div className="mt-5"><ActivityResults activity={activity} mine={mine} mineValue={mineValue} /></div>}
+        {activity && activity.status !== 'ready' && <div className="mt-5"><ActivityResults activity={activity} mine={mine} mineValue={mineValue} score={score?.last?.activityId === activity.id ? score.last : null} /></div>}
       </div>
     )
   } else if (topic) {

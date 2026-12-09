@@ -6,6 +6,7 @@ import { MemeSlide } from '@/components/meet/MemeSlide'
 import { SegmentCards, SlideText } from '@/components/meet/SegmentCards'
 import { SURVEY_PATH, TopicBody, topicPost } from '@/components/meet/TopicBody'
 import { JoinQr } from '@/components/meet/JoinQr'
+import { Podium, Standings, type StageScores } from '@/components/meet/Scoreboard'
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
 import { isRealCard, segmentCards, type MeetPost, type Segment, type SlideKind } from '@/lib/meeting'
@@ -31,6 +32,7 @@ export function SlideBody({
   participants,
   joinPath,
   hero,
+  scores,
 }: {
   seg: Segment
   kind: SlideKind
@@ -44,6 +46,8 @@ export function SlideBody({
   /** The first title slide's QR to join (null: none). */
   joinPath: string | null
   hero: HeroControls
+  /** A Standings or Podium slide's rows (lib/meet/scoring.ts). Missing: points off. */
+  scores?: StageScores
 }) {
   const cue = seg.cue?.trim() || null
   const topic = kind === 'content' ? topicPost(segmentCards(seg), posts) : null
@@ -53,6 +57,8 @@ export function SlideBody({
   if (kind === 'results' && activity) {
     return <ResultsHero key={`${activity.id}:${activity.status}`} activity={activity} title={seg.title} cue={cue} participants={participants} moderation={hero.presenting ? hero.moderation : null} />
   }
+  if (kind === 'standings') return <Standings key={seg.id} data={scores ?? { on: false, scores: null }} title={seg.title} cue={cue} section={section} />
+  if (kind === 'podium') return <Podium key={seg.id} data={scores ?? { on: false, scores: null }} title={seg.title} cue={cue} section={section} />
   if (kind === 'meme' && seg.meme) return <MemeSlide key={seg.id} meme={seg.meme} size="screen" />
   if (kind === 'text') {
     const text = (

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowsIn, ArrowsOut, CaretLeft, CaretRight, Copy, PencilSimple, Play, QrCode, Stop } from '@phosphor-icons/react/dist/ssr'
+import { CaretLeft, CaretRight, Play, Stop } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { UserAvatar } from '@/components/ui/UserAvatar'
@@ -21,12 +21,17 @@ import { closesAtFor, durationFor, expired, extendClosesAt } from '@/lib/meet/ti
 import { gotoPlan, resultsAfter } from '@/lib/meet/slides'
 import { rehearsalActivities } from '@/lib/meet/agendaEdit'
 import { rehearsalLeft, rehearsalOn, rehearsalPath } from '@/lib/meet/liveRehearsal'
-import { useToast } from '@/hooks/useToast'
 import { PhonePreview } from '@/components/meet/PhonePreview'
-import { JoinQr, useOrigin } from '@/components/meet/JoinQr'
+import { useRehearsalScores } from '@/components/meet/useRehearsalScores'
+import type { StageScores } from '@/components/meet/Scoreboard'
 import { ReportButton } from '@/components/meet/ReportButton'
 import { hideWord, unhideWord, withoutHidden, type PublicActivity } from '@/lib/meet/activity'
-import { PresenterRemote } from '@/components/meet/PresenterRemote'
+import { PresenterRemote, RemoteWaiting, usePaceSignals } from '@/components/meet/PresenterRemote'
+import { JoinSheet, PresenterMenu, RemoteSheet, ShortcutsSheet, UpdatePill, useRoomUpdates, type MenuItem } from '@/components/meet/PresenterChrome'
+import { PresenterTour, useTourSeen, type TourStepId } from '@/components/meet/PresenterTour'
+import { prepFromDraft, withPrep, type NotesDraft } from '@/lib/meet/notesEdit'
+import { samplePace } from '@/lib/meet/pace'
+import type { RoomUpdate } from '@/lib/meet/updates'
 import { QuestionOverlay, QuestionQueue, ReactionFloats } from '@/components/meet/RoomExtras'
 import type { Moderation } from '@/components/meet/ActivityPanel'
 import { REMOTE_QUERY } from '@/lib/meet/clicker'
@@ -83,8 +88,11 @@ type RehearsedState = Record<string, RehearsedLocal>
  * runs out the server closes it and the screen moves on to its results.
  *
  *   header   the wordmark, the month, who's in the room (anonymous avatar
- *            seeds, never names); the presenter's few controls fade in on
- *            hover ("Take over" for another admin)
+ *            seeds, never names) and one Menu (PresenterChrome.tsx): the
+ *            questions, notes, phone remote, full screen, shortcuts, the
+ *            tour, End. Under it, one pill at a time when something happens
+ *            in the room ("New question"), settling into the menu's badge.
+ *            "Take over" for another admin
  *   stage    one slide (docs/06-meeting-mode.md, "Slides"), laid out by its
  *            kind: a title ("Next up", Kers bouncing), content (the board's
  *            posts and Radar news as cards, summary as plain text), an
@@ -99,11 +107,12 @@ type RehearsedState = Record<string, RehearsedLocal>
  *
  * Only the presenter moves it (← → or PageUp/PageDown for a clicker, the
  * arrows, the dots); everyone else follows (the meeting channel, polling
- * as the fallback). Esc leaves, F goes full screen, Q the question queue;
- * in rehearsal P shows or hides the notes and M the phone. The place lives
- * on the server, so a refresh resumes it. On a phone the presenter gets the
- * remote instead (PresenterRemote); reactions float up from the corner and
- * a question pulled from the queue sits over the slide's foot.
+ * as the fallback). Keys: `?` lists them. The place lives on the server, so
+ * a refresh resumes it. On a phone the presenter gets the remote instead
+ * (PresenterRemote: notes, Next / Back, the queue, the pace gauge);
+ * reactions float up from the corner and a question pulled from the queue
+ * sits over the slide's foot. The first time a browser presents, a short
+ * tour (PresenterTour) points at all of this.
  *
  * Rehearsal (`rehearsal` set, /meet/present?rehearse=1): the same screen on
  * the real agenda and prep, the day before. Nothing is live and nothing is
@@ -217,6 +226,12 @@ export function PresenterView({
   const remote = useRemote()
   const [screenView, setScreenView] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
+  // The chrome: one menu, one sheet at a time (the keys, the phone remote's QR, the rehearsal's join link), the tour.
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [sheet, setSheet] = useState<'keys' | 'remote' | 'join' | null>(null)
+  const [tourOpen, setTourOpen] = useState(false)
+  const [tourStep, setTourStep] = useState<TourStepId | null>(null)
+  const [tourSeen, markTourSeen] = useTourSeen()
   const act: Call = useCallback(
     async (action, payload = {}, done) => {
       if (!rehearsing) return call(action, payload, done)
@@ -251,6 +266,9 @@ export function PresenterView({
   const key = seg ? activityKeyFor(agenda, seg.id) : null
   const sample = rehearsalActs && key && rehearsalActs[key] ? rehearseActivity(rehearsalActs[key], rehearsed[key], t, REHEARSE_ROOM) : null
   const activity = !live || !seg ? null : rehearsing ? (sample ? hiddenOut(withAnswer(sample, mine[sample.id], rehearsalActs?.[key!]?.config), sampleHidden) : null) : segmentActivity(state, seg)
+  // Points (lib/meet/scoring.ts): live, the room's; in rehearsal, a sample room plus the phone preview.
+  const sampleScores = useRehearsalScores(rehearsing, agenda, rehearsalActs, idx, activity, mine)
+  const boardScores: StageScores = rehearsing ? sampleScores.stage ?? { on: true, scores: null } : { on: !!state.room?.scoring, scores: state.room?.scores ?? null }
   const participants = rehearsing ? REHEARSE_ROOM : state.room?.participants ?? 0
   const boss = activity ? bossPhase(activity, t) : null
   const presenting = rehearsing || (live && (local || meeting.presenterId === state.me))
@@ -340,9 +358,11 @@ export function PresenterView({
     return () => document.removeEventListener('fullscreenchange', on)
   }, [])
 
+  const overlay = menuOpen || !!sheet || tourOpen
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (editing || e.metaKey || e.ctrlKey || e.altKey) return
+      // The menu, a sheet or the tour has the keys while it's open (Escape closes it, not the screen).
+      if (editing || overlay || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable]')) return
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1) }
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1) }
@@ -352,10 +372,11 @@ export function PresenterView({
       else if ((e.key === 'm' || e.key === 'M') && rehearsing) setPhone(on => !on)
       else if ((e.key === 'e' || e.key === 'E') && rehearsing) setEditing(true)
       else if ((e.key === 'q' || e.key === 'Q') && presenting) setQueueOpen(on => !on)
+      else if (e.key === '?') setSheet('keys')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, idx, leave, fullscreen, toggleNotes, rehearsing, editing, presenting])
+  }, [go, idx, leave, fullscreen, toggleNotes, rehearsing, editing, presenting, overlay])
 
   // Back from the editor: the preview runs on what was saved, on the slide that was being edited.
   const doneEditing = useCallback(
@@ -371,6 +392,57 @@ export function PresenterView({
     [optimistic, now, posKey],
   )
   const savedEdit = useCallback((next: Segment[]) => optimistic({ agenda: next }), [optimistic])
+
+  // The phone remote's notes edit: this slide's prep, at once here, then saved (live too: notes never reach the room).
+  const saveNotes = useCallback(
+    async (segId: string, draft: NotesDraft): Promise<boolean> => {
+      const prep = prepFromDraft(draft, new Date(now()).toISOString())
+      const next = withPrep(agenda, segId, prep)
+      if (!next) return false
+      optimistic({ agenda: next })
+      return !!(await call('save_notes', { segment: segId, prep: { opener: prep.opener, points: prep.points } }))
+    },
+    [agenda, now, optimistic, call],
+  )
+
+  // Where the presenter is on a phone: the remote (live, or the solo preview to rehearse with), else a "ready" screen before the start.
+  const onRemote = remote && !screenView && !ended && (rehearsing || (presenting && live && !local))
+  const remoteWaits = remote && !screenView && !ended && !live && !rehearsing && !dress
+  // The pace gauge (migration 053): polled by the remote only; the solo preview makes some up.
+  const livePace = usePaceSignals(meeting.cycleId, onRemote && !rehearsing)
+  const pace = rehearsing ? samplePace(t) : livePace
+
+  // The room's updates, one pill at a time (only for whoever presents).
+  const updates = useRoomUpdates(
+    {
+      open: questions.filter(q => !q.answered).map(q => q.id),
+      activity: activity && activity.status === 'open' ? { id: activity.id, answered: activity.answered } : null,
+      participants,
+    },
+    reactions ? Object.values(reactions).reduce((n, v) => n + v, 0) : 0,
+    live && presenting && !ended && !onRemote,
+  )
+  const openUpdate = useCallback((u: RoomUpdate) => {
+    if (u.kind === 'question') setQueueOpen(true)
+  }, [])
+
+  // The tour, by itself the first time this browser opens the presenter: before the start or in a
+  // rehearsal, never over the real meeting on the shared screen (the menu replays it any time).
+  const tourAuto = !ended && !editing && !remote && (rehearsing || dress || !live)
+  useEffect(() => {
+    if (tourSeen !== false || !tourAuto) return
+    const id = setTimeout(() => setTourOpen(true), 600)
+    return () => clearTimeout(id)
+  }, [tourSeen, tourAuto])
+  const closeTour = useCallback(() => {
+    setTourOpen(false)
+    markTourSeen()
+  }, [markTourSeen])
+  const startTour = useCallback(() => {
+    setSheet(null)
+    setMenuOpen(false)
+    setTourOpen(true)
+  }, [])
 
   if (editing && rehearsal) {
     return (
@@ -430,8 +502,8 @@ export function PresenterView({
   const showQuestion = (id: string | null) => act('show_question', { question_id: id })
   const answerQuestion = (id: string, answered: boolean) => act('answer_question', { question_id: id, answered })
 
-  // On a phone the presenter gets the clicker (lib/meet/clicker.ts); "Screen view" shows the slides instead.
-  if (remote && !screenView && presenting && live && !ended && !local && !rehearsing) {
+  // On a phone the presenter gets the remote (lib/meet/clicker.ts); "Screen" shows the slides instead.
+  if (onRemote) {
     return (
       <PresenterRemote
         label={state.cycle.label}
@@ -439,22 +511,46 @@ export function PresenterView({
         idx={idx}
         activity={activity}
         participants={participants}
-        busy={busy}
+        busy={rehearsing ? null : busy}
         now={now}
-        refresh={refresh}
+        t={t}
+        refresh={rehearsing ? undefined : refresh}
         go={go}
         call={act}
         onClose={closeActivity}
-        rehearsal={dress}
+        rehearsal={dress || rehearsing}
         questions={questions}
         shownId={shownQuestion?.id ?? null}
         extrasReady={extrasReady}
         onShow={showQuestion}
         onAnswer={answerQuestion}
         onScreenView={() => setScreenView(true)}
+        onSaveNotes={saveNotes}
+        pace={pace}
       />
     )
   }
+  if (remoteWaits) return <RemoteWaiting label={`${state.cycle.label} guild meeting`} onScreenView={() => setScreenView(true)} />
+
+  // The menu: everything the presenter needs now and then, in the order it's needed.
+  const menu: MenuItem[] = []
+  if (live && presenting && !ended && extrasReady) menu.push({ id: 'questions', label: 'Questions', keys: 'Q', count: waiting, onSelect: () => setQueueOpen(on => !on) })
+  if (rehearsing && (seg.prep?.opener || seg.prep?.points.length)) menu.push({ id: 'notes', label: 'Notes', keys: 'P', pressed: notes, onSelect: toggleNotes })
+  if (rehearsing) menu.push({ id: 'phone', label: 'Phone preview', keys: 'M', pressed: phone, onSelect: () => setPhone(on => !on) })
+  menu.push({ id: 'remote', label: 'Phone remote', onSelect: () => setSheet('remote') })
+  if (dress && meeting.rehearsalCode) menu.push({ id: 'join', label: 'Join link', onSelect: () => setSheet('join') })
+  if (rehearsing) menu.push({ id: 'edit', label: 'Edit slides', keys: 'E', onSelect: () => setEditing(true) })
+  menu.push({ id: 'full', label: isFull ? 'Leave full screen' : 'Full screen', keys: 'F', onSelect: fullscreen })
+  menu.push({ id: 'keys', label: 'Shortcuts', keys: '?', onSelect: () => setSheet('keys') })
+  menu.push({ id: 'tour', label: 'Take the tour', onSelect: startTour })
+  if (presenting && !rehearsing && live && !ended) menu.push({ id: 'end', label: dress ? 'End rehearsal' : 'End meeting', danger: true, onSelect: end })
+  menu.push({ id: 'leave', label: 'Leave', keys: 'Esc', onSelect: leave })
+  // What's missing on the server, said once, in the menu (not across the header).
+  const menuNote = !live || rehearsing ? null
+    : local ? 'Apply migration 045 so other admins can follow.'
+    : presenting && state.room?.extrasReady === false ? 'Questions and reactions need migration 051.'
+    : presenting && state.room?.timerReady === false ? 'Countdowns need migration 048.'
+    : null
 
   let stage: React.ReactNode
   if (ended) {
@@ -476,7 +572,6 @@ export function PresenterView({
             <Button variant="secondary" disabled={!!busy} onClick={rehearseLive}>{busy === 'rehearse_start' ? 'Starting…' : 'Rehearse live (with phones)'}</Button>
           )}
           <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-3 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
-          <p className="ml-3 text-footnote text-ink-muted">The room opens on everyone’s phone when you start.</p>
         </div>
       </TitleStage>
     )
@@ -493,62 +588,43 @@ export function PresenterView({
         participants={participants}
         joinPath={idx === 0 && kind === 'title' && !rehearsing ? (dress && meeting.rehearsalCode ? rehearsalPath(meeting.rehearsalCode) : '/meet') : null}
         hero={{ presenting, now, call: act, busy: rehearsing ? null : busy, onClose: closeActivity, onResults: resultsIdx >= 0 ? () => go(resultsIdx) : null, onExpire: rehearsing ? undefined : refresh, moderation }}
+        scores={boardScores}
       />
     )
   }
 
   return (
     <Shell>
-      {/* ─── Header: the board's chrome, quiet ─── */}
-      <header className="flex h-16 shrink-0 items-center gap-4 px-10">
+      {/* ─── Header: the meeting, the room, one menu ─── */}
+      <header className="relative flex h-16 shrink-0 items-center gap-4 px-10">
         <Wordmark />
         <span aria-hidden className="h-5 w-px bg-border-strong" />
-        <p className="eyebrow min-w-0 truncate">{state.cycle.label} guild meeting</p>
-        {rehearsing && <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-fill px-3 text-footnote text-ink-soft">Rehearsal · nothing is live</span>}
-        {dress && <span className="inline-flex h-7 items-center rounded-full bg-fill px-3 text-footnote font-medium text-ink">Rehearsal</span>}
-        {ended && <span className="inline-flex h-7 items-center rounded-full bg-fill px-3 text-footnote text-ink-soft">Ended</span>}
-        <div className="ml-auto flex shrink-0 items-center gap-6">
+        <p className="eyebrow min-w-0 truncate">
+          {state.cycle.label} guild meeting{rehearsing || dress ? ' · rehearsal' : ended ? ' · ended' : ''}
+        </p>
+        <div className="ml-auto flex shrink-0 items-center gap-5">
           {live && <RoomPresence count={participants} />}
-          {/* Quiet through the ghost buttons' muted ink, not through opacity: dimmed
-              controls fell to 1.8:1 and could not be read from the stage. */}
-          <div className="flex items-center gap-1.5">
-            {live && !local && !presenting && (
-              <>
-                <span className="mr-1.5 text-footnote text-ink-muted">
-                  {state.presenterName ? `@${state.presenterName} is presenting` : 'Nobody is presenting'} · view only
-                </span>
-                <Button variant="secondary" disabled={!!busy} onClick={() => call('take_over', {}, 'You’re presenting now')}>
-                  {state.presenterName ? 'Take over' : 'Present'}
-                </Button>
-              </>
-            )}
-            {live && local && !rehearsing && <span className="mr-1.5 text-footnote text-ink-muted">Apply migration 045 so other admins can follow along</span>}
-            {live && !rehearsing && presenting && state.room?.timerReady === false && <span className="mr-1.5 text-footnote text-ink-muted">No countdown: apply migration 048</span>}
-            {live && !rehearsing && presenting && state.room?.extrasReady === false && <span className="mr-1.5 text-footnote text-ink-muted">Reactions, questions, hiding words: apply migration 051</span>}
-            {live && presenting && !ended && extrasReady && (
-              <Button variant="ghost" onClick={() => setQueueOpen(on => !on)} aria-pressed={queueOpen} title="Q">
-                Questions{waiting ? <span className="tabular"> ({waiting})</span> : null}
+          {live && !local && !presenting && (
+            <div className="flex items-center gap-2">
+              <span className="text-footnote text-ink-muted">{state.presenterName ? `@${state.presenterName} is presenting` : 'View only'}</span>
+              <Button variant="secondary" disabled={!!busy} onClick={() => call('take_over', {}, 'You’re presenting now')}>
+                {state.presenterName ? 'Take over' : 'Present'}
               </Button>
-            )}
-            {rehearsing && (
-              <Button variant="ghost" icon={PencilSimple} onClick={() => setEditing(true)} title="E">Edit slides</Button>
-            )}
-            {rehearsing && (
-              <Button variant="ghost" onClick={() => setPhone(on => !on)} aria-pressed={phone} title="M">{phone ? 'Hide phone' : 'Phone preview'}</Button>
-            )}
-            {rehearsing && seg.prep?.points.length ? (
-              <Button variant="ghost" onClick={toggleNotes} aria-pressed={notes} title="P">{notes ? 'Hide notes' : 'Notes'}</Button>
-            ) : null}
-            {presenting && !rehearsing && !last && <Button variant="ghost" icon={Stop} disabled={!!busy} onClick={end}>{dress ? 'End rehearsal' : 'End'}</Button>}
-            <Button variant="ghost" icon={isFull ? ArrowsIn : ArrowsOut} onClick={fullscreen} aria-label={isFull ? 'Leave full screen' : 'Full screen'} />
-            <Link href="/admin/run/meeting" className="press hit-area relative inline-flex h-8 items-center rounded-full px-3 text-footnote text-ink-muted hover:bg-kinu/60 hover:text-ink">
-              Esc
-            </Link>
-          </div>
+            </div>
+          )}
+          <PresenterMenu items={menu} badge={presenting && !ended ? waiting : 0} note={menuNote} open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
+        {/* One update at a time, under the menu; it settles into the badge. */}
+        {live && presenting && !ended && (
+          <UpdatePill
+            className="absolute right-10 top-full z-(--z-chrome) mt-1"
+            update={tourStep === 'updates' ? SAMPLE_UPDATE : updates.current}
+            sticky={tourStep === 'updates'}
+            onDone={updates.shift}
+            onOpen={openUpdate}
+          />
+        )}
       </header>
-
-      {dress && meeting.rehearsalCode && <RehearsalBar code={meeting.rehearsalCode} />}
 
       {/* ─── Stage: one slide ─── */}
       {/* Not a live region: the whole stage re-announcing on every tick was
@@ -562,7 +638,7 @@ export function PresenterView({
 
         {prep && (prep.opener || prep.points.length > 0) && (
           <aside aria-label="Your notes (rehearsal only)" tabIndex={0} className="mt-4 max-h-[22vh] max-w-[72rem] shrink-0 overflow-y-auto rounded-(--radius-card) border border-dashed border-border-strong px-5 py-3">
-            <p className="eyebrow">Your notes · only you see these (your phone, live)</p>
+            <p className="eyebrow">Your notes · only you see these</p>
             {prep.opener && <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">Say: </span>{prep.opener}</p>}
             <ul className="mt-1 space-y-0.5">
               {prep.points.map((pt, i) => (
@@ -614,11 +690,14 @@ export function PresenterView({
           mine={mine}
           onAnswer={onAnswer}
           extras={{ questions, shownQuestion, voted: sampleVoted, ask: previewAsk, vote: previewVote, react: previewReact }}
+          score={sampleScores.phone}
+          onScore={sampleScores.setScore}
+          stage={sampleScores.stage}
         />
       )}
 
       {/* ─── The line, the arrows, Kers ─── */}
-      <footer className="flex h-20 shrink-0 items-center gap-5 pl-10 pr-6">
+      <footer data-tour="nav" className="flex h-20 shrink-0 items-center gap-5 pl-10 pr-6">
         {presenting && <NavArrow label="Back" icon={CaretLeft} disabled={idx === 0 || locked} onClick={() => go(idx - 1)} />}
         <AgendaProgress agenda={agenda} index={idx} onPick={presenting && !locked ? go : undefined} className="min-w-0 flex-1" />
         {presenting && (last ? (
@@ -632,38 +711,17 @@ export function PresenterView({
         ))}
         <PresenterKers className={cn('-mb-2 ml-3 shrink-0', kind === 'title' && live && !ended && 'invisible')} segmentKey={section ? String(section.start) : seg.id} live={live} ended={ended} boss={boss} answers={activity && activity.status === 'open' && activity.kind !== 'boss' ? { id: activity.id, answered: activity.answered, total: participants } : null} />
       </footer>
+
+      {sheet === 'keys' && <ShortcutsSheet rehearsing={rehearsing} onClose={() => setSheet(null)} onTour={startTour} />}
+      {sheet === 'remote' && <RemoteSheet onClose={() => setSheet(null)} />}
+      {sheet === 'join' && meeting.rehearsalCode && <JoinSheet path={rehearsalPath(meeting.rehearsalCode)} onClose={() => setSheet(null)} />}
+      {tourOpen && <PresenterTour onClose={closeTour} onStep={setTourStep} />}
     </Shell>
   )
 }
 
-/**
- * The live rehearsal's strip under the header: it's a rehearsal, answers go
- * afterwards, and how to join: a QR (the first slide shows it big; here it
- * opens on demand so it never covers a slide) and Copy link.
- */
-function RehearsalBar({ code }: { code: string }) {
-  const toast = useToast()
-  const origin = useOrigin()
-  const [qr, setQr] = useState(false)
-  const link = `${origin}${rehearsalPath(code)}`
-  const copy = () => {
-    navigator.clipboard?.writeText(link).then(() => toast('Link copied', 'success'), () => toast('Copy it by hand', 'error'))
-  }
-  return (
-    <div className="relative mx-10 flex h-10 shrink-0 items-center gap-3 rounded-full bg-fill/70 pl-4 pr-1.5 text-footnote text-ink-soft">
-      <span className="shrink-0">Rehearsal · answers are deleted afterwards</span>
-      <div className="ml-auto flex shrink-0 items-center gap-1">
-        <Button variant="ghost" icon={QrCode} onClick={() => setQr(on => !on)} aria-pressed={qr}>{qr ? 'Hide QR' : 'QR to join'}</Button>
-        <Button variant="ghost" icon={Copy} onClick={copy}>Copy link</Button>
-      </div>
-      {qr && (
-        <div className="absolute right-0 top-12 z-10 rounded-(--radius-card) border border-border bg-parchment p-5 shadow-lg">
-          <JoinQr path={rehearsalPath(code)} size={240} caption="Scan to join the rehearsal" />
-        </div>
-      )}
-    </div>
-  )
-}
+/** What the tour's "updates" step points at. */
+const SAMPLE_UPDATE: RoomUpdate = { kind: 'question', count: 1 }
 
 /**
  * Who's in, without who: a stack of the board's avatars from anonymous
@@ -672,7 +730,7 @@ function RehearsalBar({ code }: { code: string }) {
 function RoomPresence({ count }: { count: number }) {
   const shown = Math.min(count, 6)
   return (
-    <div className="flex items-center gap-3">
+    <div data-tour="room" className="flex items-center gap-3">
       {shown > 0 && (
         <span aria-hidden className="flex">
           {Array.from({ length: shown }, (_, i) => (

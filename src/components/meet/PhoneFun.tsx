@@ -6,6 +6,7 @@ import { BOX, BlobFigure, MINT } from '@/components/kers/MiniKers'
 import { OptionShape } from '@/components/meet/tiles'
 import type { Countdown } from '@/components/meet/CountdownRing'
 import { cn } from '@/lib/utils/cn'
+import { PointsTag } from '@/components/meet/Scoreboard'
 import { roomSeats, wakeOrder } from '@/lib/meet/roomMeter'
 import { addAnswered, hurryLine, tallyKey, tallyLine, withOthersLine, type Verdict } from '@/lib/meet/phoneFun'
 
@@ -114,7 +115,7 @@ export function Hurry({ countdown, fallback }: { countdown: Countdown | null; fa
  * What happened to your answer, once it's closed: Kers takes it the way you
  * would (a hop and confetti for right, drama for wrong).
  */
-export function VerdictBanner({ verdict, className }: { verdict: Verdict; className?: string }) {
+export function VerdictBanner({ verdict, points, className }: { verdict: Verdict; /** Points on: what this activity earned ("+250"). */ points?: number | null; className?: string }) {
   const right = verdict.tone === 'right'
   const wrong = verdict.tone === 'wrong'
   return (
@@ -128,6 +129,7 @@ export function VerdictBanner({ verdict, className }: { verdict: Verdict; classN
     >
       <Kers size={48} colour={right ? 'proud' : wrong ? 'dramatic' : 'meeting'} expression={right ? 'proud' : wrong ? 'dramatic' : 'bored'} motion={right ? 'hop' : 'idle'} special={right ? 'happy' : null} />
       <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-ink text-pretty">{verdict.line}</p>
+      {typeof points === 'number' && <PointsTag points={points} />}
       {right && <PhoneConfetti />}
     </div>
   )

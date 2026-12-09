@@ -23,6 +23,8 @@ import { Kers } from '@/components/kers/Kers'
 import { cn } from '@/lib/utils/cn'
 import { useToast } from '@/hooks/useToast'
 import { SlideBody, type HeroControls } from '@/components/meet/SlideBody'
+import { ScoringSwitch } from '@/components/meet/Scoreboard'
+import { sampleStage } from '@/components/meet/useRehearsalScores'
 import { rehearseActivity, REHEARSE_ROOM } from '@/lib/meet/rehearse'
 import { DEFAULT_DURATION_S, durationFor, formatClock, MAX_DURATION_S, MIN_DURATION_S } from '@/lib/meet/timer'
 import {
@@ -46,15 +48,20 @@ import {
 } from '@/lib/meet/agendaEdit'
 import type { PublicActivity } from '@/lib/meet/activity'
 import { BOSS_PROBLEMS } from '@/lib/meet/boss'
-import { blankCount, CODE_MAX, fillConfig, MAX_CHIPS, predictConfig, stageProblem, TOKEN_MAX } from '@/lib/meet/bossStages'
+import { blankCount, bugConfig, CODE_MAX, fillConfig, FIX_MAX, guessConfig, MAX_CHIPS, modeOf, ORDER_LINE_MAX, ORDER_MAX, orderConfig, predictConfig, QUIZ_LABELS, roomKind, rowKind, stageProblem, TOKEN_MAX, UNIT_MAX, WHY_MAX } from '@/lib/meet/bossStages'
 import { activityKeyFor, KIND_LABELS, LIMITS, MEME_FACES, memeSrcOk, sectionsOf, slideKind, type Meeting, type MeetPost, type Meme, type Segment, type SlideActivity } from '@/lib/meeting'
 
 /** The preview is drawn at this size, then scaled to fit, so it lays out as the shared screen does. */
 const STAGE_W = 1600
 const STAGE_H = 900
 
-const SLIDE_NAMES: Record<string, string> = { title: 'Title', content: 'Content', activity: 'Activity', results: 'Results', text: 'Text', meme: 'Meme' }
+const SLIDE_NAMES: Record<string, string> = { title: 'Title', content: 'Content', activity: 'Activity', results: 'Results', text: 'Text', meme: 'Meme', standings: 'Standings', podium: 'Podium' }
 const ACTIVITY_NAMES: Record<SlideActivity['kind'], string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss · Write it', predict: 'Boss · Predict', fill: 'Boss · Fill the blank' }
+/** A slide activity's name: a predict row's variant (config.mode) by its own. */
+const activityName = (a: SlideActivity) => {
+  const mode = a.kind === 'predict' ? modeOf(a.config) : null
+  return mode ? QUIZ_LABELS[mode] : ACTIVITY_NAMES[a.kind]
+}
 
 type SaveState = { saving: boolean; error: string | null; at: string | null }
 
@@ -97,7 +104,7 @@ type Props = {
  */
 export function SlideEditor({ cycleId, label, meeting, stored, posts, board, serverNow, now, onDone, onSaved, initialSlide }: Props) {
   const toast = useToast()
-  const rows = useMemo(() => Object.values(stored).map(a => ({ segment_id: a.segmentId, kind: a.kind, prompt: a.prompt, options: a.options, config: a.config })), [stored])
+  const rows = useMemo(() => Object.values(stored).map(a => ({ segment_id: a.segmentId, kind: rowKind(a.kind), prompt: a.prompt, options: a.options, config: a.config })), [stored])
   const [hist, setHist] = useState<History<Segment[]>>(() => startHistory(withActivities(meeting.agenda, rows)))
   const agenda = hist.present
   const [saved, setSaved] = useState<Segment[]>(hist.present)
@@ -292,6 +299,7 @@ export function SlideEditor({ cycleId, label, meeting, stored, posts, board, ser
             board={board}
             cycleId={cycleId}
             memeUploads={meeting.draftReady !== false}
+            scoring={{ on: meeting.scoring !== false, ready: meeting.scoringReady !== false }}
           />
         )}
       </div>
@@ -366,7 +374,7 @@ function Rail({
                   <span className="mt-0.5 w-5 shrink-0 font-mono text-[11px] tabular text-ink-muted">{String(i + 1).padStart(2, '0')}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-footnote text-ink">{thumbTitle(s)}</span>
-                    <span className="block truncate text-[11px] text-ink-muted">{s.activity ? ACTIVITY_NAMES[s.activity.kind] : SLIDE_NAMES[kind]}{s.of ? ' · results' : ''}{s.slide === 'activity' && s.duration_s ? ` · ${formatClock(s.duration_s * 1000)}` : ''}</span>
+                    <span className="block truncate text-[11px] text-ink-muted">{s.activity ? activityName(s.activity) : SLIDE_NAMES[kind]}{s.of ? ' · results' : ''}{s.slide === 'activity' && s.duration_s ? ` · ${formatClock(s.duration_s * 1000)}` : ''}</span>
                   </span>
                 </button>
                 {!locked && (
@@ -437,7 +445,7 @@ function AddMenu({ onAdd, board, cycleId, memeUploads, full }: { onAdd: (kind: A
         <div id={listId} className="absolute bottom-14 left-3 z-10 w-[300px] rounded-(--radius-card) border border-border bg-parchment p-1.5 shadow-lg">
           {open === 'menu' && (
             <>
-              {(['poll', 'cloud'] as const).map(k => (
+              {(['poll', 'cloud', 'bug', 'guess', 'order'] as const).map(k => (
                 <MenuItem key={k} onClick={() => pick(k)} hint="with its results slide">{ADD_LABELS[k]}</MenuItem>
               ))}
               <MenuItem onClick={() => pick('boss')} hint="6 slides">{ADD_LABELS.boss}</MenuItem>
@@ -445,6 +453,8 @@ function AddMenu({ onAdd, board, cycleId, memeUploads, full }: { onAdd: (kind: A
               <MenuItem onClick={() => pick('text')}>{ADD_LABELS.text}</MenuItem>
               <MenuItem onClick={() => pick('title')}>{ADD_LABELS.title}</MenuItem>
               <MenuItem onClick={() => setOpen('meme')}>{ADD_LABELS.meme}</MenuItem>
+              <MenuItem onClick={() => pick('standings')} hint="top 5">{ADD_LABELS.standings}</MenuItem>
+              <MenuItem onClick={() => pick('podium')} hint="top 3">{ADD_LABELS.podium}</MenuItem>
             </>
           )}
           {open === 'topic' && (
@@ -542,6 +552,8 @@ function Preview({ seg, agenda, idx, posts, stored, serverNow, now }: { seg: Seg
   const sections = sectionsOf(agenda)
   const section = sections.find(x => idx >= x.start && idx < x.start + x.slides)
   const hero = useMemo(() => ({ ...NO_HERO, now }), [now])
+  // A Standings or Podium slide: a sample room's points so far.
+  const stage = useMemo(() => sampleStage(agenda, acts, idx), [agenda, acts, idx])
 
   return (
     <div ref={box} className="relative min-h-0 flex-1">
@@ -564,6 +576,7 @@ function Preview({ seg, agenda, idx, posts, stored, serverNow, now }: { seg: Seg
             last={idx === agenda.length - 1}
             participants={REHEARSE_ROOM}
             joinPath={idx === 0 && kind === 'title' ? '/meet' : null}
+            scores={kind === 'standings' || kind === 'podium' ? stage : undefined}
             hero={hero}
           />
         </div>
@@ -584,6 +597,7 @@ function Panel({
   board,
   cycleId,
   memeUploads,
+  scoring,
 }: {
   seg: Segment
   agenda: Segment[]
@@ -594,6 +608,8 @@ function Panel({
   board: MeetPost[]
   cycleId: string
   memeUploads: boolean
+  /** Points for the meeting (migration 052): set on a Standings or Podium slide. */
+  scoring: { on: boolean; ready: boolean }
 }) {
   const toast = useToast()
   const kind = slideKind(seg, !!seg.activity)
@@ -631,7 +647,7 @@ function Panel({
       <fieldset disabled={locked} className="space-y-4 p-5">
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-footnote font-medium text-ink">
-            {seg.activity ? ACTIVITY_NAMES[seg.activity.kind] : SLIDE_NAMES[kind]} slide
+            {seg.activity ? activityName(seg.activity) : SLIDE_NAMES[kind]} slide
           </p>
           {canRewrite && (
             <Button variant="secondary" icon={Sparkle} disabled={locked || asking} onClick={rewrite}>
@@ -698,6 +714,7 @@ function Panel({
         )}
 
         {kind === 'meme' && <MemeFields seg={seg} set={set} cycleId={cycleId} uploads={memeUploads} />}
+        {(kind === 'standings' || kind === 'podium') && <ScoringSwitch cycleId={cycleId} initial={scoring.on} ready={scoring.ready} />}
 
         {kind !== 'meme' && (
           <div className="space-y-3 border-t border-border pt-4">
@@ -735,8 +752,8 @@ function ActivityFields({ seg, set }: { seg: Segment; set: (p: Partial<Segment>,
   const put = (p: Partial<SlideActivity>, field: string) => set({ activity: { ...a, ...p } }, field)
   const options = a.options ?? []
   const filled = options.filter(o => o.trim()).length
-  const def = durationFor(a.kind, null)
-  const current = durationFor(a.kind, seg)
+  const def = durationFor(roomKind(a.kind, a.config), null)
+  const current = durationFor(roomKind(a.kind, a.config), seg)
   return (
     <div className="space-y-4">
       <Field label="Question" hint="On every phone, and big on the screen.">
@@ -779,7 +796,7 @@ function ActivityFields({ seg, set }: { seg: Segment; set: (p: Partial<Segment>,
           </select>
         </Field>
       )}
-      <Field label="Timer" hint={`${formatClock(MIN_DURATION_S * 1000)} to ${formatClock(MAX_DURATION_S * 1000)}. Default for a ${ACTIVITY_NAMES[a.kind].toLowerCase()}: ${formatClock(DEFAULT_DURATION_S[a.kind] * 1000)}.`}>
+      <Field label="Timer" hint={`${formatClock(MIN_DURATION_S * 1000)} to ${formatClock(MAX_DURATION_S * 1000)}. Default for a ${activityName(a).toLowerCase()}: ${formatClock(DEFAULT_DURATION_S[roomKind(a.kind, a.config)] * 1000)}.`}>
         <DurationInput key={seg.duration_s ?? 'default'} value={seg.duration_s} fallback={def} shown={current} onChange={v => set({ duration_s: v }, 'duration')} />
       </Field>
     </div>
@@ -797,12 +814,67 @@ function StageFields({ a, put }: { a: SlideActivity; put: (p: Partial<SlideActiv
   const config = (a.config ?? {}) as Record<string, unknown>
   const setConfig = (p: Record<string, unknown>, field: string) => put({ config: { ...config, ...p } }, field)
   const problem = stageProblem(a.kind, (a.options ?? []).map(o => o.trim()).filter(Boolean), a.config)
-  const code = a.kind === 'predict' ? predictConfig(config).code : fillConfig(config).code
+  const mode = a.kind === 'predict' ? modeOf(config) : null
+  const warn = problem && <p className="text-[11px] text-vermillion-text">{problem} It isn’t saved to the room until then.</p>
+  if (mode === 'guess') {
+    const g = guessConfig(config)
+    const num = (key: string, label: string) => (
+      <Field label={label}>
+        <NumberInput key={String(config[key] ?? '')} value={config[key]} onChange={v => setConfig({ [key]: v }, key)} />
+      </Field>
+    )
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-3 gap-2">
+          {num('answer', 'Answer')}
+          {num('min', 'From')}
+          {num('max', 'To')}
+        </div>
+        <Field label="Unit" hint="Optional: days, m, ms…">
+          <Input value={g.unit} maxLength={UNIT_MAX} onChange={e => setConfig({ unit: e.target.value }, 'unit')} className="h-8 py-0" />
+        </Field>
+        {warn}
+      </div>
+    )
+  }
+  if (mode === 'order') {
+    const o = orderConfig(config)
+    return (
+      <div className="space-y-4">
+        <Field label="Lines, in the right order" hint={`4 to ${ORDER_MAX}, one per line. Phones get them shuffled.`}>
+          <Textarea rows={7} value={Array.isArray(config.lines) ? (config.lines as unknown[]).map(String).join('\n') : String(config.lines ?? '')} spellCheck={false} onChange={e => setConfig({ lines: e.target.value.split('\n').slice(0, ORDER_MAX + 2).map(l => l.slice(0, ORDER_LINE_MAX)) }, 'lines')} className="font-mono text-[12px] leading-relaxed" />
+        </Field>
+        <Field label="Decoy line" hint="Optional: one wrong line mixed in.">
+          <Input value={o.decoy} maxLength={ORDER_LINE_MAX} spellCheck={false} onChange={e => setConfig({ decoy: e.target.value }, 'decoy')} className="h-8 py-0 font-mono" />
+        </Field>
+        {warn}
+      </div>
+    )
+  }
+  const code = a.kind === 'predict' ? (mode === 'bug' ? bugConfig(config).code : predictConfig(config).code) : fillConfig(config).code
   const codeField = (
-    <Field label="Code" hint={a.kind === 'fill' ? 'Mark each blank with ___ (one or two).' : 'Shown on the screen and every phone.'}>
+    <Field label="Code" hint={a.kind === 'fill' ? 'Mark each blank with ___ (one or two).' : mode === 'bug' ? 'Up to 12 lines, numbered on the screen and every phone.' : 'Shown on the screen and every phone.'}>
       <Textarea rows={6} value={code} maxLength={CODE_MAX} spellCheck={false} onChange={e => setConfig({ code: e.target.value }, 'code')} className="font-mono text-[12px] leading-relaxed" />
     </Field>
   )
+  if (mode === 'bug') {
+    const b = bugConfig(config)
+    return (
+      <div className="space-y-4">
+        {codeField}
+        <Field label="Buggy line" hint="Its number, as shown (1 is the first line).">
+          <NumberInput key={String(config.answer ?? '')} value={config.answer} onChange={v => setConfig({ answer: v }, 'answer')} />
+        </Field>
+        <Field label="The line, fixed">
+          <Input value={b.fix} maxLength={FIX_MAX} spellCheck={false} onChange={e => setConfig({ fix: e.target.value }, 'fix')} className="h-8 py-0 font-mono" />
+        </Field>
+        <Field label="Why" hint="Optional, one line.">
+          <Input value={b.why} maxLength={WHY_MAX} onChange={e => setConfig({ why: e.target.value }, 'why')} className="h-8 py-0" />
+        </Field>
+        {warn}
+      </div>
+    )
+  }
   if (a.kind === 'predict') {
     const options = a.options ?? []
     const answer = predictConfig(config).answer
@@ -857,6 +929,16 @@ function StageFields({ a, put }: { a: SlideActivity; put: (p: Partial<SlideActiv
       {problem && <p className="text-[11px] text-vermillion-text">{problem} It isn’t saved to the room until then.</p>}
     </div>
   )
+}
+
+/** A number, committed on blur (so "24." mid-typing isn't lost); empty clears it. */
+function NumberInput({ value, onChange }: { value: unknown; onChange: (v: number | null) => void }) {
+  const [text, setText] = useState(typeof value === 'number' || typeof value === 'string' ? String(value) : '')
+  const commitText = () => {
+    const n = Number(text.trim().replace(/,/g, ''))
+    onChange(text.trim() && Number.isFinite(n) ? n : null)
+  }
+  return <Input value={text} inputMode="decimal" onChange={e => setText(e.target.value)} onBlur={commitText} onKeyDown={e => { if (e.key === 'Enter') commitText() }} className="h-8 py-0 font-mono tabular" />
 }
 
 /** Decoys as one comma-separated line, split on blur (so a half-typed comma doesn't drop a chip). */

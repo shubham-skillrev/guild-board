@@ -9,13 +9,15 @@ import { cn } from '@/lib/utils/cn'
 import { useReduceMotionSetting } from '@/lib/a11y/motionPreference'
 import { openCount, QUESTION_MAX, type PublicQuestion } from '@/lib/meet/questions'
 import { REACT_GAP_MS, REACTION_EMOJI, REACTION_LABEL, REACTIONS, reactionBursts, type Reaction, type ReactionTotals } from '@/lib/meet/reactions'
+import { PACE_GAP_MS, PACE_LABEL, PACE_WINDOW_MS, PACES, type Pace } from '@/lib/meet/pace'
 
 /**
  * Meeting mode's extras (docs/08-meeting-mode-v2.md, Batch 4, migration 051),
  * kept small and quiet:
  *
- *   phones      ReactionBar (🔥 😂 👏) and AskAnything (send a question,
- *               upvote others'), under whatever the phone shows
+ *   phones      ReactionBar (🔥 😂 👏, and the speaker-only pace pair)
+ *               and AskAnything (send a question, upvote others'), under
+ *               whatever the phone shows
  *   the screen  ReactionFloats (what's new floats up and fades; under
  *               reduced motion only a quiet count), QuestionQueue (the
  *               presenter's side panel, Q), QuestionOverlay (the one
@@ -114,8 +116,12 @@ function FloatingEmoji({ f, onDone }: { f: Float; onDone: (id: number) => void }
   )
 }
 
-/** The phone's three reactions, small. A tap is sent; the server drops one that comes too fast. */
-export function ReactionBar({ onReact }: { onReact: (r: Reaction) => void }) {
+/**
+ * The phone's three reactions, small. A tap is sent; the server drops one
+ * that comes too fast. With `onPace` (migration 053), the speaker-only pair
+ * sits at the end of the row: "Too fast" / "Lost me" (lib/meet/pace.ts).
+ */
+export function ReactionBar({ onReact, onPace }: { onReact: (r: Reaction) => void; onPace?: (p: Pace) => void }) {
   const [cool, setCool] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
@@ -126,21 +132,66 @@ export function ReactionBar({ onReact }: { onReact: (r: Reaction) => void }) {
     timer.current = setTimeout(() => setCool(false), REACT_GAP_MS)
   }
   return (
-    // gap-3: each button's 44px hit area clears its neighbour's.
-    <div role="group" aria-label="React" className="flex items-center gap-3">
-      <span className="mr-1 text-footnote text-ink-muted">React</span>
-      {REACTIONS.map(r => (
-        <button
-          key={r}
-          type="button"
-          aria-label={REACTION_LABEL[r]}
-          onClick={() => tap(r)}
-          aria-disabled={cool}
-          className={cn('press-sm hit-area relative inline-flex size-8 items-center justify-center rounded-full bg-kinu/70 text-[16px] transition-opacity hover:bg-kinu pointer-coarse:size-10', cool && 'opacity-50')}
-        >
-          <span aria-hidden>{REACTION_EMOJI[r]}</span>
-        </button>
-      ))}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+      {/* gap-3: each button's 44px hit area clears its neighbour's. */}
+      <div role="group" aria-label="React" className="flex items-center gap-3">
+        {REACTIONS.map(r => (
+          <button
+            key={r}
+            type="button"
+            aria-label={REACTION_LABEL[r]}
+            onClick={() => tap(r)}
+            aria-disabled={cool}
+            className={cn('press-sm hit-area relative inline-flex size-8 items-center justify-center rounded-full bg-kinu/70 text-[16px] transition-opacity hover:bg-kinu pointer-coarse:size-10', cool && 'opacity-50')}
+          >
+            <span aria-hidden>{REACTION_EMOJI[r]}</span>
+          </button>
+        ))}
+      </div>
+      {onPace && <PaceButtons onPace={onPace} className="ml-auto" />}
+    </div>
+  )
+}
+
+/**
+ * "Too fast" / "Lost me": for the speaker's phone only, never the shared
+ * screen. The one tapped stays marked while it counts (a minute); another
+ * tap inside the server's gap is ignored here too.
+ */
+function PaceButtons({ onPace, className }: { onPace: (p: Pace) => void; className?: string }) {
+  const [sent, setSent] = useState<{ pace: Pace; at: number } | null>(null)
+  const [said, setSaid] = useState('')
+  const clear = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (clear.current) clearTimeout(clear.current) }, [])
+  // `now`: the click's own time stamp (page time), enough to space taps.
+  const tap = (p: Pace, now: number) => {
+    if (sent && now - sent.at < PACE_GAP_MS) return
+    onPace(p)
+    setSent({ pace: p, at: now })
+    setSaid('Sent to the speaker only.')
+    if (clear.current) clearTimeout(clear.current)
+    clear.current = setTimeout(() => setSent(null), PACE_WINDOW_MS)
+  }
+  return (
+    <div role="group" aria-label="Pace, for the speaker only" className={cn('flex items-center gap-2', className)}>
+      {PACES.map(p => {
+        const on = sent?.pace === p
+        return (
+          <button
+            key={p}
+            type="button"
+            onClick={e => tap(p, e.timeStamp)}
+            aria-pressed={on}
+            className={cn(
+              'press-sm hit-area relative inline-flex h-8 items-center rounded-full px-3 text-[13px] transition-colors pointer-coarse:h-10',
+              on ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu hover:text-ink',
+            )}
+          >
+            {PACE_LABEL[p]}
+          </button>
+        )
+      })}
+      <span role="status" className="sr-only">{said}</span>
     </div>
   )
 }

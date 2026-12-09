@@ -8,6 +8,9 @@ import { escapeSlack, extLink, appLink } from '@/lib/slack/send'
 import { OUTCOME_LABELS } from '@/lib/constants'
 import { cleanAgenda, cleanCards, cleanMeme, cleanUrl, LIMITS, recapDue, sectionsOf, type Card, type Meeting, type Prep, type Segment } from '@/lib/meeting'
 import { AGENDA_SCHEMA, AGENDA_SYSTEM, exampleFor, type ReferenceAgenda } from '@/lib/meetingPrompts'
+import { prepFromDraft, withPrep } from '@/lib/meet/notesEdit'
+import { readBoard } from '@/lib/meet/scoreboard'
+import { ordinal, PODIUM_TOP, publicTop } from '@/lib/meet/scoring'
 import reference from '../../../docs/agendas/2026-11.json'
 
 /** Prep as stored: what admins see, plus "who to ask", which never leaves the server. */
@@ -75,6 +78,8 @@ export async function getMeeting(cycleId: string): Promise<Meeting> {
     rehearsalReady: !data || 'rehearsal_code' in data,
     hasDraft: Array.isArray(data?.agenda_draft) && data.agenda_draft.length > 0,
     draftReady: !data || 'agenda_draft' in data,
+    scoring: !!data && 'scoring' in data && data.scoring !== false,
+    scoringReady: !!data && 'scoring' in data,
   }
 }
 
@@ -87,6 +92,23 @@ export async function saveMeeting(cycleId: string, patch: Record<string, unknown
   return createAdminClient()
     .from('meetings')
     .upsert({ cycle_id: cycleId, ...patch, updated_at: new Date().toISOString() })
+}
+
+/**
+ * One slide's notes from the presenter's phone remote (lib/meet/notesEdit.ts):
+ * only that segment's prep changes, marked as the admin's, its stored `ask`
+ * kept. Allowed while the meeting runs: notes never reach the room.
+ */
+export async function saveSegmentPrep(cycleId: string, segmentId: unknown, raw: unknown): Promise<{ error: string | null; status?: number }> {
+  if (typeof segmentId !== 'string' || !segmentId) return { error: 'No such slide.', status: 400 }
+  const r = (raw ?? {}) as Record<string, unknown>
+  const prep = prepFromDraft({ say: typeof r.opener === 'string' ? r.opener : '', points: Array.isArray(r.points) ? r.points.filter(p => typeof p === 'string').join('\n') : '' }, new Date().toISOString())
+  const stored = await storedAgenda(cycleId)
+  const old = stored.find(s => s.id === segmentId)
+  const next = old ? withPrep(stored, segmentId, { ...prep, ask: old.prep?.ask ?? [] }) : null
+  if (!next) return { error: 'That slide isn’t in the agenda any more.', status: 404 }
+  const { error } = await saveMeeting(cycleId, { agenda: next })
+  return { error: error?.message ?? null, status: error ? 500 : undefined }
 }
 
 /** A Radar candidate: a member's link or a digest byte, as the agenda model sees it. */
@@ -340,17 +362,22 @@ export async function draftRecap(cycleId: string, label: string, m: Meeting): Pr
   const admin = createAdminClient()
   const { data: topics } = await admin.from('topics').select('title, outcome_tag, outcome_note').eq('cycle_id', cycleId).eq('is_deleted', false).not('outcome_tag', 'is', null)
   const decisions = m.notes.filter(n => n.decision)
+  // Points on (migration 052): the podium's names and totals, as the screen showed them.
+  const board = m.scoring ? await readBoard(admin, cycleId, m.agenda, true).catch(() => null) : null
+  const podium = board ? publicTop(board.rows, PODIUM_TOP) : []
   const facts = {
     month: label,
     agenda: m.agenda.filter(s => s.slide !== 'meme' && s.title).map(s => ({ title: s.title, detail: s.detail })),
     notes: m.notes.map(n => ({ text: n.text, owner: n.owner, decision: n.decision })),
     topic_outcomes: (topics ?? []).map(t => ({ title: t.title, outcome: OUTCOME_LABELS[t.outcome_tag] ?? t.outcome_tag, note: t.outcome_note })),
+    ...(podium.length ? { podium: podium.map(p => ({ place: ordinal(p.rank), scoreboard_name: p.name, points: p.points })) } : {}),
   }
 
   const fallback = [
     `Thanks to everyone who came to the ${label} guild meeting.`,
     decisions.length ? `Decisions:\n${decisions.map(d => `- ${d.text}${d.owner ? ` (${d.owner})` : ''}`).join('\n')}` : '',
     (topics ?? []).length ? `Topics: ${(topics ?? []).map(t => `${t.title} (${OUTCOME_LABELS[t.outcome_tag] ?? t.outcome_tag})`).join('; ')}.` : '',
+    podium.length ? `Podium: ${podium.map(p => `${ordinal(p.rank)} ${p.name} (${p.points.toLocaleString('en-US')})`).join(', ')}.` : '',
     'Next month’s board is open: post what you want to hear about.',
   ].filter(Boolean).join('\n')
 
@@ -364,6 +391,7 @@ export async function draftRecap(cycleId: string, label: string, m: Meeting): Pr
       'Never invent names, numbers, decisions or links. Thank presenters by their @handle.',
       'Structure: one thank-you line, then short lines for what was presented, decisions',
       '(with owners) and topics, then one line inviting people to next month\'s board. No emoji.',
+      'If the input has a podium, one short line for it, by scoreboard name, exactly as given.',
     ].join('\n'),
     prompt: JSON.stringify(facts, null, 2),
     schema: { type: 'object', properties: { recap: { type: 'string' } }, required: ['recap'] },

@@ -8,7 +8,7 @@
 
 import type { PublicActivity } from './activity.ts'
 import { expired } from './timer.ts'
-import { fillConfig, gradeFill, gradePredict, predictConfig, publicConfig } from './bossStages.ts'
+import { bugConfig, codeLines, guessConfig, isQuiz, predictConfig, publicConfig, quizGrader } from './bossStages.ts'
 
 /** How many people the rehearsal pretends are in the room. */
 export const REHEARSE_ROOM = 20
@@ -58,7 +58,7 @@ export function rehearseActivity(
   const status = local?.status === 'open' && expired(closesAt, now) ? 'closed' : local?.status ?? 'ready'
   const openedAt = local?.openedAt ?? null
   // A Boss stage's right answer shows only once it has closed, as live (bossStages.ts publicConfig).
-  const config = a.kind === 'predict' || a.kind === 'fill' ? publicConfig(a.kind, a.config, status, a.id) : a.config
+  const config = isQuiz(a.kind) ? publicConfig(a.kind, a.config, status, a.id) : a.config
   const base: PublicActivity = { ...a, config, status, openedAt, closedAt: status === 'closed' ? new Date(now).toISOString() : null, closesAt, answered: 0, total: 0, counts: null, words: null, tally: null }
   if (status === 'ready' || !openedAt) {
     if (a.kind === 'poll') base.counts = a.options.map(() => 0)
@@ -82,6 +82,7 @@ export function rehearseActivity(
       base.answered = Math.min(answered, Math.ceil(base.total / 2))
       break
     }
+    case 'order':
     case 'predict':
     case 'fill': {
       // Answers come in; the score and (predict) the split show once it closes, as live.
@@ -98,6 +99,32 @@ export function rehearseActivity(
       }
       break
     }
+    case 'bug': {
+      base.answered = base.total = answered
+      if (status === 'closed') {
+        const { code, answer } = bugConfig(a.config)
+        const lines = codeLines(code)
+        const right = answer ?? 1
+        const correct = Math.round(answered * 0.55)
+        // The rest on the other lines with something on them, the line after the bug most.
+        const wrong = lines.map((l, i) => i + 1).filter(n => n !== right && lines[n - 1].trim())
+        const rest = split(answered - correct, wrong.map(n => (n === right + 1 ? 3 : n === right - 1 ? 2 : 1)))
+        base.counts = lines.map((_, i) => (i + 1 === right ? correct : rest[wrong.indexOf(i + 1)] ?? 0))
+        base.tally = { correct, answered, pct: answered ? Math.floor((correct / answered) * 100) : 0 }
+      }
+      break
+    }
+    case 'guess': {
+      base.answered = base.total = answered
+      if (status === 'closed') {
+        const { answer, min, max } = guessConfig(a.config)
+        base.guesses = sampleGuesses(answered, answer ?? (min + max) / 2, min, max)
+        const right = quizGrader('predict', { ...a.config, mode: 'guess' })
+        const correct = base.guesses.filter(v => right({ value: v })).length
+        base.tally = { correct, answered, pct: answered ? Math.floor((correct / answered) * 100) : 0 }
+      }
+      break
+    }
     case 'boss': {
       const trying = Math.round(room * 0.8 * progress)
       const passed = Math.round(trying * 0.6 * progress)
@@ -110,9 +137,29 @@ export function rehearseActivity(
   return base
 }
 
+/**
+ * A room's guesses, made up and fixed (no randomness: the rehearsal looks the
+ * same each time): spread around the answer, a few far off, inside the range.
+ */
+export function sampleGuesses(n: number, answer: number, min: number, max: number): number[] {
+  const span = max - min
+  // Multipliers on the answer: most people near it, some way off either side.
+  const spread = [1, 0.5, 2, 0.8, 1.25, 0.25, 4, 0.95, 1.5, 0.6, 3, 1.1, 0.4, 2.5, 0.7, 1.05, 0.3, 1.8, 0.9, 1.3]
+  const step = span >= 20 ? 1 : 0.1
+  const out: number[] = []
+  for (let i = 0; i < n; i++) {
+    const m = spread[i % spread.length] * (1 + Math.floor(i / spread.length) * 0.07)
+    const raw = answer === 0 ? min + span * ((i * 7) % 20) / 20 : answer * m
+    out.push(Math.min(max, Math.max(min, Math.round(raw / step) * step)))
+  }
+  return out.map(v => Number(v.toFixed(2))).sort((a, b) => a - b)
+}
+
 /** Whether one locked quiz answer is right, against the stage's config with its answer. */
-function quizRight(kind: 'predict' | 'fill', config: unknown, value: Record<string, unknown> | undefined): boolean {
-  return kind === 'predict' ? gradePredict(value?.option, predictConfig(config).answer) : gradeFill(value?.tokens, fillConfig(config).answers)
+function quizRight(kind: 'predict' | 'fill' | 'bug' | 'guess' | 'order', config: unknown, value: Record<string, unknown> | undefined): boolean {
+  const c = config && typeof config === 'object' ? (config as Record<string, unknown>) : {}
+  const full = kind === 'bug' || kind === 'guess' || kind === 'order' ? { ...c, mode: kind } : c
+  return quizGrader(kind === 'fill' ? 'fill' : 'predict', full)(value ?? {})
 }
 
 /**
@@ -127,7 +174,10 @@ export function withAnswer(a: PublicActivity, values: Record<string, unknown>[] 
   const out: PublicActivity = { ...a, answered: a.answered + 1 }
   switch (a.kind) {
     case 'predict':
-    case 'fill': {
+    case 'fill':
+    case 'bug':
+    case 'guess':
+    case 'order': {
       out.total = a.total + 1
       if (a.status === 'closed' && a.tally) {
         const right = quizRight(a.kind, full ?? a.config, values[0])
@@ -135,6 +185,10 @@ export function withAnswer(a: PublicActivity, values: Record<string, unknown>[] 
         out.tally = { correct, answered: out.answered, pct: Math.floor((correct / out.answered) * 100) }
         const option = Number(values[0]?.option)
         if (a.kind === 'predict' && a.counts && Number.isInteger(option) && option >= 0 && option < a.counts.length) out.counts = a.counts.map((c, i) => (i === option ? c + 1 : c))
+        const line = Number(values[0]?.line)
+        if (a.kind === 'bug' && a.counts && Number.isInteger(line) && line >= 1 && line <= a.counts.length) out.counts = a.counts.map((c, i) => (i === line - 1 ? c + 1 : c))
+        const guess = Number(values[0]?.value)
+        if (a.kind === 'guess' && Number.isFinite(guess)) out.guesses = [...(a.guesses ?? []), guess].sort((x, y) => x - y)
       }
       break
     }
@@ -176,7 +230,7 @@ export function withAnswer(a: PublicActivity, values: Record<string, unknown>[] 
 /** The answers a local phone keeps for one activity after sending `value` (what POST /api/meet would return as `mine`). */
 export function addAnswer(kind: PublicActivity['kind'], before: Record<string, unknown>[], value: Record<string, unknown>): Record<string, unknown>[] {
   // A poll vote (and a Boss quiz answer) locks on the first tap, as on the server (lib/meet/room.ts respond).
-  if (kind === 'poll' || kind === 'predict' || kind === 'fill') return before.length ? before : [value]
+  if (kind === 'poll' || isQuiz(kind)) return before.length ? before : [value]
   // The write stage keeps its last run; a cheer or a "started" mark never replaces it.
   if (kind === 'boss') return value.cheer === true || value.started === true ? before : [value]
   if (kind !== 'cloud') return [value]

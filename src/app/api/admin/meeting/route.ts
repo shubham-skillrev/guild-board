@@ -18,6 +18,9 @@
 //                          locks it, so Kers drafts any missing prep after
 //            draft_prep    { segment? } Kers' prep now: every segment still
 //                          missing one, or just `segment` (over an edit too)
+//            save_notes    { segment, prep: { opener, points } } one slide's
+//                          notes from the presenter's phone remote. Allowed
+//                          while live: notes never reach the room
 //            start         meeting mode on: live, and the caller presents
 //                          (unless another admin already is). A live
 //                          rehearsal still running is ended and wiped first
@@ -28,6 +31,7 @@
 //            rehearse_end  ends it and wipes every participant and answer,
 //                          resets the activities, presenter and slide
 //                          (lib/meet/liveRehearsal.ts)
+//            set_scoring   { on } points, standings and the podium on or off (052)
 //            take_over     the caller presents from now on
 //            goto          { segment } the presenter moves the shared screen
 //                          to a slide: an open activity closes, and an
@@ -65,7 +69,7 @@
 import { after, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminId } from '@/lib/guild/staff'
-import { agendaMessage, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveMeeting } from '@/lib/guild/meeting'
+import { agendaMessage, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveMeeting, saveSegmentPrep } from '@/lib/guild/meeting'
 import { draftPrep, ensurePrepBeforeMeeting } from '@/lib/guild/meetingPrep'
 import { keepDraft, resetToDraft, rewriteSlide, saveEditedAgenda, syncActivities } from '@/lib/guild/meetingEditor'
 import { editLocked, LOCKED_MESSAGE } from '@/lib/meet/agendaEdit'
@@ -193,6 +197,11 @@ export async function POST(request: Request) {
       if (!error) after(() => draftPrep(cycle.id).catch(err => console.warn('draftPrep failed', err)))
       return fail(error) ?? NextResponse.json({ meeting: await getMeeting(cycle.id) })
     }
+    case 'save_notes': {
+      const r = await saveSegmentPrep(cycle.id, body.segment, body.prep)
+      if (r.error) return NextResponse.json({ error: r.status === 500 ? 'Could not save the notes. Try again.' : r.error }, { status: r.status ?? 500 })
+      return NextResponse.json({ meeting: await getMeeting(cycle.id) })
+    }
     case 'draft_prep': {
       const m = await getMeeting(cycle.id)
       if (!m.agenda.length) return NextResponse.json({ error: 'Save an agenda first.' }, { status: 400 })
@@ -260,6 +269,13 @@ export async function POST(request: Request) {
       const wiped = await endRehearsal(createAdminClient(), cycle.id, rehearsalWipeMode(m, cycle.meeting_at))
       if (wiped) return NextResponse.json({ error: wiped.message }, { status: 500 })
       return NextResponse.json(await state(cycle, adminId))
+    }
+    case 'set_scoring': {
+      // Points on or off for this meeting (migration 052). Any time: phones and the screen follow on their next read.
+      const { error } = await saveMeeting(cycle.id, { scoring: body.on !== false })
+      if (error && /scoring/.test(error.message)) return NextResponse.json({ error: 'Apply migration 052 first.' }, { status: 500 })
+      if (!error) nudgeRoom(cycle.id)
+      return fail(error) ?? NextResponse.json(await state(cycle, adminId))
     }
     case 'take_over': {
       const { error } = await saveMeeting(cycle.id, { presenter_id: adminId })

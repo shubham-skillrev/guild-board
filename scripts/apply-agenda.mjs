@@ -8,7 +8,7 @@
  *     topicIds, cue?, cards?, prep: { points, opener, by: 'admin', at, ask } | null }
  *
  * One item per slide (docs/06-meeting-mode.md, "Slides"): `slide` is title /
- * content / activity / results / text / meme, `section` groups consecutive
+ * content / activity / results / text / meme / standings / podium, `section` groups consecutive
  * slides, a results slide's `of` names its activity slide. `cue` is the one
  * line on the shared screen, `cards` the slide's content (news and post as
  * cards, side and note as plain text, docs/07); `prep` is the presenter's
@@ -35,8 +35,8 @@ import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
 // Mirrors lib/meeting.ts.
-const LIMITS = { title: 80, detail: 400, point: 200, opener: 240, points: 3, topics: 3, segments: 40, cue: 120, cards: 6, cardTitle: 120, cardText: 180, source: 60, label: 40, url: 500, section: 40, memeText: 90 }
-const SLIDES = ['title', 'content', 'activity', 'results', 'text', 'meme']
+const LIMITS = { title: 80, detail: 400, point: 200, opener: 240, points: 3, topics: 3, segments: 60, cue: 120, cards: 6, cardTitle: 120, cardText: 180, source: 60, label: 40, url: 500, section: 40, memeText: 90 }
+const SLIDES = ['title', 'content', 'activity', 'results', 'text', 'meme', 'standings', 'podium']
 const FACES = ['smug', 'proud', 'dramatic', 'excited', 'bored', 'nosy', 'sleepy', 'grumpy', 'relieved', 'lonely']
 const KINDS = ['warmup', 'radar', 'topic', 'clinic', 'boss', 'wrap', 'custom']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -164,7 +164,9 @@ function checkMeme(m) {
 /**
  * An activity against lib/meeting.ts cleanAgenda and lib/meet/bossStages.ts
  * stageProblem: a poll has 2-4 options, a predict stage its code, 2-4 tiles
- * and the right one, a fill stage a ___ gap per answer, a boss its problem.
+ * and the right one (spot the bug: its line and fix; guess the number: its
+ * range and answer; order the lines: 4-7 lines and a decoy), a fill stage a
+ * ___ gap per answer, a boss its problem.
  */
 function checkActivity(a) {
   const errs = []
@@ -173,8 +175,30 @@ function checkActivity(a) {
   if (!['poll', 'cloud', 'boss', 'predict', 'fill'].includes(a.kind)) errs.push(`kind must be poll / cloud / boss / predict / fill`)
   if (typeof a.prompt !== 'string' || !a.prompt.trim() || a.prompt.length > 200) errs.push('prompt must be 1-200 characters')
   if (options.some(o => typeof o !== 'string' || !o.trim() || o.length > 80)) errs.push('options must be 1-80 characters each')
-  if ((a.kind === 'poll' || a.kind === 'predict') && (options.length < 2 || options.length > 4)) errs.push('needs 2-4 options')
-  if (a.kind === 'predict') {
+  // Spot the bug, guess the number and order the lines are predict rows with config.mode (lib/meet/bossStages.ts).
+  const mode = a.kind === 'predict' ? config.mode : undefined
+  if (mode !== undefined && !['bug', 'guess', 'order'].includes(mode)) errs.push('config.mode must be bug / guess / order')
+  if (mode && options.length) errs.push(`a ${mode} activity has no options`)
+  if (mode === 'bug') {
+    const lines = String(config.code ?? '').replace(/\s+$/, '').split('\n')
+    if (typeof config.code !== 'string' || !config.code.trim() || config.code.length > 600 || lines.length > 12) errs.push('config.code must be 1-12 lines, up to 600 characters')
+    if (!Number.isInteger(config.answer) || config.answer < 1 || config.answer > lines.length || !lines[config.answer - 1]?.trim()) errs.push('config.answer must be the buggy line\'s number (1 = the first line)')
+    if (typeof config.fix !== 'string' || !config.fix.trim() || config.fix.length > 120) errs.push('config.fix must be the fixed line, 1-120 characters')
+    if (config.why !== undefined && (typeof config.why !== 'string' || config.why.length > 160)) errs.push('config.why must be up to 160 characters')
+  }
+  if (mode === 'guess') {
+    const { min, max, answer, unit } = config
+    if (typeof min !== 'number' || typeof max !== 'number' || !(min < max)) errs.push('config.min and config.max must be numbers, min < max')
+    if (typeof answer !== 'number' || answer < min || answer > max) errs.push('config.answer must be a number inside the range')
+    if (unit !== undefined && (typeof unit !== 'string' || unit.length > 16)) errs.push('config.unit must be up to 16 characters')
+  }
+  if (mode === 'order') {
+    const lines = Array.isArray(config.lines) ? config.lines : []
+    if (lines.length < 4 || lines.length > 7 || lines.some(l => typeof l !== 'string' || !l.trim() || l.length > 80)) errs.push('config.lines must be 4-7 lines, up to 80 characters each')
+    if (config.decoy !== undefined && (typeof config.decoy !== 'string' || config.decoy.length > 80 || lines.includes(config.decoy))) errs.push('config.decoy must be one line that isn\'t one of the lines')
+  }
+  if ((a.kind === 'poll' || (a.kind === 'predict' && !mode)) && (options.length < 2 || options.length > 4)) errs.push('needs 2-4 options')
+  if (a.kind === 'predict' && !mode) {
     if (typeof config.code !== 'string' || !config.code.trim() || config.code.length > 600) errs.push('config.code must be 1-600 characters')
     if (!Number.isInteger(config.answer) || config.answer < 0 || config.answer >= options.length) errs.push('config.answer must be the right option\'s index')
   }

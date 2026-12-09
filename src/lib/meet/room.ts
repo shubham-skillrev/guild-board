@@ -14,6 +14,7 @@ import { cheerAllowed } from '@/lib/meet/boss'
 import { closesAtFor, dueToClose, durationFor, extendClosesAt, missing048, settleExpired, tooLate } from '@/lib/meet/timer'
 import { buildQueue, type PublicQuestion } from '@/lib/meet/questions'
 import { sumReactions, type ReactionTotals } from '@/lib/meet/reactions'
+import { boardSlide, myScore, readBoard, roomScores, scoringOn } from '@/lib/meet/scoreboard'
 import {
   aggregate,
   BLOCKED_MESSAGE,
@@ -87,10 +88,12 @@ export function missing051(error: { message?: string; code?: string } | null | u
  * counts only, never who), the question on screen, and the reaction totals.
  * `{ extrasReady: false }` before 051.
  */
-async function readExtras(admin: Admin, cycleId: string): Promise<{ questions?: PublicQuestion[]; shownQuestion?: PublicQuestion | null; reactions?: ReactionTotals; extrasReady?: boolean }> {
-  const [qs, rx] = await Promise.all([
+async function readExtras(admin: Admin, cycleId: string): Promise<{ questions?: PublicQuestion[]; shownQuestion?: PublicQuestion | null; reactions?: ReactionTotals; extrasReady?: boolean; paceReady?: boolean }> {
+  const [qs, rx, pace] = await Promise.all([
     admin.from('meeting_questions').select('id, body, created_at, answered_at, shown_at, meeting_question_votes(count)').eq('cycle_id', cycleId),
     admin.from('meeting_reactions').select('fire, laugh, clap').eq('cycle_id', cycleId),
+    // Whether migration 053's pace column is there (the phones' pace buttons): one row at most, never sent.
+    admin.from('meeting_reactions').select('pace_at').eq('cycle_id', cycleId).limit(1),
   ])
   if (qs.error || rx.error) {
     if (!missing051(qs.error ?? rx.error)) console.warn('readExtras failed', (qs.error ?? rx.error)?.message)
@@ -105,6 +108,7 @@ async function readExtras(admin: Admin, cycleId: string): Promise<{ questions?: 
     questions: buildQueue(rows),
     shownQuestion: shown ? { id: shown.id, text: shown.body, votes: shown.votes, answered: !!shown.answered_at, at: shown.created_at } : null,
     reactions: sumReactions((rx.data ?? []) as Record<string, unknown>[]),
+    ...(pace.error ? {} : { paceReady: true }),
   }
 }
 
@@ -170,6 +174,10 @@ export async function readRoom(admin: Admin, cycleId: string, row?: MeetingRow |
     const { data: rows } = await admin.from('meeting_responses').select('participant_id, slot, value').eq('activity_id', shown.id)
     activity = aggregate(shown, rows ?? [])
   }
+  // Points (migration 052, lib/meet/scoreboard.ts): on a Standings or Podium slide, the top names and totals.
+  const scoring = scoringOn(meeting as Record<string, unknown>)
+  const onBoard = scoring ? boardSlide(meeting.agenda, segment) : null
+  const board = onBoard ? await readBoard(admin, cycleId, meeting.agenda) : null
   return {
     cycleId,
     live: isLive(meeting),
@@ -181,6 +189,7 @@ export async function readRoom(admin: Admin, cycleId: string, row?: MeetingRow |
     at: new Date().toISOString(),
     ...(timerReady ? {} : { timerReady: false }),
     ...extras,
+    ...(scoring ? { scoring: true, scores: board && onBoard ? roomScores(board, onBoard) : null } : {}),
   }
 }
 
@@ -457,6 +466,8 @@ export async function meetView(admin: Admin, userId: string | null, guestToken: 
     ])
     if (mine) view.mine = mine
     if (voted) view.voted = voted
+    // Points on: this person's name, the shown activity's points once closed, their rank on a scoreboard slide.
+    if (room.scoring) view.score = await myScore(admin, m.cycle.id, p.id, m.row.agenda, room.activity, !!room.scores).catch(() => null)
   }
   return view
 }

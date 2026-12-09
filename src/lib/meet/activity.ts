@@ -14,11 +14,12 @@
 
 import { bossProblem } from './boss.ts'
 import { isBlocked } from './profanity.ts'
-import { cleanFill, fillConfig, predictConfig, publicConfig, quizTally } from './bossStages.ts'
+import { bugConfig, cleanBugLine, cleanFill, cleanGuess, cleanOrder, codeLines, fillConfig, guessConfig, modeOf, orderConfig, predictConfig, publicConfig, quizTally, roomKind } from './bossStages.ts'
 import { sharesOf } from './results.ts'
 import type { MeetPost, PresenterNotes, PublicSegment } from '../meeting.ts'
 import type { PublicQuestion } from './questions.ts'
 import type { ReactionTotals } from './reactions.ts'
+import type { MyScore, RoomScores } from './scoring.ts'
 
 /**
  * poll, word cloud, and the Boss Round's stages (./bossStages.ts): `predict`
@@ -26,6 +27,13 @@ import type { ReactionTotals } from './reactions.ts'
  * original Boss Round; an old agenda's single Boss slide is one of these).
  */
 export type ActivityKind = 'poll' | 'cloud' | 'boss' | 'predict' | 'fill'
+/**
+ * The kind the room goes by (PublicActivity): a row's kind, except that a
+ * `predict` row with config.mode 'bug', 'guess' or 'order' is that kind
+ * (bossStages.ts roomKind). Rows, agenda files and the editor keep the
+ * row's kind.
+ */
+export type RoomKind = ActivityKind | 'bug' | 'guess' | 'order'
 export type ActivityStatus = 'ready' | 'open' | 'closed'
 
 /** The presenter screen hides poll counts this long after a poll opens. */
@@ -68,7 +76,7 @@ export interface ResponseRow {
 export interface PublicActivity {
   id: string
   segmentId: string
-  kind: ActivityKind
+  kind: RoomKind
   prompt: string
   options: string[]
   /**
@@ -86,7 +94,7 @@ export interface PublicActivity {
   answered: number
   /** Answers in total (cloud: words; poll: votes). */
   total: number
-  /** poll: votes per option, in option order. predict: the same, once closed (null while open: no steering). */
+  /** poll: votes per option, in option order. predict: the same, once closed (null while open: no steering). bug: taps per line (line 1 first), once closed. */
   counts: number[] | null
   /** cloud: merged words, most typed first, at most CLOUD_SHOWN. */
   words: { word: string; n: number }[] | null
@@ -94,9 +102,12 @@ export interface PublicActivity {
    * boss: people whose latest run passed every test (`passed`), people who
    * ran at all (`trying`), passed as a floored % of trying (`pct`), people
    * still at it (`coding`: started or ran, not passed) and the room's cheers.
-   * predict / fill: `correct`, `answered`, `pct`, once closed (null before).
+   * predict / fill / bug / guess: `correct`, `answered`, `pct`, once closed
+   * (null before). guess: right = within 10%.
    */
   tally: Record<string, number> | null
+  /** guess, once closed: every guess, smallest first. Just numbers: never whose. */
+  guesses?: number[] | null
 }
 
 /** The room: what /meet, the presenter screen and the `meeting:{id}` broadcast share. */
@@ -132,6 +143,12 @@ export interface RoomState {
   reactions?: ReactionTotals
   /** False until migration 051 is applied: no reactions, no ask-anything. */
   extrasReady?: boolean
+  /** Points are on for this meeting (migration 052 applied and not switched off; lib/meet/scoring.ts). */
+  scoring?: boolean
+  /** On a Standings or Podium slide: the top names and totals (never anything answered). */
+  scores?: RoomScores | null
+  /** True once migration 053 is applied: phones show the pace pair (lib/meet/pace.ts). The signals themselves never ride the room. */
+  paceReady?: boolean
 }
 
 /** What this participant has answered on the open activity, slot by slot. */
@@ -166,6 +183,8 @@ export interface MeetView {
   notes?: PresenterNotes | null
   /** The questions this person upvoted (ids): only ever their own. */
   voted?: string[]
+  /** Points on: this person's scoreboard name, last points and rank (only ever their own). */
+  score?: MyScore | null
 }
 
 /** Whatever the presenter or the seed stored as options, as strings. */
@@ -242,6 +261,21 @@ export type Cleaned = { ok: true; value: Record<string, unknown> } | { ok: false
 /** An answer as sent by a phone, checked against its activity. Profanity is checked by the caller. */
 export function cleanResponse(activity: Pick<ActivityRow, 'kind' | 'options'> & { config?: unknown }, raw: unknown): Cleaned {
   const r = objectOf(raw)
+  // Spot the bug and guess the number are predict rows (bossStages.ts modeOf).
+  const mode = activity.kind === 'predict' ? modeOf(activity.config) : null
+  if (mode === 'bug') {
+    const line = cleanBugLine(bugConfig(activity.config), r.line)
+    return line !== null ? { ok: true, value: { line } } : { ok: false, error: 'Tap a line.' }
+  }
+  if (mode === 'guess') {
+    const c = guessConfig(activity.config)
+    const value = cleanGuess(c, r.value)
+    return value !== null ? { ok: true, value: { value } } : { ok: false, error: `Pick a number from ${c.min} to ${c.max}.` }
+  }
+  if (mode === 'order') {
+    const lines = cleanOrder(orderConfig(activity.config), r)
+    return lines ? { ok: true, value: { lines } } : { ok: false, error: 'Put every line in first.' }
+  }
   switch (activity.kind) {
     case 'poll':
     case 'predict': {
@@ -280,7 +314,7 @@ export function aggregate(activity: ActivityRow, rows: ResponseRow[]): PublicAct
   const out: PublicActivity = {
     id: activity.id,
     segmentId: activity.segment_id,
-    kind: activity.kind,
+    kind: roomKind(activity.kind, activity.config),
     prompt: activity.prompt,
     options,
     // A quiz stage's answer stays on the server until it closes.
@@ -332,9 +366,20 @@ export function aggregate(activity: ActivityRow, rows: ResponseRow[]): PublicAct
       // One locked answer per person (slot 0). Graded here, from what they tapped. Nothing until it closes.
       const t = quizTally(activity.kind, activity.config, rows)
       out.answered = out.total = t.answered
+      const mode = activity.kind === 'predict' ? modeOf(activity.config) : null
       if (activity.status === 'closed') {
         out.tally = { ...t }
-        if (activity.kind === 'predict') {
+        if (mode === 'bug') {
+          // Taps per line, for the reveal.
+          const counts = codeLines(bugConfig(activity.config).code).map(() => 0)
+          for (const v of firstAnswers(rows)) {
+            const line = Number(v.line)
+            if (Number.isInteger(line) && line >= 1 && line <= counts.length) counts[line - 1]++
+          }
+          out.counts = counts
+        } else if (mode === 'guess') {
+          out.guesses = firstAnswers(rows).map(v => Number(v.value)).filter(Number.isFinite).sort((a, b) => a - b)
+        } else if (activity.kind === 'predict') {
           const counts = options.map(() => 0)
           const seen = new Set<string>()
           for (const r of rows) {
@@ -373,6 +418,18 @@ export function aggregate(activity: ActivityRow, rows: ResponseRow[]): PublicAct
       out.answered = out.total = trying
       break
     }
+  }
+  return out
+}
+
+/** Each person's locked answer (slot 0), once per person. */
+function firstAnswers(rows: ResponseRow[]): Record<string, unknown>[] {
+  const seen = new Set<string>()
+  const out: Record<string, unknown>[] = []
+  for (const r of rows) {
+    if (r.slot !== 0 || seen.has(r.participant_id)) continue
+    seen.add(r.participant_id)
+    out.push(objectOf(r.value))
   }
   return out
 }

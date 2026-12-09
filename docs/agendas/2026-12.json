@@ -2,7 +2,7 @@
   "cycle": "December 2026",
   "meetingAt": "2026-12-11T05:30:00+00:00",
   "theme": "Niche Tools Month · git log 2026",
-  "about": "The year's last meeting, written as the showcase run of meeting mode (and the demo deck for stdin, docs/09): every kind of tap in the order that builds a room up. A cloud and two polls to warm up, three quizzes (a git alias, a leak count, a speed stat), a debate, the clinic, a three-stage Boss Round, and a 2027 cloud to end on. Memes are GIPHY links; news cards carry their own preview images.",
+  "about": "The year's last meeting, written as the showcase run of meeting mode (and the demo deck for stdin, docs/09): every kind of tap in the order that builds a room up. A cloud and a number guess to warm up, three quizzes (a git alias, a leak count, a speed stat), a debate, the clinic, a four-stage Boss Round (spot the bug, order the lines, fill the blanks, write it), a 2027 cloud, and four quick feedback taps to end on. The guess is sourced from burjkhalifa.ae (Facts & Figures). Memes are GIPHY links; news cards carry their own preview images.",
   "agenda": [
     {
       "id": "hello",
@@ -17,7 +17,7 @@
       "prep": {
         "points": [
           "Wait for the room count to pass ten. Read it out as it climbs: people join faster when they hear the number.",
-          "Fifteen taps today. Every answer is anonymous; only the room’s totals reach the screen."
+          "14 rounds score points, then 4 feedback taps. Answers stay anonymous; only scores show, under the names phones pick."
         ],
         "opener": "Morning, guild. Last meeting of 2026, so let’s make it loud. Phones out, tap the banner. You’ll vote, guess and code. Lurking is allowed; your phone will judge you.",
         "by": "admin",
@@ -40,7 +40,7 @@
         "points": [
           "Close it once ten-odd words are in. The results come next by themselves."
         ],
-        "opener": "One word on your phone: your 2026 as a developer. Shipped, survived, migrated, burnt out, all fair. Go.",
+        "opener": "One word on your phone: your 2026. Shipped, survived, migrated, burnt out, all fair. Go.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -69,82 +69,43 @@
       }
     },
     {
-      "id": "warmup-poll",
+      "id": "warmup-guess",
       "kind": "warmup",
       "slide": "activity",
       "section": "Warm-up",
-      "title": "A CLI tool breaks. First move?",
-      "detail": "",
-      "minutes": 0,
-      "duration_s": 60,
-      "topicIds": [],
-      "cue": "One tap. Be honest, it’s anonymous.",
-      "prep": {
-        "points": [],
-        "opener": "Tool breaks, red text everywhere. What do your hands do first? One tap, and be honest.",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "warmup-poll-results",
-      "kind": "warmup",
-      "slide": "results",
-      "section": "Warm-up",
-      "of": "warmup-poll",
-      "title": "First moves",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [],
-      "cue": "Smallest camp: what do you catch that the rest of us miss?",
-      "prep": {
-        "points": [
-          "If “Read the source” is small, ask that camp for the last time it saved them.",
-          "If “Reinstall it” wins, ask whether it ever actually worked."
-        ],
-        "opener": "Smallest camp gets the mic. What does your first move catch that the rest of us miss?",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "hype-poll",
-      "kind": "warmup",
-      "slide": "activity",
-      "section": "Warm-up",
-      "title": "2026’s most overhyped thing",
+      "title": "Guess: how tall?",
       "detail": "",
       "minutes": 0,
       "duration_s": 45,
       "topicIds": [],
-      "cue": "Vote with your eyes rolling.",
+      "cue": "Type a number or slide. One go.",
       "prep": {
-        "points": [],
-        "opener": "Year-end hot take. Of everything 2026 promised us, what was the most overhyped? One tap, no essays.",
+        "points": [
+          "Answer: 828 m. Within 10% (745 to 911 m) counts as right."
+        ],
+        "opener": "Easy one to wake up. The Burj Khalifa: how tall, in metres? Type it or slide it. One go, closest wins.",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "hype-results",
+      "id": "warmup-guess-results",
       "kind": "warmup",
       "slide": "results",
       "section": "Warm-up",
-      "of": "hype-poll",
-      "title": "The room’s eye-roll",
+      "of": "warmup-guess",
+      "title": "828 m",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Biggest camp: what would change your mind in 2027?",
+      "cue": "Closest guess: how did you get there?",
       "prep": {
         "points": [
-          "Ask one person from the biggest camp for the moment they lost faith.",
-          "Then one from the smallest camp: what are they seeing that we aren’t?"
+          "828 m to the tip, 163 floors. Source: burjkhalifa.ae, Facts & Figures (CTBUH lists the same).",
+          "Read the median back: did the room guess high or low?"
         ],
-        "opener": "Read the winner back. Biggest camp: what would it take for you to stop rolling your eyes at it?",
+        "opener": "828 metres. Closest guess, how did you get there: a fact you knew, or floors times three?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -455,6 +416,27 @@
       }
     },
     {
+      "id": "standings",
+      "kind": "custom",
+      "slide": "standings",
+      "section": "Standings",
+      "title": "Halfway: the standings",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Plenty of points still to play for.",
+      "prep": {
+        "points": [
+          "100 for taking part, 200 more for a right answer, up to 50 more for speed.",
+          "Names are the ones phones picked. Anyone can change theirs, or keep off the big screen, on their phone."
+        ],
+        "opener": "Halfway. Here’s who’s been paying attention.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
       "id": "meme-topic",
       "kind": "topic",
       "slide": "meme",
@@ -673,13 +655,13 @@
       "slide": "title",
       "section": "Boss Round",
       "title": "Kers’ Boss Round",
-      "detail": "Three stages: predict the output, fill the blanks, then write it.",
+      "detail": "Four stages: spot the bug, order the lines, fill the blanks, then write it.",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Three stages. Phones for the first two, laptops for the last.",
+      "cue": "Four stages. Phones for the first three, laptops for the last.",
       "prep": {
         "points": [
-          "Stage one and two are taps on any phone. Stage three is a laptop, tests run in the browser.",
+          "Stages one to three are taps on any phone. Stage four is a laptop, tests run in the browser.",
           "Scores are the room’s %. Nobody is named, nobody gets a leaderboard."
         ],
         "opener": "You lot tell me what to write all day. Let’s see if you can still code.",
@@ -689,41 +671,84 @@
       }
     },
     {
-      "id": "boss-predict",
+      "id": "boss-bug",
       "kind": "boss",
       "slide": "activity",
       "section": "Boss Round",
-      "title": "Predict the output",
+      "title": "Spot the bug",
       "detail": "",
       "minutes": 0,
-      "duration_s": 60,
+      "duration_s": 45,
       "topicIds": [],
-      "cue": "Tap your answer on your phone. One tap locks it.",
+      "cue": "Tap the buggy line on your phone. One tap locks it.",
       "prep": {
         "points": [],
-        "opener": "Stage one. Three numbers, one sort. What prints? No running it.",
+        "opener": "Stage one. A countdown to New Year with one bug in it. Find the line, tap it.",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "boss-predict-results",
+      "id": "boss-bug-results",
       "kind": "boss",
       "slide": "results",
       "section": "Boss Round",
-      "of": "boss-predict",
-      "title": "Who called it",
+      "of": "boss-bug",
+      "title": "Months start at 0",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Anyone want to explain it?",
+      "cue": "Who has shipped this one?",
       "prep": {
         "points": [
-          "sort() with no compare function sorts as strings, so 10 comes before 9.",
-          "The fix is sort((a, b) => a - b). Ask who has shipped this bug."
+          "new Date(2027, 1, 1) is 1 February: months count from 0, days from 1.",
+          "From today it prints 52 days instead of 21.",
+          "Ask: date-fns, Temporal or raw Date? Temporal counts months from 1."
         ],
-        "opener": "It sorts as text, so 10 beats 9. Who here has shipped this exact bug? Hands up, cameras optional.",
+        "opener": "Months count from zero, so 1 is February. The countdown said 52 days, not 21. Who’s been bitten by this?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-order",
+      "kind": "boss",
+      "slide": "activity",
+      "section": "Boss Round",
+      "title": "Order the lines",
+      "detail": "",
+      "minutes": 0,
+      "duration_s": 75,
+      "topicIds": [],
+      "cue": "Tap the lines into order on your phone. One is a decoy.",
+      "prep": {
+        "points": [],
+        "opener": "Stage two. A debounce in pieces, plus one line that doesn’t belong. Tap them into order.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "boss-order-results",
+      "kind": "boss",
+      "slide": "results",
+      "section": "Boss Round",
+      "of": "boss-order",
+      "title": "Debounce",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Who saw the decoy?",
+      "prep": {
+        "points": [
+          "clearTimeout before setTimeout: the other way round cancels the call it just scheduled.",
+          "The decoy, if (timer) return, would ignore every call after the first: the timer is never reset.",
+          "Ask where we debounce today: search boxes, resize, autosave."
+        ],
+        "opener": "Clear the old timer, then start a new one: only the last call in a burst runs. Who spotted the decoy?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -742,7 +767,7 @@
       "cue": "Tap the chips on your phone to fill the gaps.",
       "prep": {
         "points": [],
-        "opener": "Stage two. A palindrome check with two holes in it. Tap the chips to fill them.",
+        "opener": "Stage three. A palindrome check with two holes in it. Tap the chips to fill them.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -859,40 +884,101 @@
       }
     },
     {
-      "id": "rate-poll",
+      "id": "podium",
       "kind": "wrap",
-      "slide": "activity",
+      "slide": "podium",
       "section": "Wrap",
-      "title": "Review today’s meeting",
+      "title": "The podium",
       "detail": "",
       "minutes": 0,
-      "duration_s": 45,
       "topicIds": [],
-      "cue": "One tap. We read every one.",
+      "cue": "",
       "prep": {
-        "points": [],
-        "opener": "Last tap of the year: review this meeting like a pull request. Be honest, it’s anonymous.",
+        "points": [
+          "Points only: poll and cloud answers stay anonymous.",
+          "Then the four feedback taps."
+        ],
+        "opener": "The most attentive people in the room. A round of applause.",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "rate-results",
+      "id": "rate-poll",
       "kind": "wrap",
-      "slide": "results",
-      "section": "Wrap",
-      "of": "rate-poll",
-      "title": "Review status",
+      "slide": "activity",
+      "section": "Feedback",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Thanks for reviewing. We merge the feedback.",
+      "title": "How was today’s format?",
+      "duration_s": 30,
+      "cue": "Four quick taps. Anonymous.",
       "prep": {
         "points": [
-          "If “Needs another review” or “Revert” has votes, ask for one thing to cut next time, in chat or on the board."
+          "No results slides here: close each one and move on. The recap has the numbers."
         ],
-        "opener": "Read it back. Thanks, everyone. That’s 2026.",
+        "opener": "Last thing: four quick taps on how today went. It decides what we keep. Anonymous.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "fun-poll",
+      "kind": "wrap",
+      "slide": "activity",
+      "section": "Feedback",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "title": "Most fun part?",
+      "duration_s": 30,
+      "cue": "One tap.",
+      "prep": {
+        "points": [],
+        "opener": "Which bit was the most fun?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "confused-cloud",
+      "kind": "wrap",
+      "slide": "activity",
+      "section": "Feedback",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "title": "What confused you?",
+      "duration_s": 45,
+      "cue": "One word. “Nothing” is fine.",
+      "prep": {
+        "points": [],
+        "opener": "One word: anything that confused you today. The UI, a rule, a quiz.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "use-poll",
+      "kind": "wrap",
+      "slide": "activity",
+      "section": "Feedback",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "title": "Your own talk?",
+      "duration_s": 30,
+      "cue": "One tap. Last one.",
+      "prep": {
+        "points": [
+          "If “Yes” wins, ask who has a talk coming up."
+        ],
+        "opener": "Last one: would you use this for a talk or workshop of your own?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -902,7 +988,7 @@
       "id": "thanks",
       "kind": "wrap",
       "slide": "meme",
-      "section": "Wrap",
+      "section": "Feedback",
       "meme": {
         "src": "https://media.giphy.com/media/obKQ9VKZt0sL6dOo7m/giphy.gif",
         "alt": "A cartoon blue cat holding a microphone, with the words My work here is done",
@@ -920,30 +1006,21 @@
     {
       "segment": "warmup-cloud",
       "kind": "cloud",
-      "prompt": "Your 2026 as a developer, in one word",
+      "prompt": "Your 2026, in one word",
       "options": []
     },
     {
-      "segment": "warmup-poll",
-      "kind": "poll",
-      "prompt": "A CLI tool breaks. Your first move?",
-      "options": [
-        "Read the docs",
-        "Read the source",
-        "Paste the error into AI",
-        "Reinstall it"
-      ]
-    },
-    {
-      "segment": "hype-poll",
-      "kind": "poll",
-      "prompt": "2026’s most overhyped thing",
-      "options": [
-        "Agents that “do it all”",
-        "Vibe coding",
-        "Yet another JS runtime",
-        "Smart glasses"
-      ]
+      "segment": "warmup-guess",
+      "kind": "predict",
+      "prompt": "How tall is the Burj Khalifa?",
+      "options": [],
+      "config": {
+        "mode": "guess",
+        "answer": 828,
+        "min": 0,
+        "max": 2000,
+        "unit": "m"
+      }
     },
     {
       "segment": "tools-cloud",
@@ -1025,18 +1102,35 @@
       "options": []
     },
     {
-      "segment": "boss-predict",
+      "segment": "boss-bug",
       "kind": "predict",
-      "prompt": "What does this print?",
-      "options": [
-        "[1, 9, 10]",
-        "[10, 9, 1]",
-        "[1, 10, 9]",
-        "TypeError"
-      ],
+      "prompt": "Which line is the bug?",
+      "options": [],
       "config": {
-        "code": "const scores = [10, 9, 1]\nconsole.log(scores.sort())",
-        "answer": 2
+        "mode": "bug",
+        "code": "// Days until 2027\nconst now = new Date()\nconst jan1 = new Date(2027, 1, 1)\nconst day = 24 * 60 * 60 * 1000\nconst left = Math.ceil((jan1 - now) / day)\nconsole.log(`${left} days to go!`)",
+        "answer": 3,
+        "fix": "const jan1 = new Date(2027, 0, 1)",
+        "why": "Months count from 0, so 1 is February."
+      }
+    },
+    {
+      "segment": "boss-order",
+      "kind": "predict",
+      "prompt": "Put debounce back together",
+      "options": [],
+      "config": {
+        "mode": "order",
+        "lines": [
+          "function debounce(fn, ms) {",
+          "  let timer",
+          "  return (...args) => {",
+          "    clearTimeout(timer)",
+          "    timer = setTimeout(() => fn(...args), ms)",
+          "  }",
+          "}"
+        ],
+        "decoy": "    if (timer) return"
       }
     },
     {
@@ -1076,12 +1170,40 @@
     {
       "segment": "rate-poll",
       "kind": "poll",
-      "prompt": "Review today’s meeting",
+      "prompt": "How was today’s format?",
       "options": [
-        "Ship it",
-        "Ship it with fixes",
-        "Needs another review",
-        "Revert"
+        "Loved it",
+        "Good",
+        "Meh",
+        "Not for me"
+      ]
+    },
+    {
+      "segment": "fun-poll",
+      "kind": "poll",
+      "prompt": "Most fun part?",
+      "options": [
+        "Guess the number",
+        "The quizzes",
+        "The Boss Round",
+        "The word clouds"
+      ]
+    },
+    {
+      "segment": "confused-cloud",
+      "kind": "cloud",
+      "prompt": "One word: what confused you?",
+      "options": []
+    },
+    {
+      "segment": "use-poll",
+      "kind": "poll",
+      "prompt": "Would you use this for your own talk or workshop?",
+      "options": [
+        "Yes, for a talk",
+        "Yes, for a workshop or warm-up",
+        "Maybe",
+        "No"
       ]
     }
   ]

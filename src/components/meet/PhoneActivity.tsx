@@ -10,9 +10,9 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils/cn'
 import { CLOUD_MAX_WORDS, CLOUD_WORD_MAX, type Mine, type PublicActivity } from '@/lib/meet/activity'
 import { bossProblem, callText, CHEER_GAP_MS, CHEER_MAX, showValue, summarise, type CaseResult } from '@/lib/meet/boss'
-import { fillPublic, predictPublic } from '@/lib/meet/bossStages'
+import { bugConfig, fillPublic, formatGuess, guessConfig, numberOf, predictPublic, QUIZ_LABELS } from '@/lib/meet/bossStages'
 import { looksLikeCode } from '@/lib/meet/highlight'
-import { BlankCode, CHIP, CodeBlock } from '@/components/meet/BossStages'
+import { BlankCode, BugLines, CHIP, CodeBlock, orderPublic, PieceRow, rowsFit } from '@/components/meet/BossStages'
 import { runBoss } from '@/lib/meet/bossRunner'
 import { OptionShape, tileFor } from '@/components/meet/tiles'
 import { CountdownRing, useCountdown, type Countdown } from '@/components/meet/CountdownRing'
@@ -58,6 +58,12 @@ export function PhoneActivity({ now, onExpire, phone, ...props }: Props) {
       return <PhonePoll {...props} countdown={countdown} code={predictPublic(props.activity.config).code} />
     case 'fill':
       return <PhoneFill {...props} countdown={countdown} />
+    case 'bug':
+      return <PhoneBug {...props} countdown={countdown} />
+    case 'guess':
+      return <PhoneGuess {...props} countdown={countdown} />
+    case 'order':
+      return <PhoneOrder {...props} countdown={countdown} />
     case 'cloud':
       return <PhoneCloud {...props} countdown={countdown} />
     case 'boss':
@@ -177,12 +183,249 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code, parti
   )
 }
 
-/** "Kers' Boss Round · <stage>": the small line over a stage. */
-function StageEyebrow({ children }: { children: React.ReactNode }) {
+/** "Kers' Boss Round · <stage>": the small line over a stage (`plain`: just its name, for a kind that runs anywhere). */
+function StageEyebrow({ children, plain }: { children: React.ReactNode; plain?: boolean }) {
   return (
     <div className="mt-2 flex items-center gap-2.5">
       <Kers size={32} colour="meeting" expression="nosy" motion="idle" />
-      <p className="min-w-0 truncate font-mono text-[12px] uppercase tracking-[0.12em] text-ink-muted"><span className="sr-only">Kers’ </span>Boss Round · {children}</p>
+      <p className="min-w-0 truncate font-mono text-[12px] uppercase tracking-[0.12em] text-ink-muted"><span className="sr-only">Kers’ </span>{plain ? null : 'Boss Round · '}{children}</p>
+    </div>
+  )
+}
+
+/** Under a locked quiz answer: Kers, and the room filling up. */
+function QuizLocked({ activity, participants, text = 'Locked in. The answer shows when time’s up.' }: Pick<KindProps, 'activity' | 'participants'> & { text?: string }) {
+  return (
+    <>
+      <div className="mt-5 flex min-h-12 items-center gap-3" aria-live="polite">
+        <Kers size={44} colour="meeting" expression="excited" motion="hop" special="happy" />
+        <p className="text-[15px] font-medium text-ink">{text}</p>
+      </div>
+      <RoomPulse className="mt-3" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />
+    </>
+  )
+}
+
+/**
+ * Spot the bug: the code, a numbered raised key per line. One tap locks it,
+ * as a poll (lib/meet/room.ts respond keeps the first). Whether it was the
+ * bug shows once it closes.
+ */
+function PhoneBug({ activity, mine, onMine, post, toast, countdown, participants }: KindProps) {
+  const { code } = bugConfig(activity.config)
+  const saved = typeof mine?.values[0]?.line === 'number' ? (mine.values[0].line as number) : null
+  const [picked, setPicked] = useState<number | null>(null)
+  const chosen = saved ?? picked
+  const timeUp = !!countdown?.timeUp && chosen === null
+  const locked = chosen !== null || timeUp
+  const tap = async (line: number) => {
+    if (locked) return
+    setPicked(line)
+    buzz()
+    try {
+      const r = await post({ action: 'respond', activity_id: activity.id, value: { line } })
+      if (r.mine) onMine(r.mine)
+    } catch (err) {
+      setPicked(null)
+      toast(err instanceof Error ? err.message : 'Could not send that. Try again.', 'error')
+    }
+  }
+  return (
+    <div>
+      <StageEyebrow plain>{QUIZ_LABELS.bug}</StageEyebrow>
+      <Prompt countdown={countdown}>{activity.prompt}</Prompt>
+      <div role="group" aria-label={activity.prompt} className="mt-4">
+        <BugLines code={code} size="phone" picked={chosen} onPick={tap} locked={locked} />
+      </div>
+      {chosen !== null ? (
+        <QuizLocked activity={activity} participants={participants} text={`Line ${chosen}. Locked in.`} />
+      ) : (
+        <div className="mt-5 flex min-h-12 items-center" aria-live="polite">
+          {timeUp ? <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p> : <Hurry countdown={countdown} fallback={<p className="text-footnote text-ink-muted">One tap locks it.</p>} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Guess the number: a big number field (the decimal keypad) and a slider
+ * across the range, kept in step. Lock it in sends it; one guess each.
+ */
+function PhoneGuess({ activity, mine, onMine, post, toast, countdown, participants }: KindProps) {
+  const g = guessConfig(activity.config)
+  const saved = typeof mine?.values[0]?.value === 'number' ? (mine.values[0].value as number) : null
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const value = numberOf(text)
+  const valid = Number.isFinite(value) && value >= g.min && value <= g.max
+  const timeUp = !!countdown?.timeUp
+  const step = (g.max - g.min) / 100
+  const send = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!valid || sending || saved !== null || timeUp) return
+    setSending(true)
+    try {
+      const r = await post({ action: 'respond', activity_id: activity.id, value: { value } })
+      if (r.mine) onMine(r.mine)
+      buzz()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not send that. Try again.', 'error')
+    } finally {
+      setSending(false)
+    }
+  }
+  const unit = g.unit ? <span className="shrink-0 text-[20px] font-medium text-ink-soft">{g.unit}</span> : null
+  return (
+    <div>
+      <StageEyebrow plain>{QUIZ_LABELS.guess}</StageEyebrow>
+      <Prompt countdown={countdown}>{activity.prompt}</Prompt>
+      {saved !== null ? (
+        <>
+          <p className="mt-6 flex items-baseline gap-2">
+            <span className="num text-[48px] font-semibold leading-none tracking-[-0.03em] text-ink">{formatGuess(saved)}</span>
+            {unit}
+          </p>
+          <QuizLocked activity={activity} participants={participants} />
+        </>
+      ) : timeUp ? (
+        <p className="mt-6 text-[15px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
+      ) : (
+        <form onSubmit={send} className="mt-6">
+          <label htmlFor="meet-guess" className="sr-only">Your guess{g.unit ? `, in ${g.unit}` : ''}</label>
+          <div className="flex items-center gap-3">
+            <input
+              id="meet-guess"
+              value={text}
+              onChange={e => setText(e.target.value.slice(0, 16))}
+              inputMode="decimal"
+              enterKeyHint="send"
+              autoComplete="off"
+              placeholder="?"
+              aria-invalid={text.trim() !== '' && !valid}
+              className="num h-20 min-w-0 flex-1 rounded-[16px] border-2 border-ink/15 bg-paper px-4 text-center text-[44px] font-semibold tracking-[-0.03em] text-ink outline-none placeholder:text-ink-muted focus-visible:border-ink"
+            />
+            {unit}
+          </div>
+          <input
+            type="range"
+            min={g.min}
+            max={g.max}
+            step={step}
+            value={valid ? value : (g.min + g.max) / 2}
+            onChange={e => setText(String(Number(Number(e.target.value).toFixed(2))))}
+            aria-label="Slide to guess"
+            className="mt-4 h-11 w-full cursor-pointer accent-[var(--color-ink)]"
+          />
+          <div className="flex justify-between font-mono text-[12px] tabular text-ink-muted">
+            <span>{formatGuess(g.min)}</span>
+            <span>{formatGuess(g.max)}</span>
+          </div>
+          <div className="mt-4 flex min-h-12 items-center gap-3" aria-live="polite">
+            <Button type="submit" disabled={!valid || sending}>{sending ? 'Sending…' : 'Lock it in'}</Button>
+            <div className="min-w-0 flex-1">
+              {text.trim() !== '' && !valid ? (
+                <p className="text-footnote text-vermillion-text">{formatGuess(g.min)} to {formatGuess(g.max)}</p>
+              ) : (
+                <Hurry countdown={countdown} fallback={null} />
+              )}
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Order the lines: tap a line to put it next on the numbered stack, tap a
+ * stacked one to send it back. One line is a decoy, so the stack is full
+ * before the pool is empty; Lock it in sends the order (one go).
+ */
+function PhoneOrder({ activity, mine, onMine, post, toast, countdown, participants }: KindProps) {
+  const o = orderPublic(activity.config)
+  const saved = Array.isArray(mine?.values[0]?.lines) ? (mine.values[0].lines as unknown[]).map(String) : null
+  // The stack holds piece indexes (two identical lines stay two pieces).
+  const [stack, setStack] = useState<number[]>([])
+  const [sending, setSending] = useState(false)
+  const locked = !!saved || sending || !!countdown?.timeUp
+  const full = o.count > 0 && stack.length === o.count
+  const style = rowsFit('phone', Math.max(10, ...o.pieces.map(p => p.length)) + 5)
+  const put = (i: number) => {
+    if (locked || full || stack.includes(i)) return
+    setStack(s => [...s, i])
+  }
+  const back = (i: number) => {
+    if (locked) return
+    setStack(s => s.filter(x => x !== i))
+  }
+  const submit = async () => {
+    if (locked || !full) return
+    setSending(true)
+    try {
+      const r = await post({ action: 'respond', activity_id: activity.id, value: { lines: stack.map(i => o.pieces[i]) } })
+      if (r.mine) onMine(r.mine)
+      buzz()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not send that. Try again.', 'error')
+    } finally {
+      setSending(false)
+    }
+  }
+  const shown = saved ?? stack.map(i => o.pieces[i])
+  const pool = o.pieces.map((p, i) => ({ p, i })).filter(x => !stack.includes(x.i))
+  return (
+    <div>
+      <StageEyebrow plain>{QUIZ_LABELS.order}</StageEyebrow>
+      <Prompt countdown={countdown}>{activity.prompt}</Prompt>
+      <div className="@container mt-4 min-w-0">
+        <ol aria-label="Your order" className="space-y-1.5 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
+          {Array.from({ length: o.count }, (_, k) => {
+            const t = shown[k]
+            if (t === undefined) {
+              return (
+                <li key={k} className="flex h-9 items-center gap-2.5 rounded-[10px] border-2 border-dashed border-ink/25 px-2.5">
+                  <span aria-hidden className={cn('w-[2ch] text-right tabular', k === shown.length ? 'font-semibold text-ink' : 'text-ink-muted')}>{k + 1}</span>
+                  <span className="sr-only">Line {k + 1}: empty</span>
+                </li>
+              )
+            }
+            return (
+              <li key={k}>
+                {saved || locked ? (
+                  <PieceRow text={t} size="phone" n={k + 1} tone="flat" />
+                ) : (
+                  <button type="button" onClick={() => back(stack[k])} aria-label={`Line ${k + 1}: ${t.trim()}. Tap to take it out.`} className="press-sm block w-full">
+                    <PieceRow text={t} size="phone" n={k + 1} tone="flat" className="bg-fill" />
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+        {!saved && (
+          <ul aria-label="Lines to place" className="mt-4 space-y-1.5 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
+            {pool.map(({ p, i }) => (
+              <li key={i}>
+                <button type="button" disabled={locked || full} onClick={() => put(i)} aria-label={`${p.trim()}. Tap to place it.`} className="press-sm block w-full transition-opacity duration-200 disabled:cursor-default disabled:opacity-55">
+                  <PieceRow text={p} size="phone" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {saved ? (
+        <QuizLocked activity={activity} participants={participants} />
+      ) : countdown?.timeUp ? (
+        <p className="mt-5 text-[15px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
+      ) : (
+        <div className="mt-5 flex min-h-12 flex-wrap items-center gap-3" aria-live="polite">
+          {full ? <Button onClick={submit} disabled={sending}>{sending ? 'Sending…' : 'Lock it in'}</Button> : null}
+          {stack.length > 0 && <Button variant="ghost" icon={ArrowCounterClockwise} onClick={() => setStack([])}>Clear</Button>}
+          <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={full ? null : <p className="text-[15px] font-medium text-ink">Tap line {stack.length + 1}</p>} /></div>
+        </div>
+      )}
     </div>
   )
 }

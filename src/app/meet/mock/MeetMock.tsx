@@ -24,6 +24,7 @@ export function MeetMock({ initial, posts, board }: { initial: MeetingState; pos
       try { body = typeof init?.body === 'string' ? JSON.parse(init.body) : {} } catch {}
       const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
       if (body.action === 'save_agenda') return json({ ok: true, agenda: body.agenda, savedAt: new Date().toISOString() })
+      if (body.action === 'set_scoring') return json({ ok: true })
       if (body.action === 'reset_agenda') return json({ ok: true, agenda: initial.meeting.agenda, meeting: { ...initial.meeting } })
       return json({ error: 'Not in the mock: this needs the real server.' }, 400)
     }
@@ -33,7 +34,8 @@ export function MeetMock({ initial, posts, board }: { initial: MeetingState; pos
   const optimistic = useCallback((patch: Partial<MeetingState['meeting']>) => {
     setState(s => ({ ...s, meeting: { ...s.meeting, ...patch } }))
   }, [])
-  const call = useCallback(async <T,>(): Promise<T | null> => null, [])
+  // The phone remote's notes edit is kept here (optimistic); everything else needs the real server.
+  const call = useCallback(async <T,>(action: string): Promise<T | null> => (action === 'save_notes' ? ({ ok: true } as T) : null), [])
   const now = useCallback(() => Date.now(), [])
 
   return (

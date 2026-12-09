@@ -4,6 +4,7 @@ import { missing046, missing051, nudgeRoom, votedBy, type Participant } from '@/
 import { hiddenOf, hideWord, unhideWord } from '@/lib/meet/activity'
 import { askRefusal, checkQuestion, voteChange } from '@/lib/meet/questions'
 import { isReaction, reactionAllowed, reactionCount, type Reaction } from '@/lib/meet/reactions'
+import { isPace, paceAllowed, paceSignals, PACE_READ_MS, type PaceSignal } from '@/lib/meet/pace'
 
 /**
  * Meeting mode's extras on the server (docs/08-meeting-mode-v2.md, Batch 4,
@@ -60,6 +61,54 @@ export async function react(admin: Admin, cycleId: string, participant: Particip
   if (!done?.length) return { ok: true, sent: false }
   nudgeRoom(cycleId)
   return { ok: true, sent: true }
+}
+
+// ─── Pace (migration 053) ──────────────────────────────────────────────────
+
+/** Whether an error only means migration 053 (the pace columns) isn't applied. */
+export function missing053(error: { message?: string; code?: string } | null | undefined): boolean {
+  return !!error && (error.code === '42703' || error.code === 'PGRST204' || /pace_at|\bpace\b/.test(error.message ?? ''))
+}
+
+/**
+ * "Too fast" / "Lost me" from a phone (lib/meet/pace.ts): the person's
+ * latest signal, kept on their reactions row. One per PACE_GAP_MS; a faster
+ * tap is dropped quietly (`sent: false`). No broadcast: only the presenter's
+ * remote reads it (paceFor), and the shared screen never shows it.
+ */
+export async function pace(admin: Admin, cycleId: string, participant: Participant, raw: unknown): Promise<{ ok: true; sent: boolean } | Fail> {
+  if (!isPace(raw)) return { ok: false, status: 400, error: 'No such signal.' }
+  const read = () => admin.from('meeting_reactions').select('pace_at').eq('participant_id', participant.id).maybeSingle()
+  let { data, error } = await read()
+  if (!error && !data) {
+    const seed = await admin.from('meeting_reactions').upsert({ participant_id: participant.id, cycle_id: cycleId }, { onConflict: 'participant_id', ignoreDuplicates: true })
+    if (seed.error) return failed(seed.error, 'pace')
+    ;({ data, error } = await read())
+  }
+  if (missing053(error)) return { ok: false, status: 503, error: 'This needs migration 053 first.' }
+  if (error || !data) return failed(error, 'pace')
+  const now = Date.now()
+  const last = data.pace_at ? new Date(data.pace_at as string).getTime() : 0
+  if (!paceAllowed(last, now)) return { ok: true, sent: false }
+  let q = admin.from('meeting_reactions').update({ pace: raw, pace_at: new Date(now).toISOString() }).eq('participant_id', participant.id)
+  q = data.pace_at ? q.eq('pace_at', data.pace_at as string) : q.is('pace_at', null)
+  const { data: done, error: e } = await q.select('participant_id')
+  if (e) return missing053(e) ? { ok: false, status: 503, error: 'This needs migration 053 first.' } : failed(e, 'pace')
+  return { ok: true, sent: !!done?.length }
+}
+
+/** The room's recent pace signals for the presenter's remote (which and when, never who). Null before 051 / 053. */
+export async function paceFor(admin: Admin, cycleId: string, now = Date.now()): Promise<PaceSignal[] | null> {
+  const { data, error } = await admin
+    .from('meeting_reactions')
+    .select('pace, pace_at')
+    .eq('cycle_id', cycleId)
+    .gte('pace_at', new Date(now - PACE_READ_MS).toISOString())
+  if (error) {
+    if (!missing053(error) && !missing051(error)) console.warn('paceFor failed', error.message)
+    return null
+  }
+  return paceSignals(data)
 }
 
 // ─── Ask anything ──────────────────────────────────────────────────────────

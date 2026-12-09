@@ -142,7 +142,7 @@ const TAGS: Record<string, string> = { poll: 'Poll', cloud: 'Word cloud', predic
 function slideTag(s: Segment): string {
   const kind = slideKind(s, !!s.activity)
   if (kind === 'activity') return s.activity ? TAGS[s.activity.kind] ?? 'Activity' : 'Activity'
-  return { title: 'Title', content: 'Content', results: 'Results', text: 'Talk', meme: 'Meme' }[kind] ?? ''
+  return ({ title: 'Title', content: 'Content', results: 'Results', text: 'Talk', meme: 'Meme', standings: 'Standings', podium: 'Podium' } as Record<string, string>)[kind] ?? ''
 }
 
 /** One big action. A link (`href`) or a button (`onClick`). The primary one carries the view's one saffron. */

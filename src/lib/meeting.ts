@@ -1,5 +1,6 @@
 import type { ActivityKind, RoomState } from '@/lib/meet/activity'
 import { cleanDuration } from './meet/timer.ts'
+import { modeOf } from './meet/bossStages.ts'
 
 /**
  * The monthly meeting: its agenda, the notes taken live, and the recap.
@@ -71,12 +72,15 @@ export function isRealCard(c: Card): c is Extract<Card, { kind: 'news' | 'post' 
  *   text      one big statement or question
  *   meme      a joke between sections: a Kers meme built from text, or an
  *             image under public/meet/memes/
+ *   standings the points so far: the top 5 on screen, each phone its own
+ *             rank (lib/meet/scoring.ts; only with scoring on)
+ *   podium    the final top 3, on stage; each phone its final rank
  *
  * An agenda from before slides has no `slide` on its items: each old
  * segment is one slide (`activity` if it has an activity, else `content`).
  */
-export type SlideKind = 'title' | 'content' | 'activity' | 'results' | 'text' | 'meme'
-export const SLIDE_KINDS: SlideKind[] = ['title', 'content', 'activity', 'results', 'text', 'meme']
+export type SlideKind = 'title' | 'content' | 'activity' | 'results' | 'text' | 'meme' | 'standings' | 'podium'
+export const SLIDE_KINDS: SlideKind[] = ['title', 'content', 'activity', 'results', 'text', 'meme', 'standings', 'podium']
 
 /** Kers' faces a meme may use (his board expressions). */
 export const MEME_FACES = ['smug', 'proud', 'dramatic', 'excited', 'bored', 'nosy', 'sleepy', 'grumpy', 'relieved', 'lonely'] as const
@@ -109,11 +113,13 @@ export interface Meme {
 export interface SlideActivity {
   kind: ActivityKind
   prompt: string
-  /** poll: 2-4 options. predict: its 2-4 answer tiles. */
+  /** poll: 2-4 options. predict: its 2-4 answer tiles (none for spot the bug or guess the number). */
   options?: string[]
   /**
    * boss: its problem (lib/meet/boss.ts). predict: { code, answer } (the
-   * right tile). fill: { code, answers, decoys } (lib/meet/bossStages.ts).
+   * right tile); spot the bug: { mode: 'bug', code, answer (the line), fix, why };
+   * guess the number: { mode: 'guess', answer, min, max, unit }.
+   * fill: { code, answers, decoys } (lib/meet/bossStages.ts).
    * Kept as stored; the right answers never reach a phone before the stage
    * closes (the room sends bossStages.ts publicConfig).
    */
@@ -122,8 +128,8 @@ export interface SlideActivity {
 
 export const ACTIVITY_KINDS: ActivityKind[] = ['poll', 'cloud', 'boss', 'predict', 'fill']
 
-/** Activity kinds with options (tiles): a poll's, a predict stage's answers. */
-export const hasOptions = (kind: ActivityKind) => kind === 'poll' || kind === 'predict'
+/** Activity kinds with options (tiles): a poll's, a predict stage's answers (not its bug or guess variants: config.mode). */
+export const hasOptions = (kind: ActivityKind, config?: unknown) => kind === 'poll' || (kind === 'predict' && !modeOf(config))
 
 /**
  * One slide of the agenda. The agenda is a flat, ordered list of slides;
@@ -207,6 +213,10 @@ export interface Meeting {
   hasDraft?: boolean
   /** False until migration 049 is applied: no draft is kept, and meme uploads are off. */
   draftReady?: boolean
+  /** Points, standings and the podium for this meeting (migration 052; default on). */
+  scoring?: boolean
+  /** False until migration 052 is applied: scoring is then off. */
+  scoringReady?: boolean
 }
 
 /** What GET /api/admin/meeting returns: polled by the presenter screen, meeting mode and the board's card. */
@@ -325,7 +335,7 @@ export function defaultStartMode(meetingAt: string | null | undefined, now = Dat
 
 export const MEETING_MINUTES = 60
 export const LIMITS = {
-  title: 80, detail: 400, note: 300, owner: 60, recap: 4000, segments: 40, notes: 200, point: 200, opener: 240, points: 3, topics: 3,
+  title: 80, detail: 400, note: 300, owner: 60, recap: 4000, segments: 60, notes: 200, point: 200, opener: 240, points: 3, topics: 3,
   // Cue and cards: the shared screen fits six cards and a one-line cue at 1920 x 1080.
   cue: 120, cards: 6, cardTitle: 120, cardText: 180, source: 60, label: 40, url: 500, section: 40, memeText: 90, src: 200,
   // An activity's question and a poll's options (meeting_activities: prompt 1-200, options 2-4).
@@ -386,9 +396,10 @@ export function cleanActivity(raw: unknown): SlideActivity | null {
   if (!ACTIVITY_KINDS.includes(r.kind as ActivityKind)) return null
   const kind = r.kind as ActivityKind
   const prompt = str(r.prompt, LIMITS.prompt)
-  const options = hasOptions(kind) && Array.isArray(r.options) ? r.options.slice(0, LIMITS.options).map(o => (typeof o === 'string' ? o.slice(0, LIMITS.option) : '')) : []
   const config = r.config && typeof r.config === 'object' && !Array.isArray(r.config) && JSON.stringify(r.config).length <= LIMITS.config ? (r.config as Record<string, unknown>) : null
-  return { kind, prompt, ...(hasOptions(kind) ? { options } : {}), ...(config && Object.keys(config).length ? { config } : {}) }
+  const tiles = hasOptions(kind, config)
+  const options = tiles && Array.isArray(r.options) ? r.options.slice(0, LIMITS.options).map(o => (typeof o === 'string' ? o.slice(0, LIMITS.option) : '')) : []
+  return { kind, prompt, ...(tiles ? { options } : {}), ...(config && Object.keys(config).length ? { config } : {}) }
 }
 
 /** Where an uploaded meme lives: the public `meeting-memes` bucket (migration 049). */

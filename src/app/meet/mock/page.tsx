@@ -90,6 +90,8 @@ export default async function MeetMockPage({ searchParams }: { searchParams: Pro
     rehearsalReady: true,
     hasDraft: true,
     draftReady: true,
+    scoring: true,
+    scoringReady: true,
   }
   const initial: MeetingState = {
     cycle: { id: 'mock', label: 'Mock meeting', meeting_at: new Date(t + 3_600_000).toISOString() },

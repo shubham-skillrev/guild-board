@@ -13,7 +13,7 @@
 
 import { aggregate, optionsOf, type ActivityKind, type ActivityRow, type ResponseRow } from './activity.ts'
 import { bossProblem } from './boss.ts'
-import { isStage, STAGE_LABELS, type StageKind } from './bossStages.ts'
+import { isStage, modeOf, QUIZ_LABELS, STAGE_LABELS, type StageKind } from './bossStages.ts'
 import { sharesOf } from './results.ts'
 
 /** How many cloud words the report lists. */
@@ -68,8 +68,10 @@ export interface ReportActivity {
   words?: { word: string; n: number }[]
   /** boss: people whose latest run passed everything, of those who tried. */
   boss?: { problem: string; trying: number; passed: number; pct: number }
-  /** predict / fill: how many got it right, of those who answered. */
+  /** predict / fill: how many got it right, of those who answered (guess the number: within 10%). */
   quiz?: { correct: number; answered: number; pct: number }
+  /** A predict row's variant: its own name for the stages card ("Spot the bug"). */
+  label?: string
   /** The Boss Round's stages as one card (reportCards): each stage's score, in order. */
   stages?: ReportStage[]
 }
@@ -153,6 +155,8 @@ export function meetingReport(input: ReportInput): MeetingReport {
       const closed = row.status === 'closed' ? agg : aggregate({ ...row, status: 'closed' }, byActivity.get(row.id) ?? [])
       const t = closed.tally ?? {}
       out.quiz = { correct: t.correct ?? 0, answered: t.answered ?? 0, pct: t.pct ?? 0 }
+      const mode = row.kind === 'predict' ? modeOf(row.config) : null
+      if (mode) out.label = QUIZ_LABELS[mode]
     } else {
       const t = agg.tally ?? {}
       out.boss = { problem: bossProblem(row.config)?.title ?? row.prompt, trying: t.trying ?? 0, passed: t.passed ?? 0, pct: t.pct ?? 0 }
@@ -181,7 +185,7 @@ function stagesOf(acts: ReportActivity[]): ReportStage[] {
 function stageOf(a: ReportActivity): ReportStage {
   const kind = a.kind as StageKind
   if (kind === 'boss') return { kind, label: STAGE_LABELS.boss, answered: a.boss?.trying ?? 0, correct: a.boss?.passed ?? 0, pct: a.boss?.pct ?? 0 }
-  return { kind, label: STAGE_LABELS[kind], answered: a.quiz?.answered ?? 0, correct: a.quiz?.correct ?? 0, pct: a.quiz?.pct ?? 0 }
+  return { kind, label: a.label ?? STAGE_LABELS[kind], answered: a.quiz?.answered ?? 0, correct: a.quiz?.correct ?? 0, pct: a.quiz?.pct ?? 0 }
 }
 
 /**

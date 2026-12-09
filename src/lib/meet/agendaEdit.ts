@@ -3,7 +3,9 @@
  * slides (/meet/present?rehearse=1): the agenda operations it runs, its undo
  * history, the lock, and how a saved agenda maps onto meeting_activities.
  *
- *   add       poll / word cloud (each with its results slide right after),
+ *   add       poll / word cloud / spot the bug / guess the number / order
+ *             the lines (each with
+ *             its results slide right after),
  *             the Boss Round (its three stages, each with its results), a topic from the board, a text or title slide, a meme. A new
  *             slide joins the section of the slide it's added after
  *   move      one slide, anywhere (drag on the rail, or the up/down buttons)
@@ -25,19 +27,24 @@
 import { hasOptions, meetingLive, slideKind, type Meme, type MeetPost, type Segment, type SegmentKind, type SlideActivity } from '../meeting.ts'
 import { optionsOf, type ActivityKind, type ActivityStatus, type PublicActivity } from './activity.ts'
 import { rehearsalOn } from './liveRehearsal.ts'
-import { STAGE_LABELS, STAGE_SAMPLES, stageProblem } from './bossStages.ts'
+import { QUIZ_LABELS, QUIZ_SAMPLES, roomKind, STAGE_LABELS, STAGE_SAMPLES, stageProblem } from './bossStages.ts'
 
 /** What `+ Add` offers. */
-export type AddKind = 'poll' | 'cloud' | 'boss' | 'topic' | 'text' | 'title' | 'meme'
+export type AddKind = 'poll' | 'cloud' | 'bug' | 'guess' | 'order' | 'boss' | 'topic' | 'text' | 'title' | 'meme' | 'standings' | 'podium'
 
 export const ADD_LABELS: Record<AddKind, string> = {
   poll: 'Poll',
   cloud: 'Word cloud',
+  bug: QUIZ_LABELS.bug,
+  guess: QUIZ_LABELS.guess,
+  order: QUIZ_LABELS.order,
   boss: 'Boss Round (3 stages)',
   topic: 'Topic from the board',
   text: 'Text',
   title: 'Title',
   meme: 'Meme',
+  standings: 'Standings',
+  podium: 'Podium',
 }
 
 /** How many changes Undo goes back. */
@@ -103,6 +110,24 @@ export function makeSlides(kind: AddKind, agenda: Pick<Segment, 'id'>[], ctx: Ad
         { ...base, id: results, slide: 'results', of: id, title: kind === 'poll' ? 'The room says' : 'In your words', cue: kind === 'poll' ? 'Smallest camp: defend it.' : 'Biggest word wins.' },
       ]
     }
+    case 'bug':
+    case 'guess':
+    case 'order': {
+      // A predict row with its mode (bossStages.ts), and its reveal right after.
+      const id = uniqueId(agenda, kind)
+      const results = uniqueId([...agenda, { id }], `${kind}-results`)
+      const q = QUIZ_SAMPLES[kind]
+      const activity: SlideActivity = { kind: 'predict', prompt: q.prompt, config: { ...q.config } }
+      const text = {
+        bug: ['Tap the buggy line on your phone.', 'The fix', 'Who has shipped this one?'],
+        guess: ['Guess on your phone. One go.', 'The answer', 'Closest guess: how did you get there?'],
+        order: ['Tap the lines into order on your phone.', 'The order', 'Who saw the decoy?'],
+      }[kind]
+      return [
+        { ...base, id, slide: 'activity', title: QUIZ_LABELS[kind], cue: text[0], activity },
+        { ...base, id: results, slide: 'results', of: id, title: text[1], cue: text[2] },
+      ]
+    }
     case 'boss': {
       // Three stages, each an activity slide with its own ring and its reveal right after.
       const bossBase = { ...base, kind: 'boss' as const, section: 'Boss Round' }
@@ -131,6 +156,11 @@ export function makeSlides(kind: AddKind, agenda: Pick<Segment, 'id'>[], ctx: Ad
       return [{ ...base, id: uniqueId(agenda, 'title'), slide: 'title', title: 'Next up', cue: '' }]
     case 'meme':
       return [{ ...base, id: uniqueId(agenda, 'meme'), slide: 'meme', title: '', meme: ctx.meme ?? DEFAULT_MEME }]
+    // The points so far / the final top 3 (lib/meet/scoring.ts): nothing to set but the words.
+    case 'standings':
+      return [{ ...base, id: uniqueId(agenda, 'standings'), slide: 'standings', title: 'Standings so far', cue: '' }]
+    case 'podium':
+      return [{ ...base, id: uniqueId(agenda, 'podium'), slide: 'podium', title: 'The podium', cue: '' }]
   }
 }
 
@@ -240,10 +270,11 @@ export function activityComplete(a: SlideActivity | null | undefined): ActivityF
   const prompt = a.prompt.trim()
   if (!prompt) return null
   // A predict stage's right answer is an index into its tiles: they're kept in place (blanks included) so it still points right.
-  const raw = hasOptions(a.kind) ? (a.options ?? []).map(o => o.trim()).slice(0, 4) : []
-  if (a.kind === 'predict' && raw.some(o => !o)) return null
+  const tiles = hasOptions(a.kind, a.config)
+  const raw = tiles ? (a.options ?? []).map(o => o.trim()).slice(0, 4) : []
+  if (tiles && a.kind === 'predict' && raw.some(o => !o)) return null
   const options = raw.filter(Boolean)
-  if (hasOptions(a.kind) && options.length < 2) return null
+  if (tiles && options.length < 2) return null
   if (stageProblem(a.kind, options, a.config)) return null
   return { kind: a.kind, prompt, options, config: a.config ?? {} }
 }
@@ -334,7 +365,7 @@ export function withActivities(agenda: Segment[], rows: Pick<ActivityRowLite, 's
     const activity: SlideActivity = {
       kind: row.kind,
       prompt: row.prompt,
-      ...(hasOptions(row.kind) ? { options: optionsOf(row.options) } : {}),
+      ...(hasOptions(row.kind, config) ? { options: optionsOf(row.options) } : {}),
       ...(Object.keys(config).length ? { config } : {}),
     }
     return { ...s, activity }
@@ -356,9 +387,9 @@ export function rehearsalActivities(agenda: Segment[], stored: Record<string, Pu
       out[s.id] = {
         id: row?.id ?? `local:${s.id}`,
         segmentId: s.id,
-        kind: a.kind,
+        kind: roomKind(a.kind, a.config),
         prompt: a.prompt || 'Your question',
-        options: a.kind === 'predict' ? (a.options ?? []).slice(0, 4) : a.kind === 'poll' ? (a.options ?? []).filter(o => o.trim()).slice(0, 4) : [],
+        options: !hasOptions(a.kind, a.config) ? [] : a.kind === 'predict' ? (a.options ?? []).slice(0, 4) : (a.options ?? []).filter(o => o.trim()).slice(0, 4),
         config: a.config ?? row?.config ?? {},
         status: 'ready',
         openedAt: null,
