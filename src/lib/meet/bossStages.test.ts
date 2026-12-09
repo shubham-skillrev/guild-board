@@ -5,6 +5,7 @@ import {
   cleanFill,
   fillChips,
   fillConfig,
+  predictConfig,
   gradeFill,
   gradePredict,
   publicConfig,
@@ -169,4 +170,12 @@ test('rehearsal: the answer hides until closed, then a sample score; the phone p
   // A cheer never replaces the write stage's last run.
   const run = [{ passed: true, tests: 6, of: 6 }]
   assert.deepEqual(addAnswer('boss', run, { cheer: true }), run)
+})
+
+test('predictConfig: no answer picked stays null (Number(null) is 0)', () => {
+  assert.equal(predictConfig({ code: 'x', answer: null }).answer, null)
+  assert.equal(predictConfig({ code: 'x', answer: '' }).answer, null)
+  assert.equal(predictConfig({ code: 'x' }).answer, null)
+  assert.equal(predictConfig({ code: 'x', answer: 2 }).answer, 2)
+  assert.equal(predictConfig({ code: 'x', answer: '1' }).answer, 1)
 })

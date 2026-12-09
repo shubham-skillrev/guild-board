@@ -70,7 +70,9 @@ export interface FillConfig {
 
 export function predictConfig(raw: unknown): PredictConfig {
   const r = objectOf(raw)
-  const answer = Number(r.answer)
+  // Number(null) and Number('') are 0: check the type first, or "no answer picked" grades option A right.
+  const a = r.answer
+  const answer = typeof a === 'number' || (typeof a === 'string' && a.trim()) ? Number(a) : NaN
   return { code: text(r.code, CODE_MAX), answer: Number.isInteger(answer) && answer >= 0 && answer < 4 ? answer : null }
 }
 
