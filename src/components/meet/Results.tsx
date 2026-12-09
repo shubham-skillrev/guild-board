@@ -46,6 +46,7 @@ export function PollResultTiles({
   final = activity.status === 'closed',
   mine = null,
   correct = null,
+  columns,
 }: {
   activity: Pick<PublicActivity, 'options' | 'counts' | 'status'>
   size: 'screen' | 'phone'
@@ -54,10 +55,12 @@ export function PollResultTiles({
   mine?: number | null
   /** A Boss Round predict stage: the right tile, ringed instead of the most picked. */
   correct?: number | null
+  /** Force the column count (the predict reveal stacks its tiles beside the code). */
+  columns?: number
 }) {
   const screen = size === 'screen'
   const { tiles } = pollTiles(activity.options, activity.counts, mine)
-  const cols = screen ? screenPollColumns(activity.options) : pollColumns(activity.options, 2)
+  const cols = columns ?? (screen ? screenPollColumns(activity.options) : pollColumns(activity.options, 2))
   // The fills grow in from nothing once, on arrival.
   const [armed, setArmed] = useState(false)
   useEffect(() => {
@@ -89,8 +92,8 @@ export function PollResultTiles({
                 style={{ width: `${armed ? fillWidth(t.pct) : 0}%` }}
               />
             )}
-            <span className={cn('relative flex items-center', screen ? cn('gap-5 pl-5 pr-7', cols === 3 ? 'min-h-[132px]' : 'min-h-[112px]') : 'min-h-16 gap-3 px-4 py-3')}>
-              {screen ? <OptionKey i={t.i} /> : <OptionShape i={t.i} size={22} />}
+            <span className={cn('relative flex items-center', screen ? cn('gap-5 pl-4 pr-7', cols === 3 ? 'min-h-[132px]' : cols === 1 ? 'min-h-[84px] py-2.5' : 'min-h-[112px]') : 'min-h-16 gap-3 px-4 py-3')}>
+              {screen ? <OptionKey i={t.i} className={cols === 1 ? 'size-14 rounded-[16px]' : undefined} /> : <OptionShape i={t.i} size={22} />}
               <span className="min-w-0 flex-1">
                 <span className={cn('block font-medium leading-snug text-ink text-balance', screen ? 'text-[clamp(21px,1.35vw,26px)] tracking-[-0.015em]' : 'text-[15px]')}>{t.label}</span>
                 {(t.mine || (ring && quiz)) && (

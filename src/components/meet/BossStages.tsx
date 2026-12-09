@@ -4,7 +4,9 @@ import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
 import { fillPublic, predictPublic, quizVerdict, splitBlanks } from '@/lib/meet/bossStages'
 import { PollResultTiles } from '@/components/meet/Results'
-import { OptionShape, tileFor } from '@/components/meet/tiles'
+import { revealPct } from '@/lib/meet/results'
+import { OptionKey, tileFor } from '@/components/meet/tiles'
+import { highlight, longestLine, looksLikeCode, type TokenKind } from '@/lib/meet/highlight'
 
 /**
  * The Boss Round's quiz stages (lib/meet/bossStages.ts), drawn the same on
@@ -21,17 +23,64 @@ import { OptionShape, tileFor } from '@/components/meet/tiles'
 
 type Size = 'screen' | 'phone'
 
+/** Each token's ink: the AAA "-text" shades, so colour never costs contrast on the code surface. */
+const TOKEN_CLASS: Record<TokenKind, string> = {
+  plain: 'text-ink',
+  kw: 'text-wisteria-text',
+  str: 'text-matcha-text',
+  num: 'text-vermillion-text',
+  lit: 'text-vermillion-text',
+  com: 'text-ink-muted italic',
+  fn: 'text-indigo-text',
+  prop: 'text-ink',
+  punct: 'text-ink-soft',
+  prompt: 'text-ink-muted select-none',
+  cmd: 'text-indigo-text font-medium',
+  flag: 'text-wisteria-text',
+}
+
+/**
+ * The code, coloured (lib/meet/highlight.ts). Each run of non-space
+ * characters is kept whole, so a line too long for its box wraps at a space,
+ * never after the hyphen in `--soft`.
+ */
+export function Highlighted({ code }: { code: string }) {
+  return (
+    <>
+      {highlight(code).map((t, i) => (
+        <span key={i} className={t.kind === 'plain' ? undefined : TOKEN_CLASS[t.kind]}>
+          {t.text.split(/(\s+)/).map((part, j) => (part && !/\s/.test(part) && part.includes('-') ? <span key={j} className="whitespace-nowrap">{part}</span> : part))}
+        </span>
+      ))}
+    </>
+  )
+}
+
+/**
+ * Font size and padding per size. The size fits the longest line to the box
+ * (container query units: the box's width over the line's characters at a
+ * monospace advance of 0.61em), between a readable floor and a ceiling;
+ * below the floor the lines wrap rather than scroll out of view.
+ */
+const FIT = {
+  screen: { min: 17, max: 28, pad: 28, cls: 'px-7 py-6' },
+  phone: { min: 12, max: 14, pad: 14, cls: 'px-3.5 py-3' },
+} as const
+
+function fitStyle(size: Size, chars: number): React.CSSProperties {
+  const f = FIT[size]
+  return { fontSize: `clamp(${f.min}px, calc((100cqi - ${f.pad * 2 + 2}px) / ${(chars * 0.61).toFixed(2)}), ${f.max}px)` }
+}
+
+const PRE = 'whitespace-pre-wrap [overflow-wrap:break-word] rounded-(--radius-card) border border-border bg-sumi font-mono text-ink [tab-size:2]'
+
 export function CodeBlock({ code, size, className }: { code: string; size: Size; className?: string }) {
   return (
-    <pre
-      className={cn(
-        'overflow-x-auto whitespace-pre rounded-(--radius-card) border border-border bg-sumi font-mono leading-[1.55] text-ink [tab-size:2]',
-        size === 'screen' ? 'px-7 py-6 text-[clamp(20px,1.35vw,27px)]' : 'px-3.5 py-3 text-[13px]',
-        className,
-      )}
-    >
-      <code>{code}</code>
-    </pre>
+    <div className={cn('@container min-w-0', className)}>
+      <pre className={cn(PRE, 'leading-[1.6]', FIT[size].cls)} style={fitStyle(size, longestLine(code))}>
+        <code><Highlighted code={code} /></code>
+      </pre>
+    </div>
   )
 }
 
@@ -59,14 +108,11 @@ export function BlankCode({
   className?: string
 }) {
   const parts = splitBlanks(code)
+  // Fit to the longest line as it will show: each gap as wide as what fills it (5ch at least, plus its padding).
+  const shown = parts.map((p, i) => p + (i < parts.length - 1 ? 'x'.repeat(Math.max(5, (filled[i] ?? '').length) + 2) : '')).join('')
   return (
-    <pre
-      className={cn(
-        'overflow-x-auto whitespace-pre rounded-(--radius-card) border border-border bg-sumi font-mono leading-[1.9] text-ink [tab-size:2]',
-        size === 'screen' ? 'px-7 py-6 text-[clamp(20px,1.35vw,27px)]' : 'px-3.5 py-3 text-[13px]',
-        className,
-      )}
-    >
+    <div className={cn('@container min-w-0', className)}>
+    <pre className={cn(PRE, 'leading-[1.9]', FIT[size].cls)} style={fitStyle(size, longestLine(shown))}>
       <code>
         {parts.map((p, i) => {
           const last = i === parts.length - 1
@@ -84,7 +130,7 @@ export function BlankCode({
           )
           return (
             <span key={i}>
-              {p}
+              <Highlighted code={p} />
               {!last &&
                 (onBlank && t ? (
                   <button type="button" onClick={() => onBlank(i)} aria-label={`Blank ${i + 1}: ${t}. Tap to clear.`} className="press-sm">
@@ -98,6 +144,7 @@ export function BlankCode({
         })}
       </code>
     </pre>
+    </div>
   )
 }
 
@@ -106,13 +153,13 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
   if (a.kind === 'predict') {
     const { code } = predictPublic(a.config)
     return (
-      <div className="grid max-w-[96rem] grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-10">
+      <div className={cn('grid max-w-[96rem] items-start gap-10', longestLine(code) > 40 ? 'grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]')}>
         <CodeBlock code={code} size="screen" />
-        <ul className="grid grid-cols-1 gap-3">
+        <ul className="grid grid-cols-1 gap-2.5">
           {a.options.map((o, i) => (
-            <li key={i} className={cn('flex min-h-[76px] items-center gap-5 rounded-(--radius-card) border px-6', tileFor(i).tile)}>
-              <OptionShape i={i} size={30} />
-              <span className="font-mono text-[clamp(20px,1.3vw,26px)] text-ink">{o}</span>
+            <li key={i} className={cn('flex min-h-[72px] items-center gap-5 rounded-[22px] border-2 py-2 pl-3 pr-6', tileFor(i).tile)}>
+              <OptionKey i={i} className="size-12 rounded-[14px]" />
+              <span className={cn('text-[clamp(20px,1.3vw,26px)] leading-snug text-ink text-balance', looksLikeCode(o) ? 'font-mono' : 'font-medium tracking-[-0.01em]')}>{o}</span>
             </li>
           ))}
         </ul>
@@ -137,8 +184,9 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
 }
 
 /** The score: % right, how many of how many, and Kers' line. */
-export function QuizScore({ activity: a, size }: { activity: PublicActivity; size: Size }) {
-  const { correct = 0, answered = a.answered, pct = 0 } = a.tally ?? {}
+export function QuizScore({ activity: a, size, pct: shown }: { activity: PublicActivity; size: Size; /** The right tile's own share, so the score and the tile never disagree by a rounding. */ pct?: number }) {
+  const { correct = 0, answered = a.answered, pct: tallied = 0 } = a.tally ?? {}
+  const pct = shown ?? tallied
   const screen = size === 'screen'
   return (
     <div className={cn('flex items-center', screen ? 'gap-8' : 'gap-4')}>
@@ -166,12 +214,15 @@ export function StageReveal({ activity: a, size, mine = null }: { activity: Publ
   if (a.kind === 'predict') {
     const { code, answer } = predictPublic(a.config)
     const picked = typeof mine?.option === 'number' ? mine.option : null
+    const share = revealPct(a.counts, answer, (a.tally ?? {}).pct ?? 0)
+    // Short code sits beside the tiles; a long line gets the full width, tiles 2×2 under it.
+    const wide = longestLine(code) > 40
     return (
-      <div className={cn('flex min-h-0 flex-col', screen ? 'gap-8' : 'gap-4')}>
-        <QuizScore activity={a} size={size} />
-        <div className={cn(screen ? 'grid max-w-[96rem] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-10' : 'space-y-3')}>
+      <div className={cn('flex min-h-0 flex-col', screen ? (wide ? 'gap-6' : 'gap-8') : 'gap-4')}>
+        <QuizScore activity={a} size={size} pct={share} />
+        <div className={cn(screen ? (wide ? 'flex max-w-[96rem] flex-col gap-5' : 'grid max-w-[96rem] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-8') : 'space-y-3')}>
           <CodeBlock code={code} size={size} />
-          <PollResultTiles activity={a} size={size} correct={answer} mine={picked} />
+          <PollResultTiles activity={a} size={size} correct={answer} mine={picked} columns={screen ? (wide ? 2 : 1) : undefined} />
         </div>
       </div>
     )

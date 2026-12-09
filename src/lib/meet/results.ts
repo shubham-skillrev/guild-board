@@ -54,6 +54,17 @@ export function pollTiles(options: string[], counts: number[] | null | undefined
   return { total, tiles: options.map((label, i) => ({ i, label, n: c[i], pct: pcts[i], lead: c[i] === top, mine: mine === i })) }
 }
 
+/**
+ * A quiz's "% got it right" as every surface shows it. Predict: the right
+ * tile's own share (sharesOf), so the big score and the ringed tile never
+ * disagree by a rounding; otherwise the server's tally.
+ */
+export function revealPct(counts: number[] | null | undefined, answer: number | null, tallied: number): number {
+  const c = counts ?? []
+  if (answer === null || answer < 0 || !c.some(x => x > 0)) return tallied
+  return sharesOf(c)[answer] ?? tallied
+}
+
 /** How wide a tile's soft fill is, in %: nothing at all for 0% (no sliver). */
 export function fillWidth(pct: number): number {
   return pct > 0 ? Math.min(100, pct) : 0

@@ -255,7 +255,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
     if (room?.activity?.status === 'open') {
       body = (
         <div key={`act-${room.activity.id}`} className="gb-swap-in">
-          <PhoneActivity key={room.activity.id} activity={room.activity} mine={view.mine?.activityId === room.activity.id ? view.mine : null} onMine={setMine} post={send} toast={toast} now={now} onExpire={isOffline ? undefined : refresh} phone={offline?.phone} />
+          <PhoneActivity key={room.activity.id} activity={room.activity} mine={view.mine?.activityId === room.activity.id ? view.mine : null} onMine={setMine} post={send} toast={toast} now={now} onExpire={isOffline ? undefined : refresh} phone={offline?.phone} participants={room.participants} />
           {notes && <YourNotes notes={notes} />}
         </div>
       )

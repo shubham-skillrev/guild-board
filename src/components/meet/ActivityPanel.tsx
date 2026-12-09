@@ -17,6 +17,10 @@ import { StageQuestion, StageReveal } from '@/components/meet/BossStages'
 import { HiddenWords } from '@/components/meet/RoomExtras'
 import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 import { AnswerMeter } from '@/components/meet/AnswerMeter'
+import { VerdictBanner } from '@/components/meet/PhoneFun'
+import { pollVerdictFor, quizVerdictFor } from '@/lib/meet/phoneFun'
+import { fillPublic, predictPublic } from '@/lib/meet/bossStages'
+import { revealPct } from '@/lib/meet/results'
 
 export const KIND_NAME: Record<ActivityKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank' }
 const KIND_ICON: Record<ActivityKind, PhosphorIcon> = { poll: ChartBar, cloud: CloudSun, boss: Code, predict: Eye, fill: PuzzlePiece }
@@ -66,8 +70,14 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null }: 
     : a.kind === 'cloud' ? `${a.answered} ${a.answered === 1 ? 'person' : 'people'} · ${a.total} ${a.total === 1 ? 'word' : 'words'}`
     : isQuiz(a.kind) ? `${a.answered} answered`
     : `${passed} of ${trying} passed`
+  // Your own verdict, once it's closed: with the crowd or not (polls), right or not (quizzes).
+  const verdict = a.status !== 'closed' ? null
+    : a.kind === 'poll' ? pollVerdictFor(mine, a.counts ?? [])
+    : isQuiz(a.kind) ? quizVerdictFor(rightFor(a, mineValue), revealPct(a.counts, a.kind === 'predict' ? predictPublic(a.config).answer : null, (a.tally ?? {}).pct ?? 0), a.answered)
+    : null
   return (
     <section aria-label={`${name} results`}>
+      {verdict && <VerdictBanner verdict={verdict} className="mb-5" />}
       <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
         <Icon icon={KIND_ICON[a.kind]} size="sm" />
         <span>{a.status === 'open' ? 'So far' : 'Results'} · <span className="tabular">{summary}</span></span>
@@ -87,6 +97,22 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null }: 
       </div>
     </section>
   )
+}
+
+/** Whether this person's answer to a closed quiz was right; null when they didn't answer. */
+function rightFor(a: PublicActivity, mine: Record<string, unknown> | null): boolean | null {
+  if (!mine) return null
+  if (a.kind === 'predict') {
+    const { answer } = predictPublic(a.config)
+    return typeof mine.option === 'number' && answer !== null ? mine.option === answer : null
+  }
+  if (a.kind === 'fill') {
+    const f = fillPublic(a.config)
+    const tokens = Array.isArray(mine.tokens) ? (mine.tokens as unknown[]).map(String) : null
+    if (!tokens || !f.answers) return null
+    return f.answers.length === tokens.length && f.answers.every((x, i) => x === tokens[i])
+  }
+  return null
 }
 
 /**
@@ -211,7 +237,8 @@ export function ActivityHero({
       ) : cue ? (
         <p className="mt-3 text-[clamp(18px,1.15vw,22px)] text-ink-muted">{cue}</p>
       ) : null}
-      <div className="mt-10 flex min-h-0 flex-1 flex-col">
+      {/* Only the cloud may shrink to fit (it lays itself out to its box); the rest keep their height and the stage scrolls. */}
+      <div className={cn('flex flex-1 flex-col', isQuiz(a.kind) ? 'mt-6' : 'mt-10', a.kind === 'cloud' && 'min-h-0')}>
         {a.kind === 'poll' && <ScreenPoll activity={a} at={t ?? 0} />}
         {a.kind === 'cloud' && <ScreenCloud activity={a} moderation={presenting ? moderation : null} />}
         {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="screen" /> : <StageQuestion activity={a} />)}
@@ -237,11 +264,24 @@ export function ResultsHero({ activity: a, title, cue, participants, moderation 
     <section aria-label={`${KIND_NAME[a.kind]} results`} className="flex min-h-0 flex-1 flex-col">
       <p className="eyebrow flex items-center gap-2.5">
         <Icon icon={KIND_ICON[a.kind]} size="sm" />
-        <span>{a.kind === 'boss' ? 'Results' : isQuiz(a.kind) ? KIND_NAME[a.kind] : a.prompt}</span>
+        <span>{a.kind === 'boss' ? 'Results' : isQuiz(a.kind) ? `${KIND_NAME[a.kind]} · the answer` : a.prompt}</span>
         <span aria-hidden className="text-ink-muted">·</span>
         <span className="tabular">{a.answered} {a.kind === 'boss' ? 'tried' : 'answered'}</span>
       </p>
-      <h1 className="mt-3 max-w-[36ch] text-[clamp(34px,2.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{cue || title}</h1>
+      {isQuiz(a.kind) ? (
+        <>
+          {/* The question everyone just answered, then what to talk about. */}
+          <h1 className="mt-3 max-w-[36ch] text-[clamp(34px,2.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt}</h1>
+          {cue && (
+            <p className="mt-3 flex max-w-[60ch] items-baseline gap-3 text-[clamp(18px,1.2vw,22px)] text-ink-soft">
+              <span className="shrink-0 font-mono text-[0.8em] uppercase tracking-[0.12em] text-ink-muted">Talk</span>
+              <span>{cue}</span>
+            </p>
+          )}
+        </>
+      ) : (
+        <h1 className="mt-3 max-w-[36ch] text-[clamp(34px,2.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{cue || title}</h1>
+      )}
       <div className="mt-8 flex min-h-0 flex-1 flex-col">
         {a.kind === 'poll' && <div className="max-w-[88rem]"><PollResultTiles activity={a} size="screen" final /></div>}
         {a.kind === 'cloud' && <ScreenCloud activity={a} moderation={moderation} />}

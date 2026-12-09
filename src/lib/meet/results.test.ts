@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cloudRows, fillWidth, pollColumns, screenPollColumns, pollTiles, REPORT_CLOUD, REPORT_FULL, REPORT_HALF, reportGrid, reportImageSize, sharesOf, wordToneIndex } from './results.ts'
+import { cloudRows, fillWidth, pollColumns, revealPct, screenPollColumns, pollTiles, REPORT_CLOUD, REPORT_FULL, REPORT_HALF, reportGrid, reportImageSize, sharesOf, wordToneIndex } from './results.ts'
 import type { ReportActivity } from './report.ts'
 
 test('shares add up to 100, and nobody voting is all zero', () => {
@@ -74,4 +74,12 @@ test('report grid: a big cloud makes its row taller instead of being clipped', (
   const size = reportImageSize([cloud(8), boss, poll(['a', 'b', 'c', 'd'])], true)
   assert.equal(size.width, 1200)
   assert.ok(size.height >= 1200)
+})
+
+test('revealPct: the right tile’s share, so score and tile agree', () => {
+  // 10 of 17 right: floor says 58, the tiles' largest-remainder share says 59
+  assert.equal(revealPct([4, 10, 2, 1], 1, 58), 59)
+  assert.equal(revealPct(null, 1, 40), 40)
+  assert.equal(revealPct([0, 0], 1, 0), 0)
+  assert.equal(revealPct([3, 1], null, 75), 75)
 })

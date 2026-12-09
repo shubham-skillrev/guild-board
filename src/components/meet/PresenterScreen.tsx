@@ -557,10 +557,11 @@ export function PresenterView({
         <p role="status" className="sr-only">
           {ended ? 'Meeting ended' : `Slide ${idx + 1} of ${agenda.length}${seg?.title ? `: ${seg.title}` : ''}`}
         </p>
-        {stage}
+        {/* The slide scrolls rather than run under the notes when they're open. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{stage}</div>
 
         {prep && (prep.opener || prep.points.length > 0) && (
-          <aside aria-label="Your notes (rehearsal only)" className="mt-4 max-w-[72rem] shrink-0 rounded-(--radius-card) border border-dashed border-border-strong px-5 py-3">
+          <aside aria-label="Your notes (rehearsal only)" tabIndex={0} className="mt-4 max-h-[22vh] max-w-[72rem] shrink-0 overflow-y-auto rounded-(--radius-card) border border-dashed border-border-strong px-5 py-3">
             <p className="eyebrow">Your notes · only you see these (your phone, live)</p>
             {prep.opener && <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">Say: </span>{prep.opener}</p>}
             <ul className="mt-1 space-y-0.5">

@@ -11,10 +11,12 @@ import { cn } from '@/lib/utils/cn'
 import { CLOUD_MAX_WORDS, CLOUD_WORD_MAX, type Mine, type PublicActivity } from '@/lib/meet/activity'
 import { bossProblem, callText, CHEER_GAP_MS, CHEER_MAX, showValue, summarise, type CaseResult } from '@/lib/meet/boss'
 import { fillPublic, predictPublic } from '@/lib/meet/bossStages'
+import { looksLikeCode } from '@/lib/meet/highlight'
 import { BlankCode, CodeBlock } from '@/components/meet/BossStages'
 import { runBoss } from '@/lib/meet/bossRunner'
 import { OptionShape, tileFor } from '@/components/meet/tiles'
 import { CountdownRing, useCountdown, type Countdown } from '@/components/meet/CountdownRing'
+import { buzz, Hurry, LockBurst, RoomPulse } from '@/components/meet/PhoneFun'
 
 type Post = (body: Record<string, unknown>) => Promise<{ ok?: boolean; blocked?: boolean; message?: string; mine?: Mine }>
 type Toast = ReturnType<typeof useToast>
@@ -31,6 +33,8 @@ interface Props {
   onExpire?: () => void
   /** Treat this as a phone whatever its screen (the rehearsal's phone preview): the write stage's watch view. */
   phone?: boolean
+  /** People in the room (the room pulse under a locked answer). */
+  participants?: number
 }
 
 /** What each kind gets: the countdown (null when untimed). At zero it stops taking answers. */
@@ -96,7 +100,7 @@ const LOCKED = ['Locked in.', 'Bold. Locked in.', 'Noted. Locked in.', 'Brave. L
  * same shape and colour per option), big tap targets; the chosen one fills,
  * the rest step back and stop answering, and Kers locks it in.
  */
-function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: KindProps & { code?: string }) {
+function PhonePoll({ activity, mine, onMine, post, toast, countdown, code, participants }: KindProps & { code?: string }) {
   // A Boss Round predict stage: the same one-tap lock, over its code; the answer shows once it closes.
   const quiz = code !== undefined
   const saved = typeof mine?.values[0]?.option === 'number' ? (mine.values[0].option as number) : null
@@ -110,6 +114,7 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
   const vote = async (option: number) => {
     if (locked) return
     setPicked(option)
+    buzz()
     try {
       const r = await post({ action: 'respond', activity_id: activity.id, value: { option } })
       if (r.mine) onMine(r.mine)
@@ -139,7 +144,7 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
               aria-disabled={locked && !on ? true : undefined}
               onClick={() => vote(i)}
               className={cn(
-                'relative flex w-full items-center gap-3 rounded-[16px] border-2 px-4 text-left text-[16px] font-medium leading-snug text-ink transition-[opacity,background-color,border-color] duration-200',
+                'relative flex w-full items-center gap-3 overflow-visible rounded-[16px] border-2 px-4 text-left text-[16px] font-medium leading-snug text-ink transition-[opacity,background-color,border-color] duration-200',
                 !locked && 'press',
                 long ? 'min-h-16 py-3' : 'min-h-28 flex-col items-start justify-between py-3.5',
                 on ? cn(tile.on, 'gb-lock') : tile.tile,
@@ -148,7 +153,8 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
               )}
             >
               <OptionShape i={i} size={long ? 22 : 26} />
-              <span className={cn('min-w-0 flex-1', quiz && 'font-mono')}>{o}</span>
+              {on && picked === i && <LockBurst i={i} />}
+              <span className={cn('min-w-0 flex-1', quiz && looksLikeCode(o) && 'font-mono')}>{o}</span>
               {on && <Icon icon={Check} size="sm" weight="bold" className={cn('absolute right-3 top-3', tile.ink)} />}
             </button>
           )
@@ -163,9 +169,10 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
         ) : timeUp ? (
           <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p>
         ) : (
-          <p className="text-footnote text-ink-muted">One tap locks it in. Match the shape on the screen.</p>
+          <Hurry countdown={countdown} fallback={<p className="text-footnote text-ink-muted">One tap locks it in. Match the shape on the screen.</p>} />
         )}
       </div>
+      {chosen !== null && <RoomPulse className="mt-3" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />}
     </div>
   )
 }
@@ -174,8 +181,8 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
 function StageEyebrow({ children }: { children: React.ReactNode }) {
   return (
     <div className="mt-2 flex items-center gap-2.5">
-      <Kers size={36} colour="meeting" expression="nosy" motion="idle" />
-      <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-ink-muted">Kers’ Boss Round · {children}</p>
+      <Kers size={32} colour="meeting" expression="nosy" motion="idle" />
+      <p className="min-w-0 truncate font-mono text-[12px] uppercase tracking-[0.12em] text-ink-muted"><span className="sr-only">Kers’ </span>Boss Round · {children}</p>
     </div>
   )
 }
@@ -186,7 +193,7 @@ function StageEyebrow({ children }: { children: React.ReactNode }) {
  * answer (one per person, as a poll; lib/meet/room.ts respond). Whether it was
  * right shows only once the stage closes.
  */
-function PhoneFill({ activity, mine, onMine, post, toast, countdown }: KindProps) {
+function PhoneFill({ activity, mine, onMine, post, toast, countdown, participants }: KindProps) {
   const f = fillPublic(activity.config)
   const saved = Array.isArray(mine?.values[0]?.tokens) ? (mine.values[0].tokens as unknown[]).map(String) : null
   const [picks, setPicks] = useState<(string | null)[]>(() => Array.from({ length: f.blanks }, () => null))
@@ -210,6 +217,7 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown }: KindProps
     try {
       const r = await post({ action: 'respond', activity_id: activity.id, value: { tokens: picks } })
       if (r.mine) onMine(r.mine)
+      buzz()
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not send that. Try again.', 'error')
     } finally {
@@ -236,11 +244,12 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown }: KindProps
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex min-h-12 items-center gap-3" aria-live="polite">
+      <div className="mt-5 flex min-h-12 flex-wrap items-center gap-3" aria-live="polite">
         {saved ? (
           <>
             <Kers size={44} colour="meeting" expression="excited" motion="hop" special="happy" />
             <p className="text-[15px] font-medium text-ink">Locked in. The answer shows when time’s up.</p>
+            <RoomPulse className="w-full" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />
           </>
         ) : countdown?.timeUp ? (
           <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p>
@@ -248,7 +257,7 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown }: KindProps
           <>
             <Button onClick={submit} disabled={!ready || sending}>{sending ? 'Sending…' : 'Submit'}</Button>
             {shown.some(Boolean) && <Button variant="ghost" icon={ArrowCounterClockwise} onClick={() => setPicks(p => p.map(() => null))}>Clear</Button>}
-            <p className="min-w-0 flex-1 text-footnote text-ink-muted">{ready ? 'Submit locks it in.' : 'Tap a chip for each gap.'}</p>
+            <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={<p className="text-footnote text-ink-muted">{ready ? 'Submit locks it in.' : 'Tap a chip for each gap.'}</p>} /></div>
           </>
         )}
       </div>
@@ -257,7 +266,7 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown }: KindProps
 }
 
 /** Up to three words, 20 characters each. A blocked word is dropped and Kers says so. */
-function PhoneCloud({ activity, mine, onMine, post, toast, countdown }: KindProps) {
+function PhoneCloud({ activity, mine, onMine, post, toast, countdown, participants }: KindProps) {
   const saved = (mine?.values ?? []).map(v => String(v.word ?? '')).filter(Boolean)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -279,6 +288,7 @@ function PhoneCloud({ activity, mine, onMine, post, toast, countdown }: KindProp
     try {
       const r = await post({ action: 'respond', activity_id: activity.id, value: { word } })
       if (r.mine) onMine(r.mine)
+      if (!r.blocked) buzz()
       if (r.blocked) { setRefused(r.message ?? 'Kers didn’t like that one'); setText(word) }
     } catch (err) {
       setText(word)
@@ -311,9 +321,12 @@ function PhoneCloud({ activity, mine, onMine, post, toast, countdown }: KindProp
             />
             <Button type="submit" disabled={sending || !text.trim()}>Send</Button>
           </div>
-          <p className="mt-2 text-footnote text-ink-muted tabular">
-            {words.length ? `${left} more ${left === 1 ? 'word' : 'words'} if you like.` : `Up to ${CLOUD_MAX_WORDS} words, ${CLOUD_WORD_MAX} letters each.`}
-          </p>
+          <div className="mt-2">
+            <Hurry
+              countdown={words.length ? null : countdown}
+              fallback={<p className="text-footnote text-ink-muted tabular">{words.length ? `${left} more ${left === 1 ? 'word' : 'words'} if you like. Each one flies to the screen.` : `Up to ${CLOUD_MAX_WORDS} words, ${CLOUD_WORD_MAX} letters each.`}</p>}
+            />
+          </div>
         </form>
       ) : (
         <p className="mt-6 text-footnote text-ink-muted">That’s your three. Watch them land on the screen.</p>
@@ -329,10 +342,11 @@ function PhoneCloud({ activity, mine, onMine, post, toast, countdown }: KindProp
       {words.length > 0 && (
         <ul aria-label="Your words" className="mt-6 flex flex-wrap gap-2">
           {words.map(w => (
-            <li key={w} className="inline-flex h-8 items-center rounded-full bg-kinu/70 px-3 text-footnote text-ink">{w}</li>
+            <li key={w} className="gb-word-land inline-flex h-8 items-center rounded-full border border-matcha/30 bg-matcha/[0.1] px-3 text-footnote font-medium text-ink">{w}<span aria-hidden className="ml-1.5 text-matcha-text">↑</span></li>
           ))}
         </ul>
       )}
+      {saved.length > 0 && <RoomPulse className="mt-4" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />}
     </div>
   )
 }

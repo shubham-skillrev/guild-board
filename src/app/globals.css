@@ -1382,6 +1382,16 @@ body {
   .gb-seat-wake, .gb-seat-doze, .gb-full-house .gb-seat, .gb-beat { animation: none; }
 }
 
+/* Meeting mode, the phone: your option's shape bursting out of the tile you tapped. */
+@keyframes gb-lock-bit {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1) rotate(var(--r)); }
+}
+.gb-lock-bit { opacity: 0; animation: gb-lock-bit 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .gb-lock-bit { display: none; } }
+:root.reduce-motion { .gb-lock-bit { display: none; } }
+
 /* Meeting mode: a phone swapping between the segment's cards and an open activity. */
 @keyframes gb-swap-in {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }

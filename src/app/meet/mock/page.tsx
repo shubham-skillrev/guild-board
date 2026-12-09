@@ -22,10 +22,13 @@ const clock = () => Date.now()
 
 const AUTHORS = ['ghost_f25fe6', 'all_out', 'sudo', 'GuildBot']
 
-export default async function MeetMockPage() {
+export default async function MeetMockPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   if (process.env.NODE_ENV === 'production') notFound()
   const t = clock()
-  const file = JSON.parse(await readFile(path.join(process.cwd(), 'docs/agendas/2026-11.json'), 'utf8')) as {
+  // ?month=2026-12 shows that month's agenda (docs/agendas/<month>.json); November by default.
+  const asked = (await searchParams).month
+  const month = typeof asked === 'string' && /^\d{4}-\d{2}$/.test(asked) ? asked : '2026-11'
+  const file = JSON.parse(await readFile(path.join(process.cwd(), `docs/agendas/${month}.json`), 'utf8').catch(() => notFound())) as {
     cycle: string
     meetingAt: string
     agenda: unknown
@@ -36,10 +39,12 @@ export default async function MeetMockPage() {
     cleanAgenda(file.agenda),
     (file.activities ?? []).map(a => ({ segment_id: a.segment, kind: a.kind, prompt: a.prompt, options: a.options ?? [], config: a.config ?? {} })),
   )
-  // The v2 Boss Round: three stages, each with its reveal, before the wrap.
-  const wrap = agenda.findIndex(s => s.kind === 'wrap')
-  const boss = makeSlides('boss', agenda)
-  agenda = wrap >= 0 ? [...agenda.slice(0, wrap), ...boss, ...agenda.slice(wrap)] : [...agenda, ...boss]
+  // November predates the v2 Boss Round: add its three stages, each with its reveal, before the wrap.
+  if (month === '2026-11') {
+    const wrap = agenda.findIndex(s => s.kind === 'wrap')
+    const boss = makeSlides('boss', agenda)
+    agenda = wrap >= 0 ? [...agenda.slice(0, wrap), ...boss, ...agenda.slice(wrap)] : [...agenda, ...boss]
+  }
 
   // Every board post the slides mention, made up.
   const ids = new Set<string>()
