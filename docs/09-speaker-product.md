@@ -1,6 +1,6 @@
-# 09. The speaker product
+# 09. stdin: the speaker product
 
-Specced 2026-12-09 from a product grill with the owner. Nothing here is built yet. The working name is open (see Open questions). Until it has one, this page calls it **the product**.
+Specced 2026-12-09 from a product grill with the owner. Nothing here is built yet. The product is called **stdin**, lowercase like the Unix stream: the audience is the talk's input. Below it's often just "the product".
 
 ## 1. What it is
 
@@ -250,7 +250,12 @@ After M4: the slim grill on GuildBoard's admin pages (with meeting mode gone, th
 
 ## 16. Open questions
 
-1. **Name and domain.** Needed before M1 for the app's sign-in, room links and QR codes.
+1. **Domain.** The name is **stdin** (decided 2026-12-09). Domain check on 2026-12-09, from the registries' RDAP and WHOIS:
+   - **Unregistered:** `stdin.live`, `stdin.show`, `stdin.events`, `stdin.so`, `stdin.fm`, `stdin.tv`, `stdin.party`, `stdin.ing`, `getstdin.com`, `joinstdin.com`, `usestdin.com`, `stdinapp.com`.
+   - **Taken:** `stdin.com`, `stdin.io`, `stdin.dev`, `stdin.app`, `stdin.sh`, `stdin.chat`.
+   - Unregistered doesn't mean cheap: short names on new TLDs are often premium-priced. Confirm the price at a registrar.
+   - Proposed: `stdin.live` for rooms (`stdin.live/K7QF2M`), plus `joinstdin.com` redirecting to it ("join stdin" reads as the instruction on stage).
+   - Trademark not checked: "stdin" is a generic Unix term, which makes it hard to register as a mark.
 2. ~~**Code rounds and fairness.**~~ Decided 2026-12-09: code rounds score only "took part" (+100), and passing earns a badge, not points (§6).
 3. **Does GuildBoard keep its own meeting mode** as a fallback after January, or retire it once M4 succeeds? Proposed: retire it one month after a successful M4. The board banner then links to the product's room.
 4. **Privacy and terms for a global audience** (GDPR and similar): who writes them, and where the data lives (the Supabase project's region).
