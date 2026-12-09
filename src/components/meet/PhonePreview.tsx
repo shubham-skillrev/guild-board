@@ -1,5 +1,6 @@
 'use client'
 
+import type { MeetTheme } from '@/lib/meet/theme'
 import { useEffect, useMemo, useRef } from 'react'
 import { MeetRoom, type MeetRoomOffline } from '@/components/meet/MeetRoom'
 import { cleanWord, type MeetView, type PublicActivity, type RoomState } from '@/lib/meet/activity'
@@ -43,7 +44,10 @@ export function PhonePreview({
   score,
   onScore,
   stage,
+  look,
 }: {
+  /** Meeting mode's look, as every phone gets it (lib/meet/theme.ts). */
+  look: MeetTheme
   cycleId: string
   label: string
   segment: string
@@ -75,8 +79,9 @@ export function PhonePreview({
       at: new Date().toISOString(),
       ...(questions ? { questions, shownQuestion: shownQuestion ?? null, paceReady: true } : {}),
       ...(stage ? { scoring: stage.on, scores: stage.scores } : {}),
+      look,
     }),
-    [cycleId, participants, segment, activity, questions, shownQuestion, stage],
+    [cycleId, participants, segment, activity, questions, shownQuestion, stage, look],
   )
   const extrasRef = useRef(extras)
   useEffect(() => { extrasRef.current = extras })
@@ -155,9 +160,9 @@ export function PhonePreview({
   return (
     <aside aria-label="Phone preview (rehearsal only)" className="fixed right-6 top-20 z-10 origin-top-right scale-[0.86]">
       <p className="eyebrow mb-2 text-center">Phone preview</p>
-      <div className="rounded-[44px] border border-border-strong bg-[#16181D] p-2.5 shadow-[0_16px_40px_var(--shadow-tint-strong)]">
+      <div className="rounded-[44px] border border-border-strong bg-[#16181D] p-3 shadow-[0_16px_40px_var(--shadow-tint-strong)]">
         <div className="h-[720px] w-[375px] overflow-y-auto rounded-[34px] bg-parchment [&>div]:min-h-full!">
-          <MeetRoom key={`${activity?.id ?? 'none'}:${activity?.status ?? ''}`} initial={initial} offline={offline} />
+          <MeetRoom key={`${look}:${activity?.id ?? 'none'}:${activity?.status ?? ''}`} initial={initial} offline={offline} />
         </div>
       </div>
     </aside>

@@ -8,6 +8,9 @@ import { WearContext } from '@/components/guildbot/useWeather'
 import { RIGS, type KersPose, type Rig } from '@/components/kers/poses'
 import { BOX, BlobFigure, MINT, faceAt, type MiniBlush, type MiniFace } from '@/components/kers/MiniKers'
 import type { CursorPlay } from '@/components/kers/useCursorPlay'
+import { useKersLife, type KersLife } from '@/components/kers/useKersLife'
+import type { LifeFace } from '@/lib/kers/life'
+import alive from '@/components/kers/life.module.css'
 
 /**
  * Kers, GuildBot's character: a round mint blob with big eyes cut out of
@@ -21,6 +24,12 @@ import type { CursorPlay } from '@/components/kers/useCursorPlay'
  * sign when he says no). Poses (poses.ts) set how he sits and tilts and
  * what's beside him; motion is CSS (.gb-kers in globals.css) and stops under
  * reduced motion. Under 24px he's a simple mark.
+ *
+ * He's never a still picture (lib/kers/life.ts): he blinks at uneven gaps,
+ * glances aside, drifts through faces, and now and then hops, turns or
+ * wanders a step (life.module.css). A mood arriving plays first: a jump for
+ * good news, a wobble for bad, a hop and wide eyes for a shock. Under
+ * reduced motion he only blinks and changes face.
  */
 export type KersState = 'thinking' | 'writing' | 'pleased' | 'refusing' | null
 export type KersMotion = 'idle' | 'walk' | 'hop' | 'dance' | 'still'
@@ -43,6 +52,19 @@ const FACE_OF: Record<Expression, MiniFace> = {
   grumpy: 'sulky',
 }
 
+/** Meeting mode's gentler reading of the cross or sad moods. */
+const GENTLE_OF: Partial<Record<Expression, MiniFace>> = { dramatic: 'oops', lonely: 'oops', grumpy: 'bored' }
+
+/** His idle-cycle faces. */
+const LIFE_FACE: Record<Exclude<LifeFace, 'base'>, MiniFace> = {
+  happy: 'happy',
+  curious: 'smug',
+  sleepy: 'sleepy',
+  wow: 'shocked',
+  oops: 'oops',
+  bored: 'bored',
+}
+
 /** Blush only for strong moods. */
 const BLUSH_OF: Partial<Record<KersColour, MiniBlush>> = {
   proud: 'proud',
@@ -63,6 +85,8 @@ export function Kers({
   wear = null,
   play = null,
   special = null,
+  life: shared,
+  gentle = false,
   className,
 }: {
   pose?: KersPose
@@ -81,6 +105,13 @@ export function Kers({
   play?: CursorPlay
   /** Eyes for a moment (the pleased ones come on their own). */
   special?: KersEyes
+  /** Shared life (MeetKers draws two Kers and lets one clock drive both). */
+  life?: KersLife
+  /**
+   * Meeting mode: a miss is never cross. Drama and loneliness read as
+   * "oops" (round eyes, a sweat drop, a soft pink blush), grumpy as bored.
+   */
+  gentle?: boolean
   className?: string
 }) {
   const look = useLookAt(follow)
@@ -88,9 +119,16 @@ export function Kers({
   const walking = motion === 'walk' || pose === 'walk-a' || pose === 'walk-b'
   const rig = RIGS[motion === 'dance' ? 'arms-up' : pose]
   const asleep = !!(rig.lying || rig.sleep)
+  const own = useKersLife({ expression, colour, motion: walking ? 'walk' : motion, special, state, asleep, enabled: !shared })
+  const life = shared ?? own
   const moment = special ?? (state === 'pleased' ? 'happy' : null)
-  const face: MiniFace = asleep ? 'sleepy' : moment === 'happy' || moment === 'heart' ? 'happy' : moment === 'swirl' ? 'shocked' : FACE_OF[expression]
-  const blush = BLUSH_OF[colour] ?? (moment === 'heart' ? 'proud' : null)
+  const base: MiniFace = asleep ? 'sleepy' : moment === 'happy' || moment === 'heart' ? 'happy' : moment === 'swirl' ? 'shocked' : gentle ? GENTLE_OF[expression] ?? FACE_OF[expression] : FACE_OF[expression]
+  // His idle cycle; asleep, he only peeks now and then.
+  const face: MiniFace = life.face === 'base' ? base : LIFE_FACE[life.face]
+  const moodBlush = BLUSH_OF[colour] ?? (moment === 'heart' ? 'proud' : null)
+  // Oops is a soft pink, never red.
+  const blush: MiniBlush = face === 'oops' || (gentle && moodBlush === 'dramatic') ? 'oops' : moodBlush
+  const glance = { x: look.x + life.glance * 2.6, y: look.y }
   const take = useDoubleTake(expression)
   const jiggle = useJiggle(walking ? 'walk' : motion)
   // Pointing at something you hover: he leans toward it, since he has no arms to point with.
@@ -98,23 +136,26 @@ export function Kers({
 
   return (
     <span
-      className={cn('gb-kers relative inline-block shrink-0', className)}
-      style={{ width: size, height: size }}
-      data-motion={walking ? 'walk' : motion}
+      data-kers="classic"
+      className={cn('gb-kers relative inline-block shrink-0', alive.alive, className)}
+      style={{ width: size, height: size, '--dir': life.dir, '--kl-phase': `${(-life.phase * 4.2).toFixed(2)}s` } as React.CSSProperties}
+      // A hop is his life's to play (a jump, once); the CSS sees him idle.
+      data-motion={walking ? 'walk' : motion === 'hop' ? 'idle' : motion}
       data-jiggle={jiggle ? '' : undefined}
       data-play={play ?? undefined}
       data-take={take ? '' : undefined}
       data-face={face}
     >
       <span className="gb-kers-body absolute inset-0">
+        <span className={alive.act} data-act={life.act ?? undefined}>
         <svg viewBox={BOX} className="absolute inset-0 w-full h-full overflow-visible" aria-hidden>
           {size < 24 ? (
-            <Mark tint={tint} />
+            <Mark tint={tint} blink={life.blink} glance={life.glance} />
           ) : (
             <>
               {rig.prop === 'cushion' && <Cushion />}
               <g transform={`translate(0 ${rig.dy * 0.6}) rotate(${tilt} 0 100)`}>
-                <BlobFigure face={face} blush={blush} tint={tint} look={look} shadow={!rig.prop} />
+                <BlobFigure face={face} blush={blush} tint={tint} look={glance} shadow={!rig.prop} blink={life.blink} />
                 {!asleep && <Marks face={face} expression={expression} heart={moment === 'heart'} />}
                 <Gear weather={weather} wear={wear} asleep={asleep} />
                 {rig.prop === 'toothbrush' && <Toothbrush />}
@@ -124,6 +165,7 @@ export function Kers({
             </>
           )}
         </svg>
+        </span>
       </span>
     </span>
   )
@@ -158,13 +200,15 @@ function useJiggle(motion: KersMotion): boolean {
   return on
 }
 
-/** Under 24px: a little rounded mint square with two dot eyes. */
-function Mark({ tint }: { tint?: string }) {
+/** Under 24px: a little rounded mint square with two dot eyes (they blink and glance too). */
+function Mark({ tint, blink, glance }: { tint?: string; blink: boolean; glance: number }) {
+  const ry = blink ? 4 : 22
+  const dx = glance * 12
   return (
     <g>
       <rect x={-100} y={-96} width={200} height={196} rx={80} fill={tint ?? MINT} />
-      <ellipse cx={-30} cy={24} rx={18} ry={22} fill="#0E1412" />
-      <ellipse cx={30} cy={24} rx={18} ry={22} fill="#0E1412" />
+      <ellipse cx={-30 + dx} cy={24} rx={18} ry={ry} fill="#0E1412" />
+      <ellipse cx={30 + dx} cy={24} rx={18} ry={ry} fill="#0E1412" />
     </g>
   )
 }
@@ -196,6 +240,8 @@ function Marks({ face, expression, heart }: { face: MiniFace; expression: Expres
   }
   if (expression === 'nosy') return <text x={70} y={-60} fontSize={52} fontWeight={800} className="kx-mark kx-ink-fill">?</text>
   if (face === 'sad') return <path className="kx-mark" d="M86 -84c9 13 13 20 13 25a13 13 0 0 1-26 0c0-5 4-12 13-25Z" fill="#8EC2FF" />
+  // Oops: a small sweat drop by his head.
+  if (face === 'oops') return <path className="kx-mark" d="M82 -72c7 10 10 15 10 19a10 10 0 0 1-20 0c0-4 3-9 10-19Z" fill="#8EC2FF" />
   return null
 }
 

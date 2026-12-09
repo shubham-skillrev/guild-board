@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { CaretUp, Check, X } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Input } from '@/components/ui/Input'
+import { Sheet } from '@/components/ui/Sheet'
 import { cn } from '@/lib/utils/cn'
 import { useReduceMotionSetting } from '@/lib/a11y/motionPreference'
 import { openCount, QUESTION_MAX, type PublicQuestion } from '@/lib/meet/questions'
@@ -15,14 +16,14 @@ import { PACE_GAP_MS, PACE_LABEL, PACE_WINDOW_MS, PACES, type Pace } from '@/lib
  * Meeting mode's extras (docs/08-meeting-mode-v2.md, Batch 4, migration 051),
  * kept small and quiet:
  *
- *   phones      ReactionBar (🔥 😂 👏, and the speaker-only pace pair)
- *               and AskAnything (send a question, upvote others'), under
- *               whatever the phone shows
+ *   phones      RoomDock: one slim row under the page (🔥 😂 👏, "Ask"
+ *               opening a sheet to send a question and upvote others',
+ *               and "Pace" with the speaker-only pair)
  *   the screen  ReactionFloats (what's new floats up and fades; under
  *               reduced motion only a quiet count), QuestionQueue (the
- *               presenter's side panel, Q), QuestionOverlay (the one
- *               question pulled onto the slide), HiddenWords (a word cloud's
- *               hidden words, to bring back)
+ *               presenter's side panel, Q), HiddenWords (a word cloud's
+ *               hidden words, to bring back). New questions popping up and
+ *               the spotlit one: QuestionPops.tsx
  */
 
 /** The OS setting or the in-app Reduce motion switch. */
@@ -117,12 +118,33 @@ function FloatingEmoji({ f, onDone }: { f: Float; onDone: (id: number) => void }
 }
 
 /**
- * The phone's three reactions, small. A tap is sent; the server drops one
- * that comes too fast. With `onPace` (migration 053), the speaker-only pair
- * sits at the end of the row: "Too fast" / "Lost me" (lib/meet/pace.ts).
+ * The phone's dock: one slim row (56 px) under the page, never over it.
+ * 🔥 😂 👏, "Ask" (the sheet: send a question, upvote others'), and with
+ * `onPace` (migration 053) a small "Pace" button whose popover holds the
+ * speaker-only pair, "Too fast" / "Lost me" (lib/meet/pace.ts). A reaction
+ * is sent; the server drops one that comes too fast.
  */
-export function ReactionBar({ onReact, onPace }: { onReact: (r: Reaction) => void; onPace?: (p: Pace) => void }) {
+export function RoomDock({
+  onReact,
+  onPace,
+  questions,
+  voted,
+  shownId = null,
+  onAsk,
+  onVote,
+}: {
+  onReact: (r: Reaction) => void
+  onPace?: (p: Pace) => void
+  questions: PublicQuestion[]
+  voted: string[]
+  /** The one on the big screen now: marked in the list. */
+  shownId?: string | null
+  /** Send it: resolves to an error or Kers' quiet drop message to show, or null when it went. */
+  onAsk: (text: string) => Promise<string | null>
+  onVote: (id: string, on: boolean) => void
+}) {
   const [cool, setCool] = useState(false)
+  const [asking, setAsking] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
   const tap = (r: Reaction) => {
@@ -131,66 +153,95 @@ export function ReactionBar({ onReact, onPace }: { onReact: (r: Reaction) => voi
     setCool(true)
     timer.current = setTimeout(() => setCool(false), REACT_GAP_MS)
   }
+  const waiting = openCount(questions)
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-      {/* gap-3: each button's 44px hit area clears its neighbour's. */}
-      <div role="group" aria-label="React" className="flex items-center gap-3">
-        {REACTIONS.map(r => (
-          <button
-            key={r}
-            type="button"
-            aria-label={REACTION_LABEL[r]}
-            onClick={() => tap(r)}
-            aria-disabled={cool}
-            className={cn('press-sm hit-area relative inline-flex size-8 items-center justify-center rounded-full bg-kinu/70 text-[16px] transition-opacity hover:bg-kinu pointer-coarse:size-10', cool && 'opacity-50')}
-          >
-            <span aria-hidden>{REACTION_EMOJI[r]}</span>
-          </button>
-        ))}
+    <div className="sticky bottom-0 z-10 border-t border-border bg-parchment pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex h-14 w-full max-w-[440px] items-center gap-1 px-2 @3xl:max-w-[1100px] @3xl:px-8">
+        <div role="group" aria-label="React" className="flex items-center">
+          {REACTIONS.map(r => (
+            <button
+              key={r}
+              type="button"
+              aria-label={REACTION_LABEL[r]}
+              onClick={() => tap(r)}
+              aria-disabled={cool}
+              className={cn('press-sm inline-flex size-11 items-center justify-center rounded-full text-[22px] transition-opacity hover:bg-fill', cool && 'opacity-50')}
+            >
+              <span aria-hidden>{REACTION_EMOJI[r]}</span>
+            </button>
+          ))}
+        </div>
+        <span aria-hidden className="mx-2 h-6 w-px bg-border" />
+        <button type="button" onClick={() => setAsking(true)} aria-haspopup="dialog" className="meet-key press-sm inline-flex h-11 items-center gap-2 rounded-full bg-kinu/70 px-4 text-[16px] font-medium text-ink hover:bg-kinu">
+          Ask
+          {waiting > 0 && <span className="tabular-nums text-ink-muted" aria-label={`${waiting} ${waiting === 1 ? 'question' : 'questions'}`}>{waiting}</span>}
+        </button>
+        {onPace && <PaceMenu onPace={onPace} className="ml-auto" />}
       </div>
-      {onPace && <PaceButtons onPace={onPace} className="ml-auto" />}
+      {asking && (
+        <Sheet title="Ask anything" subtitle="Anonymous: nobody sees it was you." onClose={() => setAsking(false)} className="bg-paper! backdrop-blur-none!">
+          <AskPanel questions={questions} voted={voted} shownId={shownId} onAsk={onAsk} onVote={onVote} />
+        </Sheet>
+      )}
     </div>
   )
 }
 
 /**
- * "Too fast" / "Lost me": for the speaker's phone only, never the shared
- * screen. The one tapped stays marked while it counts (a minute); another
- * tap inside the server's gap is ignored here too.
+ * "Pace": a small button, and a popover with "Too fast" / "Lost me", for the
+ * speaker's phone only, never the shared screen. The one tapped stays marked
+ * while it counts (a minute); another tap inside the server's gap is ignored.
  */
-function PaceButtons({ onPace, className }: { onPace: (p: Pace) => void; className?: string }) {
+function PaceMenu({ onPace, className }: { onPace: (p: Pace) => void; className?: string }) {
+  const [open, setOpen] = useState(false)
   const [sent, setSent] = useState<{ pace: Pace; at: number } | null>(null)
   const [said, setSaid] = useState('')
   const clear = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const menuId = useId()
   useEffect(() => () => { if (clear.current) clearTimeout(clear.current) }, [])
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
   // `now`: the click's own time stamp (page time), enough to space taps.
   const tap = (p: Pace, now: number) => {
+    setOpen(false)
     if (sent && now - sent.at < PACE_GAP_MS) return
     onPace(p)
     setSent({ pace: p, at: now })
-    setSaid('Sent to the speaker only.')
+    setSaid(`${PACE_LABEL[p]}: sent to the speaker only.`)
     if (clear.current) clearTimeout(clear.current)
     clear.current = setTimeout(() => setSent(null), PACE_WINDOW_MS)
   }
   return (
-    <div role="group" aria-label="Pace, for the speaker only" className={cn('flex items-center gap-2', className)}>
-      {PACES.map(p => {
-        const on = sent?.pace === p
-        return (
-          <button
-            key={p}
-            type="button"
-            onClick={e => tap(p, e.timeStamp)}
-            aria-pressed={on}
-            className={cn(
-              'press-sm hit-area relative inline-flex h-8 items-center rounded-full px-3 text-[13px] transition-colors pointer-coarse:h-10',
-              on ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu hover:text-ink',
-            )}
-          >
-            {PACE_LABEL[p]}
-          </button>
-        )
-      })}
+    <div ref={box} className={cn('relative', className)}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-controls={menuId}
+        className={cn('meet-key press-sm inline-flex h-11 items-center rounded-full px-4 text-[16px] font-medium', sent ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu hover:text-ink')}
+      >
+        {sent ? PACE_LABEL[sent.pace] : 'Pace'}
+      </button>
+      {open && (
+        <div id={menuId} role="group" aria-label="Pace, for the speaker only" className="meet-card absolute bottom-full right-0 mb-2 w-48 rounded-[12px] border border-border bg-paper p-2 shadow-[0_8px_24px_var(--shadow-tint)]">
+          {PACES.map(p => (
+            <button key={p} type="button" onClick={e => tap(p, e.timeStamp)} aria-pressed={sent?.pace === p} className="flex h-11 w-full items-center rounded-[8px] px-3 text-left text-[16px] text-ink hover:bg-fill">
+              {PACE_LABEL[p]}
+            </button>
+          ))}
+          <p className="px-3 pb-1 pt-0.5 text-[13px] text-ink-muted">Only the speaker sees it.</p>
+        </div>
+      )}
       <span role="status" className="sr-only">{said}</span>
     </div>
   )
@@ -199,27 +250,26 @@ function PaceButtons({ onPace, className }: { onPace: (p: Pace) => void; classNa
 // ─── Ask anything (phones) ─────────────────────────────────────────────────
 
 /**
- * Ask anything, on a phone: closed it's one quiet row ("Ask anything · 3
- * questions"); open, a line to type a question (anonymous, 200 characters)
- * and the queue to upvote, most votes first. Answered ones sink, dimmed.
+ * Ask anything, in the dock's sheet: a line to type a question (anonymous,
+ * 200 characters) and the queue to upvote, most votes first. Answered ones
+ * sink, in muted ink.
  */
-export function AskAnything({
+function AskPanel({
   questions,
   voted,
+  shownId,
   onAsk,
   onVote,
 }: {
   questions: PublicQuestion[]
   voted: string[]
-  /** Send it: resolves to an error or Kers' quiet drop message to show, or null when it went. */
+  shownId: string | null
   onAsk: (text: string) => Promise<string | null>
   onVote: (id: string, on: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
-  const waiting = openCount(questions)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!text.trim() || busy) return
@@ -234,50 +284,42 @@ export function AskAnything({
     }
   }
   return (
-    <section aria-label="Ask anything" className="rounded-(--radius-card) border border-border">
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex h-11 w-full items-center gap-2 px-4 text-left">
-        <span className="text-[14px] font-medium text-ink">Ask anything</span>
-        <span className="text-footnote text-ink-muted">· anonymous{questions.length ? ` · ${waiting} ${waiting === 1 ? 'question' : 'questions'}` : ''}</span>
-        <Icon icon={CaretUp} size="sm" className={cn('ml-auto text-ink-muted transition-transform', !open && 'rotate-180')} />
-      </button>
-      {open && (
-        <div className="border-t border-border px-4 pb-4 pt-3">
-          <form onSubmit={submit} className="flex gap-2">
-            <label htmlFor="meet-ask" className="sr-only">Your question</label>
-            <Input id="meet-ask" value={text} onChange={e => setText(e.target.value)} maxLength={QUESTION_MAX} placeholder="Your question" autoComplete="off" className="h-8 min-w-0 flex-1 pointer-coarse:h-11" />
-            <Button type="submit" variant="secondary" disabled={busy || !text.trim()}>{busy ? 'Sending…' : 'Send'}</Button>
-          </form>
-          {note && <p role="status" className="mt-2 text-footnote text-ink-muted">{note}</p>}
-          {questions.length > 0 && (
-            <ul className="mt-3 space-y-1.5">
-              {questions.map(q => {
-                const mine = voted.includes(q.id)
-                return (
-                  // Answered reads as muted ink, not faded opacity (which fell under 3:1).
-                  <li key={q.id} className="flex items-start gap-3 py-1">
-                    <button
-                      type="button"
-                      onClick={() => onVote(q.id, !mine)}
-                      disabled={q.answered && !mine}
-                      aria-pressed={mine}
-                      aria-label={`${mine ? 'Take back your upvote' : 'Upvote'} (${q.votes})`}
-                      className={cn('press-sm hit-area relative inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[12px] tabular', mine ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu')}
-                    >
-                      <Icon icon={CaretUp} size="sm" weight="bold" />
-                      {q.votes}
-                    </button>
-                    <p className={cn('min-w-0 flex-1 pt-1.5 text-[14px] leading-snug text-pretty', q.answered ? 'text-ink-muted' : 'text-ink')}>
-                      {q.text}
-                      {q.answered && <span className="ml-1.5 text-footnote text-ink-muted">· answered</span>}
-                    </p>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
+    <div className="px-(--pad-card) pb-5 pt-4">
+      <form onSubmit={submit} className="flex gap-2">
+        <label htmlFor="meet-ask" className="sr-only">Your question</label>
+        <Input id="meet-ask" value={text} onChange={e => setText(e.target.value)} maxLength={QUESTION_MAX} placeholder="Your question" autoComplete="off" className="h-11 min-w-0 flex-1 text-[16px]" />
+        <Button type="submit" disabled={busy || !text.trim()} className="h-11! px-4!">{busy ? 'Sending…' : 'Send'}</Button>
+      </form>
+      {note && <p role="status" className="mt-2 text-[14px] text-ink-muted">{note}</p>}
+      {questions.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {questions.map(q => {
+            const mine = voted.includes(q.id)
+            return (
+              // Answered reads as muted ink, not faded opacity (which fell under 3:1).
+              <li key={q.id} className="flex items-start gap-3 py-1">
+                <button
+                  type="button"
+                  onClick={() => onVote(q.id, !mine)}
+                  disabled={q.answered && !mine}
+                  aria-pressed={mine}
+                  aria-label={`${mine ? 'Take back your upvote' : 'Upvote'} (${q.votes})`}
+                  className={cn('press-sm inline-flex h-11 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[14px] tabular', mine ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu')}
+                >
+                  <Icon icon={CaretUp} size="sm" weight="bold" />
+                  {q.votes}
+                </button>
+                <p className={cn('min-w-0 flex-1 pt-3 text-[16px] leading-snug text-pretty', q.answered ? 'text-ink-muted' : 'text-ink')}>
+                  {q.text}
+                  {q.answered && <span className="ml-2 text-[14px] text-ink-muted">· answered</span>}
+                  {q.id === shownId && !q.answered && <span className="ml-2 text-[14px] text-ink-muted">· on screen</span>}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -311,7 +353,7 @@ export function QuestionQueue({
   const waiting = openCount(questions)
   return (
     <aside aria-label="Questions from the room" className={cn('flex flex-col rounded-(--radius-card) border border-border bg-parchment', className)}>
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pl-4 pr-1.5">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pl-4 pr-2">
         <p className="text-footnote font-medium text-ink">Questions</p>
         <p className="text-footnote text-ink-muted">{waiting} waiting</p>
         {onClose && <Button variant="ghost" icon={X} onClick={onClose} aria-label="Close questions" className="ml-auto" />}
@@ -324,7 +366,7 @@ export function QuestionQueue({
         ) : (
           <ul className="space-y-3">
             {questions.map(q => (
-              <li key={q.id} className={cn('rounded-(--radius-control) px-2 py-1.5', q.id === shownId && 'bg-fill')}>
+              <li key={q.id} className={cn('rounded-(--radius-control) px-2 py-2', q.id === shownId && 'bg-fill')}>
                 <p className={cn('text-[13px] leading-snug text-pretty', q.answered ? 'text-ink-muted' : 'text-ink')}>{q.text}</p>
                 <div className="mt-1 flex items-center gap-1">
                   <span className="mr-auto inline-flex items-center gap-1 text-footnote tabular text-ink-muted">
@@ -349,37 +391,22 @@ export function QuestionQueue({
   )
 }
 
-/** The question the presenter pulled onto the slide: a quiet card over its foot. The presenter can take it down. */
-export function QuestionOverlay({ question, onDismiss, className }: { question: PublicQuestion; onDismiss?: () => void; className?: string }) {
-  return (
-    <div role="status" className={cn('animate-fade-up flex max-w-[56rem] items-start gap-4 rounded-(--radius-card) border border-border bg-sumi px-6 py-4 shadow-[0_12px_32px_var(--shadow-tint)]', className)}>
-      <div className="min-w-0 flex-1">
-        <p className="eyebrow flex items-center gap-2">
-          <span>From the room</span>
-          <span aria-hidden className="text-ink-muted">·</span>
-          <span className="inline-flex items-center gap-1 tabular"><Icon icon={CaretUp} size="sm" weight="bold" />{question.votes}</span>
-        </p>
-        <p className="mt-1.5 text-[clamp(19px,1.3vw,24px)] font-medium leading-snug text-ink text-pretty">{question.text}</p>
-      </div>
-      {onDismiss && <Button variant="ghost" icon={X} onClick={onDismiss} aria-label="Take the question down" />}
-    </div>
-  )
-}
-
-/** A word cloud's hidden words, under the cloud on the presenter screen: "Hidden (n)", each to bring back. */
+/**
+ * A word cloud's hidden words, under the cloud on the presenter screen:
+ * "Hidden (n)", each to bring back. Nothing until a word is hidden (how to
+ * hide one is in the `?` sheet, and on each word's tooltip).
+ */
 export function HiddenWords({ words, onUnhide, busy }: { words: string[]; onUnhide: (word: string) => void; busy?: boolean }) {
   const [open, setOpen] = useState(false)
+  if (!words.length) return null
   return (
-    <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2 text-footnote text-ink-muted">
-      <span>Tap a word to hide it.</span>
-      {words.length > 0 && (
-        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="press-sm hit-area relative inline-flex h-8 items-center rounded-full px-2 underline-offset-2 hover:text-ink hover:underline">
-          Hidden ({words.length})
-        </button>
-      )}
+    <div className="mt-2 flex shrink-0 flex-wrap items-center gap-2 text-footnote text-ink-muted">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="press-sm hit-area relative inline-flex h-8 items-center rounded-full px-2 underline-offset-2 hover:text-ink hover:underline">
+        Hidden ({words.length})
+      </button>
       {open &&
         words.map(w => (
-          <button key={w} type="button" disabled={busy} onClick={() => onUnhide(w)} title="Show it again" className="press-sm hit-area relative inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-ink-soft line-through decoration-ink-muted/60 hover:text-ink hover:no-underline">
+          <button key={w} type="button" disabled={busy} onClick={() => onUnhide(w)} title="Show it again" className="press-sm hit-area relative inline-flex h-8 items-center gap-2 rounded-full bg-fill px-3 text-ink-soft line-through decoration-ink-muted/60 hover:text-ink hover:no-underline">
             {w}
           </button>
         ))}

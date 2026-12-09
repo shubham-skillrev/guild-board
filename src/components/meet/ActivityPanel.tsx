@@ -1,10 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Bug, ChartBar, CloudSun, Code, Eye, ListNumbers, Play, PuzzlePiece, Target } from '@phosphor-icons/react/dist/ssr'
-import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
-import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/utils/cn'
 import { pollRevealed, type PublicActivity, type RoomKind } from '@/lib/meet/activity'
 import { bossProblem, bossVerdict } from '@/lib/meet/boss'
@@ -13,10 +10,11 @@ import { PollResultTiles, WordCloud } from '@/components/meet/Results'
 import { CountdownRing, useCountdown } from '@/components/meet/CountdownRing'
 import { EXTEND_S } from '@/lib/meet/timer'
 import { isQuiz } from '@/lib/meet/bossStages'
-import { StageQuestion, StageReveal } from '@/components/meet/BossStages'
+import { RightBadge, StageQuestion, StageReveal } from '@/components/meet/BossStages'
 import { HiddenWords } from '@/components/meet/RoomExtras'
 import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 import { AnswerMeter } from '@/components/meet/AnswerMeter'
+import { Keycap } from '@/components/meet/Keycap'
 import { VerdictBanner } from '@/components/meet/PhoneFun'
 import { PointsLine } from '@/components/meet/Scoreboard'
 import type { MyScore } from '@/lib/meet/scoring'
@@ -26,10 +24,9 @@ import { orderPublic } from '@/components/meet/BossStages'
 import { revealPct } from '@/lib/meet/results'
 
 export const KIND_NAME: Record<RoomKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank', ...QUIZ_LABELS }
-const KIND_ICON: Record<RoomKind, PhosphorIcon> = { poll: ChartBar, cloud: CloudSun, boss: Code, predict: Eye, fill: PuzzlePiece, bug: Bug, guess: Target, order: ListNumbers }
 /** The presenter's close button, by kind. */
 export const CLOSE_LABEL: Record<RoomKind, string> = { poll: 'Close voting', cloud: 'Close the cloud', boss: 'Close the round', predict: 'Close answers', fill: 'Close answers', bug: 'Close answers', guess: 'Close answers', order: 'Close answers' }
-const EASE = 'ease-[cubic-bezier(0.23,1,0.32,1)]'
+const EASE = 'ease-(--motion-out)'
 
 type Call = (action: string, payload?: Record<string, unknown>, done?: string) => Promise<unknown>
 
@@ -59,10 +56,11 @@ export function segmentActivity(state: MeetingState, segment: Segment): PublicAc
 
 /**
  * An activity's results on a phone (or a laptop in the room), once it has
- * opened: the same renderers as the shared screen (components/meet/Results.tsx).
- * Poll: the voting tiles with their % and fill, the winner ringed once
- * closed, and this person's own vote marked "you picked" (`mine`). Cloud:
- * the same pastel cloud, smaller. Boss: the pass rate and Kers' verdict.
+ * opened: one verdict (yours, with the XP), then the one thing that answers
+ * it. Poll: the result rows, the winner ringed once closed, your vote marked
+ * "YOU" (`mine`). Cloud: the same pastel cloud, smaller. A quiz: only what
+ * the answer is (the code was on the question). Boss: the pass rate and
+ * Kers' verdict. The counts are said to screen readers, not shown again.
  */
 export function ActivityResults({ activity: a, mine = null, mineValue = null, score = null }: { activity: PublicActivity; mine?: number | null; mineValue?: Record<string, unknown> | null; score?: MyScore['last'] }) {
   const name = KIND_NAME[a.kind]
@@ -73,32 +71,29 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null, sc
     : a.kind === 'cloud' ? `${a.answered} ${a.answered === 1 ? 'person' : 'people'} · ${a.total} ${a.total === 1 ? 'word' : 'words'}`
     : isQuiz(a.kind) ? `${a.answered} answered`
     : `${passed} of ${trying} passed`
+  const share = isQuiz(a.kind) ? revealPct(a.counts, a.kind === 'predict' ? predictPublic(a.config).answer : null, pct) : 0
   // Your own verdict, once it's closed: with the crowd or not (polls), right or not (quizzes).
   const verdict = a.status !== 'closed' ? null
     : a.kind === 'poll' ? pollVerdictFor(mine, a.counts ?? [])
-    : isQuiz(a.kind) ? quizVerdictFor(rightFor(a, mineValue), revealPct(a.counts, a.kind === 'predict' ? predictPublic(a.config).answer : null, (a.tally ?? {}).pct ?? 0), a.answered)
+    : isQuiz(a.kind) ? quizVerdictFor(rightFor(a, mineValue), share, a.answered)
     : null
+  const sub = isQuiz(a.kind) && a.answered ? `${share}% ${a.kind === 'guess' ? 'got within 10%' : 'got it'}` : null
   return (
     <section aria-label={`${name} results`}>
-      {verdict && <VerdictBanner verdict={verdict} points={score?.points} className="mb-5" />}
-      {!verdict && score && a.status === 'closed' && <PointsLine last={score} className="mb-5" />}
-      <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-        <Icon icon={KIND_ICON[a.kind]} size="sm" />
-        <span>{a.status === 'open' ? 'So far' : 'Results'} · <span className="tabular">{summary}</span></span>
-      </p>
-      <div className="mt-3">
-        {a.kind === 'poll' && <PollResultTiles activity={a} size="phone" mine={mine} />}
-        {a.kind === 'cloud' && <WordCloud activity={a} size="phone" />}
-        {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="phone" mine={mineValue} /> : <p className="text-footnote text-ink-muted">The answer shows when time’s up.</p>)}
-        {a.kind === 'boss' && (
-          <div className="flex items-center gap-4">
-            <p className="num shrink-0 text-[26px] font-semibold tracking-[-0.03em] text-matcha-text">{trying ? `${pct}%` : '–'}</p>
-            <p className="rounded-2xl rounded-bl-md border border-border bg-sumi px-3.5 py-2 text-[13px] leading-snug text-ink text-pretty">
-              <span className="sr-only">Kers’ verdict: </span>{bossVerdict(pct, trying)}
-            </p>
-          </div>
-        )}
-      </div>
+      <p className="sr-only">{a.status === 'open' ? 'So far' : 'Results'}: {summary}</p>
+      {verdict && <VerdictBanner verdict={verdict} points={score?.points} graded={isQuiz(a.kind)} sub={sub} className="mb-4" />}
+      {!verdict && score && a.status === 'closed' && <PointsLine last={score} className="mb-4" />}
+      {a.kind === 'poll' && <PollResultTiles activity={a} size="phone" mine={mine} />}
+      {a.kind === 'cloud' && <WordCloud activity={a} size="phone" />}
+      {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="phone" mine={mineValue} scored={false} /> : <p className="text-[16px] text-ink-muted">The answer shows when time’s up.</p>)}
+      {a.kind === 'boss' && (
+        <div className="flex items-center gap-4">
+          <p className="num shrink-0 text-[26px] font-semibold tracking-[-0.03em] text-matcha-text">{trying ? `${pct}%` : '–'}</p>
+          <p className="rounded-2xl rounded-bl-md border border-border bg-sumi px-4 py-2 text-[15px] leading-snug text-ink text-pretty">
+            <span className="sr-only">Kers’ verdict: </span>{bossVerdict(pct, trying)}
+          </p>
+        </div>
+      )}
     </section>
   )
 }
@@ -134,20 +129,20 @@ function rightFor(a: PublicActivity, mine: Record<string, unknown> | null): bool
 
 /**
  * An activity slide on the presenter screen (docs/06-meeting-mode.md,
- * "Slides"): the question big, a live state the whole room can read
- * ("Voting open · 12 of 20 answered", ticking), and the answers as they come
- * in: poll options as coloured tiles with a shape each (the same tiles as on
- * every phone; counts hidden for the first 8 s, so the first votes don't
- * steer the rest), the word cloud, or the Boss Round's pass rate.
+ * "Slides"), content first: the question big at the top left, and in the
+ * top right corner one small cluster, the countdown ring (lib/meet/timer.ts)
+ * with "+30s" and the one saffron "Close voting" (it moves on to the results
+ * slide when that's next; → does the same). Under them, the answers as they
+ * come in: poll options as coloured tiles with a shape each (the same tiles
+ * as on every phone; counts hidden for the first 8 s, so the first votes
+ * don't steer the rest), the word cloud, a quiz stage, or the Boss Round's
+ * pass rate. At the foot, one slim line: the room waking up, "7 of 20 in",
+ * and Kers' quip now and then (AnswerMeter).
  *
  * Arriving on the slide opened it (the server, on goto); leaving closes it.
- * While open, the countdown ring (lib/meet/timer.ts) runs beside the state:
- * at zero the screen pulls the room (`onExpire`) and the server closes it.
- * The presenter's one saffron action is always in view: "Close voting" (it
- * moves on to the results slide when that's next; "close now"), with a quiet
- * "+30s" beside it, "Open" if it hasn't opened, "Show results" once closed,
- * with a quiet "Reopen" beside it.
- * Everything here is counts, words and rates: nothing names anyone.
+ * At zero the screen pulls the room (`onExpire`) and the server closes it.
+ * "Open" if it hasn't opened; "Show results" once closed, a quiet "Reopen"
+ * beside it. Everything here is counts, words and rates: nothing names anyone.
  */
 export function ActivityHero({
   activity: a,
@@ -161,6 +156,7 @@ export function ActivityHero({
   onResults,
   onExpire,
   moderation,
+  quip,
 }: {
   activity: PublicActivity
   /** The slide's one line under the question. */
@@ -178,6 +174,8 @@ export function ActivityHero({
   onExpire?: () => void
   /** A word cloud's moderation (the presenter only). */
   moderation?: Moderation | null
+  /** Kers' line for now (a milestone, the Boss Round's dare), in the answer line. */
+  quip?: string | null
 }) {
   const t = useTicking(a.status === 'open' && a.kind === 'poll', now)
   const countdown = useCountdown(a, now, onExpire)
@@ -185,85 +183,66 @@ export function ActivityHero({
   const ready = a.status === 'ready'
   const problem = a.kind === 'boss' ? bossProblem(a.config) : null
   const verb = a.kind === 'poll' ? 'Voting' : a.kind === 'cloud' ? 'Words' : isQuiz(a.kind) ? 'Answers' : 'The round'
-  const unit = a.kind === 'boss' ? 'trying' : 'answered'
+  const unit = a.kind === 'boss' ? 'tried' : a.kind === 'cloud' ? 'sent words' : 'answered'
 
   return (
     <section aria-label={KIND_NAME[a.kind]} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-11 items-center gap-4">
-        {countdown && <CountdownRing countdown={countdown} size="screen" />}
-        {/* Only the state is live (open / closed), never the running count:
-            a counter announcing every answer drowns out the room. */}
-        <p
-          className={cn(
-            'inline-flex h-11 items-center gap-3 rounded-full px-5 font-mono text-[16px] tabular',
-            open ? 'bg-matcha/[0.1] text-ink dark:bg-matcha/[0.16]' : 'bg-fill text-ink-soft',
-          )}
-        >
-          {open && (
-            <span aria-hidden className="relative flex size-2.5">
-              <span className="absolute inset-0 rounded-full bg-matcha opacity-60 motion-safe:animate-ping" />
-              <span className="relative size-2.5 rounded-full bg-matcha" />
-            </span>
-          )}
-          <span role="status">{ready ? `${KIND_NAME[a.kind]} · not open yet` : `${verb} ${open ? 'open' : 'closed'}`}</span>
-          {!ready && a.kind === 'boss' && (
-            <>
-              <span aria-hidden className="text-ink-muted">·</span>
-              <span>
-                <span className="font-semibold text-ink"><Tween value={a.answered} /></span>
-                {open ? <> of {participants} {unit}</> : <> {a.kind === 'boss' ? 'tried' : 'answered'}</>}
-              </span>
-            </>
-          )}
-        </p>
-        {presenting && (
-          <div className="ml-auto flex items-center gap-2">
-            {open ? (
+      {/* Only the state is live (open / closed), never the running count:
+          a counter announcing every answer drowns out the room. */}
+      <p role="status" className="sr-only">{ready ? `${KIND_NAME[a.kind]}, not open yet` : `${verb} ${open ? 'open' : 'closed'}`}</p>
+      <div className="flex shrink-0 items-start gap-8">
+        <div className="min-w-0 flex-1">
+          <h1 className="max-w-[32ch] text-[clamp(30px,min(2.7vw,5.4vh),52px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt}</h1>
+          {problem ? (
+            <p className="mt-2 max-w-[70ch] text-[clamp(16px,min(1vw,2.4vh),19px)] leading-relaxed text-ink-soft">
+              {problem.description} <span className="whitespace-nowrap rounded-(--radius-control) bg-fill px-2 py-0.5 font-mono text-[0.9em] text-ink">{problem.signature}</span>
+              <span className="text-ink-muted"> · {problem.cases.length} tests</span>
+            </p>
+          ) : cue ? (
+            <p className="mt-2 text-[clamp(17px,min(1.15vw,2.7vh),22px)] text-ink-muted">{cue}</p>
+          ) : null}
+        </div>
+        {/* The live corner: the clock and the presenter's two buttons, nothing else. */}
+        <div data-tour="controls" className="flex shrink-0 items-center gap-2 pt-1">
+          {countdown && <CountdownRing countdown={countdown} size="screen" className="mr-1" />}
+          {presenting ? (
+            open ? (
               <>
-              {/* While it's open the slide can't change (lib/meet/slides.ts navBlocked); the close button says how to move on. */}
-              {countdown && (
-                <Button variant="ghost" disabled={!!busy} onClick={() => call('extend_activity', { activity_id: a.id })} aria-label={`Add ${EXTEND_S} seconds`}>
-                  +{EXTEND_S}s
+                {countdown && (
+                  <Button variant="secondary" data-key="extend" aria-keyshortcuts="T" disabled={!!busy} onClick={() => call('extend_activity', { activity_id: a.id })} aria-label={`Add ${EXTEND_S} seconds`} title={`Add ${EXTEND_S} seconds (T)`} className="gap-2">
+                    +{EXTEND_S}s <Keycap k="T" />
+                  </Button>
+                )}
+                <Button data-key="close" aria-keyshortcuts="C" disabled={!!busy} onClick={onClose} title={`${CLOSE_LABEL[a.kind]} (C)`} className="gap-2">
+                  {CLOSE_LABEL[a.kind]}
+                  {onResults !== undefined && <span className="sr-only">, then show the results</span>}
+                  <Keycap k="C" />
                 </Button>
-              )}
-              <Button size="md" icon={a.kind === 'boss' ? undefined : ArrowRight} disabled={!!busy} onClick={onClose} className="h-12! px-6! text-[17px]!">
-                {CLOSE_LABEL[a.kind]}
-                {onResults !== undefined && <span className="sr-only">, then show the results</span>}
-              </Button>
               </>
             ) : ready ? (
-              <Button icon={Play} disabled={!!busy} onClick={() => call('open_activity', { activity_id: a.id })} className="h-12! px-6! text-[17px]!">
+              <Button disabled={!!busy} onClick={() => call('open_activity', { activity_id: a.id })}>
                 {busy === 'open_activity' ? 'Opening…' : isQuiz(a.kind) ? 'Open it' : `Open the ${KIND_NAME[a.kind].toLowerCase()}`}
               </Button>
             ) : (
               <>
                 <Button variant="ghost" disabled={!!busy} onClick={() => call('open_activity', { activity_id: a.id })}>Reopen</Button>
-                {onResults && <Button icon={ArrowRight} onClick={onResults} className="h-12! px-6! text-[17px]!">Show results</Button>}
+                {onResults && <Button onClick={onResults} title="Show results (→)" className="gap-2">Show results <Keycap k="→" /></Button>}
               </>
-            )}
-          </div>
-        )}
+            )
+          ) : (
+            ready && <span className="text-footnote text-ink-muted">Not open yet</span>
+          )}
+        </div>
       </div>
-      <h1 className="mt-7 max-w-[30ch] text-[clamp(36px,2.7vw,52px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt}</h1>
-      {problem ? (
-        <p className="mt-3 max-w-[70ch] text-[clamp(17px,1vw,19px)] leading-relaxed text-ink-soft">
-          {problem.description} <span className="whitespace-nowrap rounded-(--radius-control) bg-fill px-2 py-0.5 font-mono text-[0.9em] text-ink">{problem.signature}</span>
-          <span className="text-ink-muted"> · {problem.cases.length} tests</span>
-        </p>
-      ) : cue ? (
-        <p className="mt-3 text-[clamp(18px,1.15vw,22px)] text-ink-muted">{cue}</p>
-      ) : null}
-      {/* Only the cloud may shrink to fit (it lays itself out to its box); the rest keep their height and the stage scrolls. */}
-      <div className={cn('flex flex-1 flex-col', isQuiz(a.kind) ? 'mt-6' : 'mt-10', a.kind === 'cloud' && 'min-h-0')}>
+      {/* Only the cloud may shrink to fit (it lays itself out to its box); the rest are sized to the screen's height. */}
+      <div className={cn('flex min-h-0 flex-1 flex-col', isQuiz(a.kind) ? 'mt-[clamp(12px,2.4vh,28px)]' : 'mt-[clamp(16px,3.4vh,40px)]')}>
         {a.kind === 'poll' && <ScreenPoll activity={a} at={t ?? 0} />}
         {a.kind === 'cloud' && <ScreenCloud activity={a} moderation={presenting ? moderation : null} />}
         {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="screen" /> : <StageQuestion activity={a} />)}
         {a.kind === 'boss' && <BossTally activity={a} participants={participants} verdict={false} />}
       </div>
-      {/* The room waking up, one blob per person: the screen's sign of life while answers land. */}
-      {!ready && a.kind !== 'boss' && (
-        <AnswerMeter className="mt-6 shrink-0" answered={a.answered} total={participants} seed={a.id} open={open} unit={a.kind === 'cloud' ? 'sent words' : 'answered'} />
-      )}
+      {/* The room waking up, one tick per person, and Kers' quip: one slim line. */}
+      {!ready && <AnswerMeter className="mt-[clamp(8px,1.8vh,18px)] shrink-0" answered={a.answered} total={participants} seed={a.id} open={open} unit={unit} quip={quip} ticks={a.kind !== 'boss'} />}
     </section>
   )
 }
@@ -278,32 +257,20 @@ export function ActivityHero({
 export function ResultsHero({ activity: a, title, cue, participants, moderation }: { activity: PublicActivity; title: string; cue: string | null; participants: number; moderation?: Moderation | null }) {
   return (
     <section aria-label={`${KIND_NAME[a.kind]} results`} className="flex min-h-0 flex-1 flex-col">
-      <p className="eyebrow flex items-center gap-2.5">
-        <Icon icon={KIND_ICON[a.kind]} size="sm" />
-        <span>{a.kind === 'boss' ? 'Results' : isQuiz(a.kind) ? `${KIND_NAME[a.kind]} · the answer` : a.prompt}</span>
-        <span aria-hidden className="text-ink-muted">·</span>
-        <span className="tabular">{a.answered} {a.kind === 'boss' ? 'tried' : 'answered'}</span>
-      </p>
-      {isQuiz(a.kind) ? (
-        <>
-          {/* The question everyone just answered, then what to talk about. */}
-          <h1 className="mt-3 max-w-[36ch] text-[clamp(34px,2.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt}</h1>
-          {cue && (
-            <p className="mt-3 flex max-w-[60ch] items-baseline gap-3 text-[clamp(18px,1.2vw,22px)] text-ink-soft">
-              <span className="shrink-0 font-mono text-[0.8em] uppercase tracking-[0.12em] text-ink-muted">Talk</span>
-              <span>{cue}</span>
-            </p>
-          )}
-        </>
-      ) : (
-        <h1 className="mt-3 max-w-[36ch] text-[clamp(34px,2.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{cue || title}</h1>
-      )}
-      <div className="mt-8 flex min-h-0 flex-1 flex-col">
+      {/* Every reveal, essentials only: the question as the title, one main thing, the talking point at the foot.
+          (The tiles' and the bug's own badges say how many got it; order, guess and fill put it by the title.) */}
+      <div className="flex items-start justify-between gap-10">
+        <h1 className="max-w-[36ch] text-[clamp(28px,min(2.5vw,5vh),48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt || title}</h1>
+        {(a.kind === 'order' || a.kind === 'guess' || a.kind === 'fill') && <RightBadge activity={a} className="mt-1 shrink-0" />}
+      </div>
+      <p className="sr-only">{a.answered} {a.kind === 'boss' ? 'tried' : 'answered'}</p>
+      <div className="mt-[clamp(14px,3vh,32px)] flex min-h-0 flex-1 flex-col">
         {a.kind === 'poll' && <div className="max-w-[88rem]"><PollResultTiles activity={a} size="screen" final /></div>}
         {a.kind === 'cloud' && <ScreenCloud activity={a} moderation={moderation} />}
-        {isQuiz(a.kind) && <StageReveal activity={a} size="screen" />}
+        {isQuiz(a.kind) && <StageReveal activity={a} size="screen" scored={false} />}
         {a.kind === 'boss' && <BossTally activity={a} participants={participants} verdict />}
       </div>
+      {cue && <p className="mt-[clamp(10px,2vh,20px)] max-w-[60ch] shrink-0 text-[clamp(18px,min(1.3vw,2.9vh),24px)] leading-snug text-ink-soft text-pretty">{cue}</p>}
     </section>
   )
 }
@@ -339,7 +306,7 @@ function BossTally({ activity, participants, verdict }: { activity: PublicActivi
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="grid max-w-[72rem] grid-cols-2 gap-5">
-        <div className="flex flex-col rounded-(--radius-card) border border-matcha/20 bg-matcha/[0.06] px-6 pb-6 pt-5 dark:bg-matcha/[0.1]">
+        <div className="flex flex-col rounded-(--radius-card) border border-border bg-paper px-6 pb-6 pt-5">
           <p className="eyebrow">Passed every test</p>
           {blank ? (
             // "–" until someone passes: a quiet dash at the number's height, not a big 0%.
@@ -353,19 +320,19 @@ function BossTally({ activity, participants, verdict }: { activity: PublicActivi
             </p>
           )}
           <div className="mt-auto pt-6">
-            <div className="h-2.5 overflow-hidden rounded-full bg-fill">
-              <div className={cn('h-full rounded-full bg-matcha transition-[width] duration-[900ms] motion-reduce:transition-none', EASE)} style={{ width: `${blank ? 0 : pct}%` }} />
+            <div className="h-2 overflow-hidden rounded-full bg-fill">
+              <div className={cn('h-full origin-left rounded-full bg-matcha transition-transform duration-[900ms] motion-reduce:transition-none', EASE)} style={{ transform: `scaleX(${blank ? 0 : pct / 100})` }} />
             </div>
           </div>
         </div>
-        <div className="flex flex-col rounded-(--radius-card) border border-indigo-jp/15 bg-indigo-jp/[0.05] px-6 pb-6 pt-5 dark:bg-indigo-jp/[0.09]">
+        <div className="flex flex-col rounded-(--radius-card) border border-border bg-paper px-6 pb-6 pt-5">
           <p className="eyebrow">The room</p>
           <ul aria-hidden className="mt-4 flex flex-wrap content-start gap-2">
             {Array.from({ length: shown }, (_, i) => (
               <li
                 key={i}
                 className={cn(
-                  'size-5 rounded-full transition-colors duration-700',
+                  'size-5 rounded-full transition-colors duration-700 ease-(--motion-out)',
                   i < passedDots ? 'bg-matcha' : i < tryingDots ? 'border-2 border-ink/45' : 'bg-fill-strong',
                 )}
               />
@@ -381,8 +348,8 @@ function BossTally({ activity, participants, verdict }: { activity: PublicActivi
       </div>
       {closed && verdict && (
         <figure className="gb-verdict mt-6 max-w-[46rem]">
-          <figcaption className="eyebrow">Kers’ verdict</figcaption>
-          <blockquote className="mt-2 inline-block rounded-2xl rounded-bl-md border border-border bg-sumi px-5 py-3.5 text-[clamp(20px,1.4vw,26px)] font-medium leading-snug text-ink text-balance">
+          <figcaption className="text-[16px] text-ink-muted">Kers’ verdict</figcaption>
+          <blockquote className="mt-2 inline-block rounded-2xl rounded-bl-md border border-border bg-sumi px-5 py-4 text-[clamp(20px,1.4vw,26px)] font-medium leading-snug text-ink text-balance">
             {bossVerdict(pct, trying)}
           </blockquote>
         </figure>

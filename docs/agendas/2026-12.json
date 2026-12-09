@@ -68,49 +68,6 @@
       }
     },
     {
-      "id": "warmup-guess",
-      "kind": "warmup",
-      "slide": "activity",
-      "section": "Warm-up",
-      "title": "Guess: how tall?",
-      "detail": "",
-      "minutes": 0,
-      "duration_s": 45,
-      "topicIds": [],
-      "cue": "Type or slide. Closest wins.",
-      "prep": {
-        "points": [
-          "45 s."
-        ],
-        "opener": "The Burj Khalifa. How tall, in metres? Closest wins.",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "warmup-guess-results",
-      "kind": "warmup",
-      "slide": "results",
-      "section": "Warm-up",
-      "of": "warmup-guess",
-      "title": "828 m",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [],
-      "cue": "Closest guess: how did you get there?",
-      "prep": {
-        "points": [
-          "Within 10% (745–911 m) counts as right. Source: burjkhalifa.ae, Facts & Figures.",
-          "1 min."
-        ],
-        "opener": "828 metres. Closest guess: how did you get there?",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
       "id": "meme-tools",
       "kind": "custom",
       "slide": "meme",
@@ -401,7 +358,7 @@
         "src": "https://media.giphy.com/media/UeT0nnRnkuaUo/giphy.gif",
         "alt": "A woman staring in confusion while geometry formulas float around her",
         "top": "Me reviewing the 2,000-line PR the agent wrote in four minutes",
-        "caption": "Next: writers or reviewers? · 5 min"
+        "caption": "Next: writers or reviewers? · 7 min"
       },
       "title": "",
       "detail": "",
@@ -421,7 +378,7 @@
         "ef964ee3-2f9e-45d9-862b-10d02a2b0370",
         "72429366-bbb9-4d1a-ada8-04a2a5616b30"
       ],
-      "cue": "Read one, then vote.",
+      "cue": "Pick a question. Talk it out, look it up.",
       "cards": [
         {
           "kind": "post",
@@ -432,21 +389,24 @@
           "postId": "72429366-bbb9-4d1a-ada8-04a2a5616b30"
         },
         {
-          "kind": "side",
-          "label": "Writing still matters",
-          "text": "You can’t review well what you could never have written."
+          "kind": "note",
+          "title": "How did Shopify rebuild its app in 12 weeks?"
         },
         {
-          "kind": "side",
-          "label": "Reviewing is the job",
-          "text": "The skill now is specs, tests and spotting the wrong answer fast."
+          "kind": "note",
+          "title": "Can you review code you could never have written?"
+        },
+        {
+          "kind": "note",
+          "title": "What is spec-driven development?"
         }
       ],
       "prep": {
         "points": [
-          "30 s, then the vote."
+          "Let the room pick a question. Phones can look things up.",
+          "4 min, then the vote."
         ],
-        "opener": "Shopify rebuilt its app with agents writing the code. The team built the checks. Would you take that job?",
+        "opener": "Shopify rebuilt its app in 12 weeks with agents writing the code. The team built the checks. Would you take that job?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -487,7 +447,7 @@
       "prep": {
         "points": [
           "Then: an agent ships a bug at 2 am. Whose name is on the postmortem?",
-          "3 min."
+          "2 min."
         ],
         "opener": "Smallest camp first: what do you see that we don’t?",
         "by": "admin",
@@ -913,19 +873,6 @@
       "options": []
     },
     {
-      "segment": "warmup-guess",
-      "kind": "predict",
-      "prompt": "How tall is the Burj Khalifa?",
-      "options": [],
-      "config": {
-        "mode": "guess",
-        "answer": 828,
-        "min": 0,
-        "max": 2000,
-        "unit": "m"
-      }
-    },
-    {
       "segment": "tools-cloud",
       "kind": "cloud",
       "prompt": "A tool you use that nobody here has heard of",
@@ -1071,7 +1018,7 @@
       "kind": "poll",
       "prompt": "Most fun part?",
       "options": [
-        "Guess the number",
+        "The debate",
         "The quizzes",
         "The Boss Round",
         "The word clouds"

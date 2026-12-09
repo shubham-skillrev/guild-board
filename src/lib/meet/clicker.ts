@@ -7,8 +7,9 @@
  *
  * What the remote's buttons do on a slide, by the same rules the laptop and
  * the server use (./slides.ts navBlocked, resultsAfter): while the slide's
- * own activity is open, Back and Next are off and the activity button
- * closes it (moving on to its results slide when that's next).
+ * own activity is open, Back is off; Next moves on and closes it (to its
+ * results slide when that's next), and the activity button closes it
+ * (moving on to its results slide when that's next, else in place).
  *
  * Pure, imports by path only: runs under `node --test`.
  */
@@ -23,7 +24,7 @@ export interface RemoteNav {
   prev: number | null
   /** Index Next goes to, or null when it's off. */
   next: number | null
-  /** The slide's own activity is open: the slide stays put until it's closed. */
+  /** The slide's own activity is open: Back is held until it's closed (Next closes it). */
   locked: boolean
   /** The activity button: open a ready one, close an open one, reopen a closed one. Null on a slide without its own activity. */
   action: RemoteActivityAction
@@ -48,7 +49,7 @@ export function remoteNav(
   const closeTo = results ? agenda.findIndex(s => s.id === results) : -1
   return {
     prev: !locked && idx > 0 ? idx - 1 : null,
-    next: !locked && idx < agenda.length - 1 ? idx + 1 : null,
+    next: idx < agenda.length - 1 ? idx + 1 : null,
     locked,
     action: !own ? null : activity!.status === 'ready' ? 'open' : activity!.status === 'open' ? 'close' : 'reopen',
     closeTo: closeTo >= 0 ? closeTo : null,

@@ -3,8 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
-import { cloudRows, fillWidth, PHONE_CLOUD, pollTiles, SCREEN_CLOUD, screenPollColumns, phonePollColumns, wordToneIndex } from '@/lib/meet/results'
+import { Check } from '@phosphor-icons/react/dist/ssr'
+import { Icon } from '@/components/ui/Icon'
+import { looksLikeCode } from '@/lib/meet/highlight'
+import { cloudRows, fillWidth, PHONE_CLOUD, pollTiles, SCREEN_CLOUD, screenPollColumns, wordToneIndex } from '@/lib/meet/results'
 import { OptionKey, OptionShape, tileFor } from '@/components/meet/tiles'
+import { CoinBurst } from '@/components/meet/Arcade'
 
 /**
  * Results, drawn the same on the shared screen and on every phone
@@ -14,11 +18,14 @@ import { OptionKey, OptionShape, tileFor } from '@/components/meet/tiles'
  *
  *   PollResultTiles  the voting tiles: each with its % big, a soft fill to
  *                    that level (none at 0%), the winner ringed in saffron
- *                    once the poll has closed, the phone's own "you picked"
+ *                    once the poll has closed, the phone's own "you picked".
+ *                    A phone: always one column, each row shape · text ·
+ *                    its % in a fixed column; the right answer a green edge
+ *                    and ✓, your own pick a small "YOU" chip, inline
  *   WordCloud        the pastel pills, biggest in the middle row
  */
 
-const EASE = 'ease-[cubic-bezier(0.23,1,0.32,1)]'
+const EASE = 'ease-(--motion-out)'
 
 /**
  * Soft colour, one hue per cloud word: the guild's own tokens at low alpha
@@ -60,15 +67,17 @@ export function PollResultTiles({
 }) {
   const screen = size === 'screen'
   const { tiles } = pollTiles(activity.options, activity.counts, mine)
-  const cols = columns ?? (screen ? screenPollColumns(activity.options) : phonePollColumns(activity.options))
+  // A phone is too narrow for two columns of results: always one, full width.
+  const cols = screen ? columns ?? screenPollColumns(activity.options) : 1
   // The fills grow in from nothing once, on arrival.
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     const id = requestAnimationFrame(() => setArmed(true))
     return () => cancelAnimationFrame(id)
   }, [])
+  if (!screen) return <PhoneResultRows tiles={tiles} shown={shown} final={final} correct={correct} armed={armed} />
   return (
-    <ul className={cn('grid', screen ? 'gap-4' : 'gap-2.5')} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <ul className={cn('grid', screen ? 'gap-[clamp(10px,2vh,16px)]' : 'gap-3')} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {tiles.map(t => {
         const tile = tileFor(t.i)
         const quiz = correct !== null
@@ -78,42 +87,83 @@ export function PollResultTiles({
           <li
             key={t.i}
             className={cn(
-              'relative overflow-hidden border transition-[box-shadow,border-color] duration-500',
-              screen ? 'rounded-[22px] border-2' : 'rounded-[16px] border-2',
+              'relative border transition-[box-shadow,border-color] duration-500',
+              screen ? 'rounded-[20px] border-2' : 'rounded-[16px] border-2',
               tile.tile,
-              ring && 'border-saffron ring-2 ring-saffron',
+              ring && (quiz ? 'meet-right border-matcha ring-2 ring-matcha/35' : 'border-saffron ring-2 ring-saffron'),
             )}
           >
             {/* The share fills the tile from the left, in its own colour. 0%: no fill at all. */}
             {shown && fillWidth(t.pct) > 0 && (
-              <span
-                aria-hidden
-                className={cn('absolute inset-y-0 left-0 transition-[width] duration-[900ms] motion-reduce:transition-none', EASE, tile.fill)}
-                style={{ width: `${armed ? fillWidth(t.pct) : 0}%` }}
-              />
+              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
+                <span
+                  className={cn('absolute inset-0 origin-left transition-transform duration-[900ms] motion-reduce:transition-none', EASE, tile.fill)}
+                  style={{ transform: `scaleX(${armed ? fillWidth(t.pct) / 100 : 0})` }}
+                />
+              </span>
             )}
-            <span className={cn('relative flex items-center', screen ? cn('gap-5 pl-4 pr-7', cols === 3 ? 'min-h-[132px]' : cols === 1 ? 'min-h-[84px] py-2.5' : 'min-h-[112px]') : 'min-h-16 gap-3 px-4 py-3')}>
-              {screen ? <OptionKey i={t.i} className={cols === 1 ? 'size-14 rounded-[16px]' : undefined} /> : <OptionShape i={t.i} size={22} />}
+            {/* The arcade look: coins pop off the right answer on the shared screen. */}
+            {ring && quiz && screen && <CoinBurst className="right-28 top-1/2 z-10" spread={140} count={10} />}
+            <span className={cn('relative flex items-center', screen ? cn('gap-5 pl-4 pr-8', cols === 3 ? 'min-h-[clamp(84px,14.5vh,132px)]' : cols === 1 ? 'min-h-[clamp(60px,9.5vh,84px)] py-2' : 'min-h-[clamp(72px,12.5vh,112px)]') : 'min-h-16 gap-3 px-4 py-3')}>
+              <OptionKey i={t.i} size={cols === 1 ? 'row' : 'screen'} />
               <span className="min-w-0 flex-1">
                 <span className={cn('block font-medium leading-snug text-ink text-balance', screen ? 'text-[clamp(21px,1.35vw,26px)] tracking-[-0.015em]' : 'text-[15px]')}>{t.label}</span>
                 {(t.mine || (ring && quiz)) && (
-                  <span className={cn('mt-0.5 block font-mono uppercase tracking-[0.14em] text-ink-muted', screen ? 'text-[12px]' : 'text-[12px]')}>
-                    {[ring && quiz ? 'right answer' : '', t.mine ? 'you picked' : ''].filter(Boolean).join(' · ')}
+                  <span className="mt-1 block text-[16px] text-ink-muted">
+                    {[ring && quiz ? 'Right answer' : '', t.mine ? 'you picked' : ''].filter(Boolean).join(' · ')}
                   </span>
                 )}
               </span>
               <span
                 className={cn(
-                  'num shrink-0 tracking-[-0.03em] transition-opacity duration-500',
+                  'num shrink-0 tracking-[-0.03em] transition-opacity duration-500 ease-(--motion-out)',
                   screen ? 'text-[clamp(28px,2vw,40px)]' : 'text-[24px]',
                   shown ? 'opacity-100' : 'opacity-0',
                   strong && shown ? 'font-semibold text-ink' : 'text-ink-soft',
+                  ring && quiz && 'meet-right-pct',
                 )}
               >
                 {t.pct}%
               </span>
             </span>
             {ring && !quiz && <span className="sr-only">Most votes</span>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** A phone's results: one row per option, the % in its own column, never under the text. */
+function PhoneResultRows({ tiles, shown, final, correct, armed }: { tiles: ReturnType<typeof pollTiles>['tiles']; shown: boolean; final: boolean; correct: number | null; armed: boolean }) {
+  const quiz = correct !== null
+  return (
+    <ul className="grid gap-2">
+      {tiles.map(t => {
+        const tile = tileFor(t.i)
+        const right = quiz && final && t.i === correct
+        const lead = !quiz && final && shown && t.lead
+        return (
+          <li key={t.i} className={cn('relative rounded-[12px] border-2', tile.tile, right && 'meet-right border-matcha ring-2 ring-matcha/35', lead && 'border-saffron ring-2 ring-saffron')}>
+            {shown && fillWidth(t.pct) > 0 && (
+              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
+                <span className={cn('absolute inset-0 origin-left transition-transform duration-[900ms] motion-reduce:transition-none', EASE, tile.fill)} style={{ transform: `scaleX(${armed ? fillWidth(t.pct) / 100 : 0})` }} />
+              </span>
+            )}
+            <span className="relative flex min-h-14 items-center gap-3 py-2 pl-3 pr-3">
+              <OptionShape i={t.i} size={20} className="meet-classic-only" />
+              <OptionKey i={t.i} size="phone" className="meet-arcade-only" />
+              <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug text-ink [overflow-wrap:anywhere]">
+                <span className={cn(quiz && looksLikeCode(t.label) && 'font-mono text-[15px]')}>{t.label}</span>
+                {t.mine && <span className="meet-label ml-2 inline-flex h-5 items-center rounded-[4px] border border-border-strong px-1 align-[2px] text-[12px] leading-none text-ink-soft">you</span>}
+                {right && <span className="sr-only">, the right answer</span>}
+                {lead && <span className="sr-only">, most votes</span>}
+              </span>
+              <span className={cn('flex w-16 shrink-0 items-center justify-end gap-1 transition-opacity duration-500 ease-(--motion-out)', shown ? 'opacity-100' : 'opacity-0')}>
+                {right && <Icon icon={Check} size="sm" weight="bold" className="text-matcha-text" />}
+                <span className={cn('num tabular text-[18px] tracking-[-0.02em]', right ? 'meet-right-pct font-semibold text-ink' : lead ? 'font-semibold text-ink' : 'text-ink-soft')}>{t.pct}%</span>
+              </span>
+            </span>
           </li>
         )
       })}
@@ -164,10 +214,10 @@ export function WordCloud({ activity, size = 'screen', onPick }: { activity: Pic
               <li
                 key={w.word}
                 className={cn(
-                  'gb-word-land whitespace-nowrap rounded-full border px-[0.6em] py-[0.14em] leading-[1.15] tracking-[-0.02em] transition-[font-size,background-color,color,border-color] duration-700 motion-reduce:transition-none',
+                  'meet-word gb-word-land whitespace-nowrap rounded-full border px-[0.6em] py-[0.14em] leading-[1.15] tracking-[-0.02em] transition-[background-color,color,border-color] duration-700 motion-reduce:transition-none',
                   EASE,
                   top
-                    ? cn(tone.top, 'font-semibold text-ink')
+                    ? cn(tone.top, 'meet-word-top font-semibold text-ink')
                     : weight > 0.45
                       ? cn(tone.pill, 'font-semibold text-ink')
                       : weight > 0.15

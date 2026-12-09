@@ -8,6 +8,7 @@ import { openCycle } from '@/lib/guild/cycle'
 import { isBlocked } from '@/lib/meet/profanity'
 import { activityKeyFor, agendaPostIds, hollowRun, meetingLive, phoneAgenda, type Segment } from '@/lib/meeting'
 import { gotoPlan, navBlocked, type ActivityRef } from '@/lib/meet/slides'
+import { lookOf } from '@/lib/meet/theme'
 import { resetActivities, roomOpenTo, rowRehearsing, wipeRehearsal } from '@/lib/meet/liveRehearsal'
 import { meetPosts } from '@/lib/guild/meetingPrep'
 import { cheerAllowed } from '@/lib/meet/boss'
@@ -178,6 +179,8 @@ export async function readRoom(admin: Admin, cycleId: string, row?: MeetingRow |
   const scoring = scoringOn(meeting as Record<string, unknown>)
   const onBoard = scoring ? boardSlide(meeting.agenda, segment) : null
   const board = onBoard ? await readBoard(admin, cycleId, meeting.agenda) : null
+  // The first minutes (nothing opened yet): who just connected, by scoreboard name, for the screen's ticker.
+  const joins = scoring && !activities.some(a => !!a.opened_at) ? await readJoins(admin, cycleId) : null
   return {
     cycleId,
     live: isLive(meeting),
@@ -190,7 +193,23 @@ export async function readRoom(admin: Admin, cycleId: string, row?: MeetingRow |
     ...(timerReady ? {} : { timerReady: false }),
     ...extras,
     ...(scoring ? { scoring: true, scores: board && onBoard ? roomScores(board, onBoard) : null } : {}),
+    look: lookOf(Array.isArray(meeting.agenda) ? (meeting.agenda as Segment[]) : []),
+    ...(joins ? { joins } : {}),
   }
+}
+
+/** The last few scoreboard names to join, oldest first: named and on stage only (a guest's own name never shows). */
+async function readJoins(admin: Admin, cycleId: string): Promise<string[] | null> {
+  const { data, error } = await admin
+    .from('meeting_participants')
+    .select('score_name, joined_at')
+    .eq('cycle_id', cycleId)
+    .eq('off_stage', false)
+    .not('score_name', 'is', null)
+    .order('joined_at', { ascending: false })
+    .limit(5)
+  if (error) return null
+  return (data ?? []).map(r => r.score_name as string).reverse()
 }
 
 /** Send the room to everyone listening, now. */

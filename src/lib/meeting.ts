@@ -1,6 +1,7 @@
 import type { ActivityKind, RoomState } from '@/lib/meet/activity'
 import { cleanDuration } from './meet/timer.ts'
 import { modeOf } from './meet/bossStages.ts'
+import { isMeetTheme, type MeetTheme } from './meet/theme.ts'
 
 /**
  * The monthly meeting: its agenda, the notes taken live, and the recap.
@@ -171,6 +172,8 @@ export interface Segment {
   cards?: Card[]
   /** The presenter's notes: never on the shared screen, and only ever sent to the presenter. */
   prep?: Prep | null
+  /** Meeting mode's look, set from the presenter's Menu; on the first slide only (lib/meet/theme.ts). */
+  look?: MeetTheme
 }
 
 export interface Note {
@@ -380,6 +383,7 @@ export function cleanAgenda(raw: unknown): Segment[] {
       ...(str(r.cue, LIMITS.cue) ? { cue: str(r.cue, LIMITS.cue) } : {}),
       ...(Array.isArray(r.cards) ? { cards: cleanCards(r.cards) } : {}),
       prep: cleanPrep(r.prep),
+      ...(isMeetTheme(r.look) ? { look: r.look } : {}),
     }
   })
 }

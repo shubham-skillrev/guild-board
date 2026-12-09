@@ -25,7 +25,7 @@ type Tone = 'indigo' | 'neutral'
 
 /** Tint, edge and ink per tone: pastel on paper, the token's own hue for the eyebrow. */
 const TONES: Record<Tone, { card: string; ink: string; chip: string }> = {
-  indigo: { card: 'bg-indigo-jp/[0.07] border-indigo-jp/20 dark:bg-indigo-jp/[0.1]', ink: 'text-indigo-text', chip: 'bg-indigo-jp/12 text-indigo-text' },
+  indigo: { card: 'meet-news bg-indigo-jp/[0.07] border-indigo-jp/20 dark:bg-indigo-jp/[0.1]', ink: 'text-indigo-text', chip: 'bg-indigo-jp/12 text-indigo-text' },
   neutral: { card: 'bg-paper border-border', ink: 'text-ink-muted', chip: 'bg-fill text-ink-muted' },
 }
 
@@ -51,7 +51,7 @@ export function SegmentCards({ cards, posts, size, className }: { cards: Card[];
 
   if (size === 'strip') {
     return (
-      <ul aria-label="On this segment" className={cn('flex min-w-0 gap-2.5 overflow-hidden', className)}>
+      <ul aria-label="On this segment" className={cn('flex min-w-0 gap-3 overflow-hidden', className)}>
         {shown.map((c, i) => (
           <li key={i} className={cn('flex h-10 min-w-0 max-w-[22rem] shrink items-center gap-2 rounded-full border px-4 text-[15px]', TONES[tone[i]].card)}>
             <span aria-hidden className={cn('size-2 shrink-0 rounded-full bg-current', TONES[tone[i]].ink)} />
@@ -83,14 +83,14 @@ function stripLabel(c: Extract<Card, { kind: 'news' | 'post' }>, posts: Record<s
   return c.kind === 'news' ? c.title : posts[c.postId]?.title ?? ''
 }
 
-const lift = 'transition-[transform,box-shadow,border-color] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-18px_var(--shadow-tint-strong)]'
+const lift = 'transition-[transform,box-shadow,border-color] duration-200 ease-(--motion-out) motion-safe:hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-18px_var(--shadow-tint-strong)]'
 
 function CardView({ card: c, tone, posts, screen, dense, shownCount }: { card: Extract<Card, { kind: 'news' | 'post' }>; tone: Tone; posts: Record<string, MeetPost>; screen: boolean; dense: boolean; shownCount: number }) {
   const t = TONES[tone]
-  const shell = cn('flex w-full min-w-0 flex-col rounded-(--radius-card) border', t.card, lift, screen ? (dense ? 'px-5 pb-5 pt-4' : 'px-6 pb-6 pt-5') : 'px-4 pb-4 pt-3.5')
-  const eyebrow = cn('font-mono uppercase tracking-[0.14em]', screen ? 'text-[13px]' : 'text-[11px]', t.ink)
-  const title = cn('font-semibold tracking-[-0.018em] text-ink text-balance', screen ? (dense ? 'mt-2.5 text-[21px] leading-[1.25]' : 'mt-3 text-[clamp(21px,1.3vw,25px)] leading-[1.22]') : 'mt-1.5 text-[17px] leading-snug')
-  const body = cn('text-ink-soft text-pretty', screen ? 'mt-2.5 text-[clamp(16px,0.95vw,18px)] leading-[1.5]' : 'mt-1.5 text-[14px] leading-relaxed')
+  const shell = cn('flex w-full min-w-0 flex-col rounded-(--radius-card) border', t.card, lift, screen ? (dense ? 'px-5 pb-4 pt-4' : 'px-6 pb-[clamp(14px,2.4vh,24px)] pt-[clamp(12px,2vh,20px)]') : 'px-4 pb-4 pt-4')
+  const eyebrow = cn('font-mono', screen ? 'text-[14px]' : 'text-[12px]', t.ink)
+  const title = cn('font-semibold tracking-[-0.018em] text-ink text-balance', screen ? (dense ? 'mt-3 text-[21px] leading-[1.25]' : 'mt-3 text-[clamp(21px,1.3vw,25px)] leading-[1.22]') : 'mt-2 text-[17px] leading-snug')
+  const body = cn('text-ink-soft text-pretty', screen ? 'mt-3 text-[clamp(16px,0.95vw,18px)] leading-[1.5]' : 'mt-2 text-[14px] leading-relaxed')
 
   switch (c.kind) {
     case 'news': {
@@ -105,11 +105,11 @@ function CardView({ card: c, tone, posts, screen, dense, shownCount }: { card: E
           <p className={title}>{c.title}</p>
           {c.image && (
             // eslint-disable-next-line @next/next/no-img-element -- the article's own preview picture, hotlinked
-            <img src={c.image} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn('w-full rounded-(--radius-control) border border-border object-cover object-top', screen ? (dense ? 'mt-3 max-h-[150px]' : 'mt-3.5 max-h-[220px]') : 'mt-2.5 max-h-[160px]')} onError={e => { e.currentTarget.style.display = 'none' }} />
+            <img src={c.image} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn('w-full rounded-(--radius-control) border border-border object-cover object-top', screen ? (dense ? 'mt-3 max-h-[min(150px,14vh)]' : 'mt-4 max-h-[min(220px,19vh)]') : 'mt-3 max-h-[160px]')} onError={e => { e.currentTarget.style.display = 'none' }} />
           )}
           {c.why && <p className={body}>{c.why}</p>}
           {c.url && (
-            <p className={cn('mt-auto flex items-center gap-1.5 pt-4 text-ink-muted', screen ? 'text-[14px]' : 'text-[13px]')}>
+            <p className={cn('mt-auto flex items-center gap-2 pt-3 text-ink-muted', screen ? 'text-[14px]' : 'text-[13px]')}>
               <span className="truncate">{host(c.url)}</span>
               <Icon icon={ArrowUpRight} size="sm" />
             </p>
@@ -141,7 +141,7 @@ function CardView({ card: c, tone, posts, screen, dense, shownCount }: { card: E
         </article>
       ) : (
         <a href={`/board/${p.id}`} target="_blank" rel="noopener noreferrer" className={cn(TOPIC_CARD_CLASS, 'press w-full')}>
-          <p className="eyebrow mb-2.5">From the board</p>
+          <p className="eyebrow mb-3">From the board</p>
           {face}
         </a>
       )
@@ -166,13 +166,13 @@ export function SlideText({ cards, size, className }: { cards: Card[]; size: 'sc
           {sides.map((c, i) => (
             <div key={i} className={cn('border-l-2', i % 2 ? 'border-matcha/60' : 'border-vermillion/60', screen ? 'pl-5' : 'pl-3')}>
               <dt className={cn('font-semibold tracking-[-0.015em] text-ink', screen ? 'text-[clamp(22px,1.4vw,27px)]' : 'text-[15px]')}>{c.label}</dt>
-              <dd className={cn('text-ink-soft text-pretty', screen ? 'mt-1.5 text-[clamp(17px,1.05vw,20px)] leading-[1.45]' : 'mt-0.5 text-[13px] leading-snug')}>{c.text}</dd>
+              <dd className={cn('text-ink-soft text-pretty', screen ? 'mt-2 text-[clamp(17px,1.05vw,20px)] leading-[1.45]' : 'mt-0.5 text-[13px] leading-snug')}>{c.text}</dd>
             </div>
           ))}
         </dl>
       )}
       {notes.length > 0 && (
-        <ul className={cn(screen ? 'space-y-2.5' : 'space-y-1.5')}>
+        <ul className={cn(screen ? 'space-y-3' : 'space-y-2')}>
           {notes.map((c, i) => (
             <li key={i} className={cn('flex items-baseline gap-3 text-ink', screen ? 'text-[clamp(20px,1.3vw,25px)]' : 'text-[14px]')}>
               <span aria-hidden className={cn('shrink-0 translate-y-[-0.15em] rounded-full bg-ink-muted/60', screen ? 'size-2' : 'size-1.5')} />

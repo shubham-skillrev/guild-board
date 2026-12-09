@@ -1,6 +1,6 @@
 'use client'
 
-import { Kers } from '@/components/kers/Kers'
+import { MeetKers } from '@/components/meet/PixelKers'
 import type { KersColour } from '@/components/kers/look'
 import { cn } from '@/lib/utils/cn'
 import type { Meme, MemeFace } from '@/lib/meeting'
@@ -25,7 +25,7 @@ export function MemeSlide({ meme, size }: { meme: Meme; size: 'screen' | 'phone'
       <figure className="gb-meme-in flex min-h-0 flex-1 flex-col items-center justify-center">
         {meme.top && <p className={cn('mb-5 max-w-[48ch] text-center font-semibold tracking-[-0.02em] text-ink text-balance', screen ? 'text-[clamp(28px,2.1vw,40px)] leading-[1.2]' : 'text-[19px] leading-snug')}>{meme.top}</p>}
         {/* eslint-disable-next-line @next/next/no-img-element -- a local file, an upload or a GIF host's link; any size, animated */}
-        <img src={meme.src} alt={meme.alt || 'A meme'} referrerPolicy="no-referrer" className={cn('min-h-0 rounded-(--radius-card) border border-border object-contain', screen ? (meme.top ? 'max-h-[54vh]' : 'max-h-[64vh]') + ' max-w-full' : 'max-h-[52vh] w-full')} />
+        <img src={meme.src} alt={meme.alt || 'A meme'} referrerPolicy="no-referrer" className={cn('min-h-0 rounded-(--radius-card) border border-border object-contain', screen ? (meme.top ? 'max-h-[52vh]' : 'max-h-[62vh]') + ' max-w-full' : 'max-h-[52vh] w-full')} />
         {meme.caption && <figcaption className={cn('mt-6 text-center font-semibold tracking-[-0.02em] text-ink text-balance', screen ? 'text-[clamp(26px,1.9vw,36px)]' : 'text-[20px]')}>{meme.caption}</figcaption>}
       </figure>
     )
@@ -41,9 +41,9 @@ export function MemeSlide({ meme, size }: { meme: Meme; size: 'screen' | 'phone'
               className={cn('gb-meme-in flex flex-col items-center rounded-(--radius-card) border text-center', PANEL[i % 2], screen ? 'px-10 pb-10 pt-8' : 'px-3 pb-4 pt-3')}
               style={{ animationDelay: `${i * 450}ms` }}
             >
-              {p.label && <p className={cn('font-mono uppercase tracking-[0.16em] text-ink-muted', screen ? 'text-[15px]' : 'text-[12px]')}>{p.label}</p>}
-              <Kers size={screen ? 190 : 72} expression={p.face} colour={COLOUR[p.face] ?? 'smug'} motion={i === panels.length - 1 ? 'hop' : 'idle'} className={screen ? 'mt-6' : 'mt-2'} />
-              <p className={cn('font-semibold tracking-[-0.025em] text-ink text-balance', screen ? 'mt-7 text-[clamp(28px,2.1vw,40px)] leading-[1.15]' : 'mt-2.5 text-[15px] leading-snug')}>{p.text}</p>
+              {p.label && <p className={cn('font-mono text-ink-muted', screen ? 'text-[16px]' : 'text-[12px]')}>{p.label}</p>}
+              <MeetKers size={screen ? 190 : 72} expression={p.face} colour={COLOUR[p.face] ?? 'smug'} motion={i === panels.length - 1 ? 'hop' : 'idle'} className={screen ? 'mt-6' : 'mt-2'} />
+              <p className={cn('font-semibold tracking-[-0.025em] text-ink text-balance', screen ? 'mt-7 text-[clamp(28px,2.1vw,40px)] leading-[1.15]' : 'mt-3 text-[15px] leading-snug')}>{p.text}</p>
             </div>
           ))}
         </div>

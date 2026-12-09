@@ -1,0 +1,68 @@
+/*
+ * The podium's upgrade (KersUpgrade.tsx), about 1.2 s, once per mount:
+ *   0–300 ms     pixel Kers hops (whole pixels, steps)
+ *   300–800 ms   his pixels break apart and scatter outward in 4 steps
+ *   450–850 ms   smooth Kers fades and scales in from the centre
+ *   850–1200 ms  smooth Kers does a happy hop
+ * Reduced motion: a straight 400 ms crossfade, no scatter.
+ */
+
+.stage {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* The whole pixel Kers: a hop, then gone (his pieces take over). Lengths are his pixels (SVG user units). */
+.intact { animation: u-intact 1200ms steps(1, end) both; }
+@keyframes u-intact {
+  0% { transform: none; opacity: 1; }
+  7% { transform: translateY(-2px); }
+  14% { transform: translateY(-3px); }
+  20% { transform: translateY(-1px); }
+  25% { transform: none; opacity: 1; }
+  26%, 100% { opacity: 0; }
+}
+
+/* His pieces: shown at 300 ms, each flies out along its own line in four steps and fades. */
+.shards { opacity: 0; animation: u-shards 1200ms steps(1, end) both; }
+@keyframes u-shards {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  68%, 100% { opacity: 0; }
+}
+.shard { animation: u-shard 500ms steps(4, end) 300ms both; }
+@keyframes u-shard {
+  from { transform: none; opacity: 1; }
+  to { transform: translate(var(--sx), var(--sy)); opacity: 0.2; }
+}
+
+/* Smooth Kers: in from the centre, then a happy hop. */
+.smooth {
+  transform-origin: 50% 70%;
+  animation: u-smooth 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes u-smooth {
+  0%, 37% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1); }
+  76% { transform: scale(1.07, 0.9); }
+  87% { transform: translateY(-16%) scale(0.95, 1.06); }
+  95% { transform: translateY(0) scale(1.06, 0.93); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* globals.css cuts every animation to 0.01ms under reduced motion; the crossfade keeps its 400 ms. */
+@media (prefers-reduced-motion: reduce) {
+  .intact { animation: u-fade-out 400ms linear both; animation-duration: 400ms !important; }
+  .shards { display: none; }
+  .smooth { animation: u-fade-in 400ms linear both; animation-duration: 400ms !important; }
+}
+:global(:root.reduce-motion) .intact { animation: u-fade-out 400ms linear both; animation-duration: 400ms !important; }
+:global(:root.reduce-motion) .shards { display: none; }
+:global(:root.reduce-motion) .smooth { animation: u-fade-in 400ms linear both; animation-duration: 400ms !important; }
+@keyframes u-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes u-fade-in { from { opacity: 0; } to { opacity: 1; } }

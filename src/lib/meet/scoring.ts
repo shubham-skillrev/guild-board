@@ -279,8 +279,17 @@ export interface MyScore {
   rank?: { rank: number; of: number; points: number; passed: boolean } | null
 }
 
+/**
+ * The big screen's rows, ranked among themselves: someone off the stage leaves no gap, so the
+ * podium always reads 1st, 2nd, 3rd. Ties keep sharing a place. (Their phone keeps the true rank.)
+ */
 export function publicTop(rows: StandingRow[], n: number): PublicStanding[] {
-  return onStage(rows, n).map(r => ({ rank: r.rank, name: r.nickname!, points: r.points, ...(r.badges.includes('passed') ? { passed: true } : {}) }))
+  const shown = onStage(rows, n)
+  return shown.map((r, i) => {
+    let at = i
+    while (at > 0 && shown[at - 1].rank === r.rank) at--
+    return { rank: at + 1, name: r.nickname!, points: r.points, ...(r.badges.includes('passed') ? { passed: true } : {}) }
+  })
 }
 
 /** How many the standings slide and the podium put on the big screen. */
@@ -305,21 +314,21 @@ export function ordinal(n: number): string {
   }
 }
 
-/** "1,234 points", "1 point". */
+/** "1,234 XP": meeting mode calls points XP (the arcade theme); the data stays `points`. */
 export function pointsText(n: number): string {
-  return `${n.toLocaleString('en-US')} ${n === 1 ? 'point' : 'points'}`
+  return `${n.toLocaleString('en-US')} XP`
 }
 
-/** The podium as one sentence for screen readers: "1st sleepy-otter, 2,350 points. 2nd …". */
+/** The podium as one sentence for screen readers: "1st sleepy-otter, 2,350 XP. 2nd …". */
 export function podiumText(rows: PublicStanding[]): string {
   if (!rows.length) return 'Nobody on the podium yet.'
   return rows.map(r => `${ordinal(r.rank)} ${r.name}, ${pointsText(r.points)}${r.passed ? ', passed the Boss Round' : ''}.`).join(' ')
 }
 
-/** The phone's line after a scored activity closes: "+250 · right", "+100 · took part". */
+/** The phone's line after a scored activity closes: "+250 XP · right", "+100 XP · took part". */
 export function pointsLine(s: { points: number; correct: boolean | null; passed?: boolean }): string {
   const what = s.correct === true ? 'right' : s.correct === false ? 'not this time' : s.passed ? 'passed' : 'took part'
-  return `+${s.points} · ${what}`
+  return `+${s.points} XP · ${what}`
 }
 
 // ─── Scoreboard names ──────────────────────────────────────────

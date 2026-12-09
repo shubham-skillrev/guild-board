@@ -154,7 +154,7 @@ export async function setScorePrefs(admin: Admin, cycleId: string, participantId
   if (!Object.keys(patch).length) return { ok: false, status: 400, error: 'Nothing to change.' }
   const { error } = await admin.from('meeting_participants').update(patch).eq('id', participantId).eq('cycle_id', cycleId)
   if (error?.code === '23505') return { ok: false, status: 409, error: 'That name is taken.' }
-  if (error) return { ok: false, status: missing052(error) ? 503 : 500, error: missing052(error) ? 'Points aren’t set up yet.' : 'Could not save that. Try again.' }
+  if (error) return { ok: false, status: missing052(error) ? 503 : 500, error: missing052(error) ? 'XP isn’t set up yet.' : 'Could not save that. Try again.' }
   cache.delete(cycleId)
   return { ok: true }
 }

@@ -9,6 +9,7 @@ import { OUTCOME_LABELS } from '@/lib/constants'
 import { cleanAgenda, cleanCards, cleanMeme, cleanUrl, LIMITS, recapDue, sectionsOf, type Card, type Meeting, type Prep, type Segment } from '@/lib/meeting'
 import { AGENDA_SCHEMA, AGENDA_SYSTEM, exampleFor, type ReferenceAgenda } from '@/lib/meetingPrompts'
 import { prepFromDraft, withPrep } from '@/lib/meet/notesEdit'
+import { isMeetTheme, withLook } from '@/lib/meet/theme'
 import { readBoard } from '@/lib/meet/scoreboard'
 import { ordinal, PODIUM_TOP, publicTop } from '@/lib/meet/scoring'
 import reference from '../../../docs/agendas/2026-11.json'
@@ -108,6 +109,19 @@ export async function saveSegmentPrep(cycleId: string, segmentId: unknown, raw: 
   const next = old ? withPrep(stored, segmentId, { ...prep, ask: old.prep?.ask ?? [] }) : null
   if (!next) return { error: 'That slide isn’t in the agenda any more.', status: 404 }
   const { error } = await saveMeeting(cycleId, { agenda: next })
+  return { error: error?.message ?? null, status: error ? 500 : undefined }
+}
+
+/**
+ * Meeting mode's look from the presenter's Menu (lib/meet/theme.ts): kept on
+ * the stored agenda's first slide, nothing else touched. Allowed while live:
+ * it's how the room looks, not what's in it.
+ */
+export async function saveLook(cycleId: string, raw: unknown): Promise<{ error: string | null; status?: number }> {
+  if (!isMeetTheme(raw)) return { error: 'No such look.', status: 400 }
+  const stored = await storedAgenda(cycleId)
+  if (!stored.length) return { error: 'Save an agenda first.', status: 400 }
+  const { error } = await saveMeeting(cycleId, { agenda: withLook(stored, raw) })
   return { error: error?.message ?? null, status: error ? 500 : undefined }
 }
 

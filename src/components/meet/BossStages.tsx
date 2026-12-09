@@ -2,8 +2,9 @@
 
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
-import { bugConfig, codeLines, fillPublic, formatGuess, guessBins, guessConfig, guessStats, predictPublic, quizVerdict, splitBlanks } from '@/lib/meet/bossStages'
+import { bugConfig, codeLines, fillPublic, formatGuess, guessBins, guessConfig, guessStats, predictPublic, splitBlanks } from '@/lib/meet/bossStages'
 import { PollResultTiles } from '@/components/meet/Results'
+import { CoinBurst, PixelCoin } from '@/components/meet/Arcade'
 import { revealPct } from '@/lib/meet/results'
 import { OptionKey, tileFor } from '@/components/meet/tiles'
 import { highlight, longestLine, looksLikeCode, type TokenKind } from '@/lib/meet/highlight'
@@ -17,8 +18,9 @@ import { highlight, longestLine, looksLikeCode, type TokenKind } from '@/lib/mee
  *                  picks, or (closed) the right tokens
  *   StageQuestion  the screen while it runs: the code and the tiles (predict)
  *                  or the gaps and the chips (fill). No counts, no answer
- *   StageReveal    after it: % right, Kers' line, the right tile ringed
- *                  (predict) or the gaps filled in (fill). Anonymous
+ *   StageReveal    after it: the right tile ringed (predict) or the gaps
+ *                  filled in (fill). Anonymous. A phone: only the answer,
+ *                  compact (PhoneReveal)
  *   BugLines       spot the bug: numbered lines, raised (tappable on a
  *                  phone); at the reveal the bug and its fix, diff style
  *   OrderPieces    order the lines: the shuffled lines; at the reveal the
@@ -50,8 +52,10 @@ const TOKEN_CLASS: Record<TokenKind, string> = {
  * characters is kept whole, so a line too long for its box wraps at a space,
  * never after the hyphen in `--soft`.
  */
-/** A fill-the-blank chip: a raised key, so it reads as something to tap (screen and phone look the same). */
-export const CHIP = 'inline-flex items-center justify-center rounded-[14px] border-2 border-ink/15 border-b-[5px] bg-paper font-mono text-ink'
+/** A fill-the-blank chip on a phone: a key, so it reads as something to tap. */
+export const CHIP = 'meet-keycap inline-flex items-center justify-center rounded-[12px] border-2 border-ink/15 border-b-[4px] bg-paper font-mono text-ink'
+/** The same chips on the shared screen: flat (the screen doesn't press). */
+const CHIP_FLAT = 'inline-flex items-center justify-center rounded-[8px] border border-border-strong bg-paper font-mono text-ink'
 
 export function Highlighted({ code }: { code: string }) {
   return (
@@ -72,20 +76,21 @@ export function Highlighted({ code }: { code: string }) {
  * below the floor the lines wrap rather than scroll out of view.
  */
 const FIT = {
-  screen: { min: 17, max: 28, pad: 28, cls: 'px-7 py-6' },
-  phone: { min: 12, max: 14, pad: 14, cls: 'px-3.5 py-3' },
+  // The screen's ceiling follows its height too, so a projector's 720 px fits the code without a scroll.
+  screen: { min: 15, max: 'min(28px, 3.3vh)', pad: 28, cls: 'px-7 py-[clamp(14px,2.6vh,24px)]' },
+  phone: { min: 12, max: '14px', pad: 14, cls: 'px-4 py-3' },
 } as const
 
-export function fitStyle(size: Size, chars: number, max: number = FIT[size].max): React.CSSProperties {
+export function fitStyle(size: Size, chars: number, max: string = FIT[size].max): React.CSSProperties {
   const f = FIT[size]
-  return { fontSize: `clamp(${f.min}px, calc((100cqi - ${f.pad * 2 + 2}px) / ${(chars * 0.61).toFixed(2)}), ${max}px)` }
+  return { fontSize: `clamp(${f.min}px, calc((100cqi - ${f.pad * 2 + 2}px) / ${(chars * 0.61).toFixed(2)}), ${max})` }
 }
 
 /** Code as a list of rows (spot the bug, order the lines) stays smaller on the screen: up to 12 rows must fit the stage. */
-export const ROWS_MAX = 23
+export const ROWS_MAX = 'min(23px, 2.75vh)'
 export const rowsFit = (size: Size, chars: number) => fitStyle(size, chars, size === 'screen' ? ROWS_MAX : FIT.phone.max)
-const ROW = { screen: 'gap-4 px-4 py-1', phone: 'min-h-11 gap-2.5 px-2.5 py-2' } as const
-const ROWS_GAP = { screen: 'space-y-1.5', phone: 'space-y-1.5' } as const
+const ROW = { screen: 'gap-4 px-4 py-[clamp(2px,0.5vh,4px)]', phone: 'min-h-11 gap-2 px-3 py-2' } as const
+const ROWS_GAP = { screen: 'space-y-[clamp(4px,0.8vh,8px)]', phone: 'space-y-2' } as const
 
 const PRE = 'whitespace-pre-wrap [overflow-wrap:break-word] rounded-(--radius-card) border border-border bg-sumi font-mono text-ink [tab-size:2]'
 
@@ -135,7 +140,7 @@ export function BlankCode({
           const gap = (
             <span
               className={cn(
-                'mx-0.5 inline-block min-w-[5ch] rounded-[6px] border-2 px-1.5 text-center align-baseline leading-[1.35] transition-colors duration-200',
+                'mx-0.5 inline-block min-w-[5ch] rounded-[6px] border-2 px-2 text-center align-baseline leading-[1.35] transition-colors duration-200',
                 t ? (right ? 'border-matcha bg-matcha/[0.14] text-ink' : 'border-ink/40 bg-fill text-ink') : 'border-dashed border-ink/40 text-ink-muted',
                 active === i && !t && 'gb-gap-pulse border-solid border-ink bg-paper text-ink',
               )}
@@ -176,10 +181,10 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
     return (
       <div className={cn('grid max-w-[96rem] items-start gap-10', longestLine(code) > 40 ? 'grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]')}>
         <CodeBlock code={code} size="screen" />
-        <ul className="grid grid-cols-1 gap-2.5">
+        <ul className="grid grid-cols-1 gap-3">
           {a.options.map((o, i) => (
-            <li key={i} className={cn('flex min-h-[72px] items-center gap-5 rounded-[22px] border-2 py-2 pl-3 pr-6', tileFor(i).tile)}>
-              <OptionKey i={i} className="size-12 rounded-[14px]" />
+            <li key={i} className={cn('flex min-h-[clamp(52px,8vh,72px)] items-center gap-5 rounded-[16px] border-2 py-2 pl-3 pr-6', tileFor(i).tile)}>
+              <OptionKey i={i} size="row" />
               <span className={cn('text-[clamp(20px,1.3vw,26px)] leading-snug text-ink text-balance', looksLikeCode(o) ? 'font-mono' : 'font-medium tracking-[-0.01em]')}>{o}</span>
             </li>
           ))}
@@ -192,9 +197,9 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
     <div className="max-w-[80rem]">
       <BlankCode code={f.code} size="screen" />
       {f.chips.length > 0 && (
-        <ul aria-label="Chips on every phone" className="mt-6 flex flex-wrap gap-3">
+        <ul aria-label="Chips on every phone" className="mt-[clamp(12px,2.4vh,24px)] flex flex-wrap gap-3">
           {f.chips.map(c => (
-            <li key={c} className={cn(CHIP, 'h-14 px-6 text-[clamp(19px,1.25vw,24px)]')}>
+            <li key={c} className={cn(CHIP_FLAT, 'h-[clamp(44px,7vh,56px)] px-6 text-[clamp(19px,1.25vw,24px)]')}>
               {c}
             </li>
           ))}
@@ -204,80 +209,147 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
   )
 }
 
-/** The score: % right, how many of how many, and Kers' line. */
-export function QuizScore({ activity: a, size, pct: shown, stacked }: { activity: PublicActivity; size: Size; /** The right tile's own share, so the score and the tile never disagree by a rounding. */ pct?: number; /** Kers' line under the number (a narrow column). */ stacked?: boolean }) {
+/**
+ * The share that got it, as a small badge on the right answer (the shared
+ * screen's reveal): "61% right". The arcade look gilds it and pops coins.
+ */
+export function RightBadge({ activity: a, className }: { activity: PublicActivity; className?: string }) {
+  const { answered = a.answered, pct: tallied = 0 } = a.tally ?? {}
+  const pct = a.kind === 'predict' ? revealPct(a.counts, predictPublic(a.config).answer, tallied) : tallied
+  const label = a.kind === 'guess' ? 'within 10%' : a.kind === 'bug' ? 'found it' : 'right'
+  return (
+    <span className={cn('meet-right-pct hud relative inline-flex h-8 items-center gap-2 whitespace-nowrap text-[clamp(18px,1.3vw,24px)] text-matcha-text', className)}>
+      {answered > 0 && pct > 0 && <PixelCoin size={20} className="meet-arcade-only" />}
+      {answered ? `${pct}% ${label}` : `Nobody ${a.kind === 'guess' ? 'guessed' : 'answered'}`}
+      {answered > 0 && pct > 0 && <CoinBurst className="left-1/2 top-1/2" spread={110} count={8} fan="left" />}
+    </span>
+  )
+}
+
+/**
+ * The score: % right and how many of how many. Just the number: the shared
+ * screen puts it beside the question (ResultsHero), each phone has its own
+ * verdict line, and Kers reacts in his corner.
+ */
+export function QuizScore({ activity: a, size, className }: { activity: PublicActivity; size: Size; className?: string }) {
   const label = a.kind === 'guess' ? 'within 10%' : 'got it right'
   const { correct = 0, answered = a.answered, pct: tallied = 0 } = a.tally ?? {}
-  const pct = shown ?? tallied
+  // Predict: the right tile's own share, so the score and the tile never disagree by a rounding.
+  const pct = a.kind === 'predict' ? revealPct(a.counts, predictPublic(a.config).answer, tallied) : tallied
   const screen = size === 'screen'
   return (
-    <div className={cn('flex', stacked ? 'flex-col items-start gap-5' : 'items-center', !stacked && (screen ? 'gap-8' : 'gap-4'))}>
-      <p className={cn('num shrink-0 tracking-[-0.04em] text-ink', screen ? 'text-[clamp(64px,5vw,96px)] leading-[0.95]' : 'text-[26px] font-semibold')}>
-        {answered ? `${pct}%` : '–'}
-        <span className={cn('block font-mono font-normal uppercase tracking-[0.14em] text-ink-muted', screen ? 'mt-2 text-[13px]' : 'text-[12px]')}>
-          {label} · <span className="tabular">{correct} of {answered}</span>
-        </span>
-      </p>
-      <p className={cn('rounded-2xl rounded-bl-md border border-border bg-sumi leading-snug text-ink text-pretty', screen ? 'px-5 py-3.5 text-[clamp(19px,1.3vw,24px)] font-medium' : 'px-3.5 py-2 text-[13px]')}>
-        <span className="sr-only">Kers: </span>
-        {quizVerdict(pct, answered, a.kind)}
-      </p>
+    <p className={cn('num shrink-0 tracking-[-0.04em] text-ink', screen ? 'text-[clamp(44px,min(4.4vw,8vh),84px)] leading-[0.95]' : 'text-[26px] font-semibold', className)}>
+      {answered ? `${pct}%` : '–'}
+      <span className={cn('block font-sans font-normal tracking-normal text-ink-muted', screen ? 'mt-2 text-[16px]' : 'text-[14px]')}>
+        {label} · <span className="tabular">{correct} of {answered}</span>
+      </span>
+    </p>
+  )
+}
+
+/**
+ * A quiz stage once it has closed: the score, then the right answer. A
+ * phone gets PhoneReveal, `mine` (what this person picked) marked there.
+ */
+export function StageReveal({ activity: a, size, mine = null, scored = true }: { activity: PublicActivity; size: Size; mine?: Record<string, unknown> | null; /** False: the score is drawn elsewhere (the screen's title row). */ scored?: boolean }) {
+  const screen = size === 'screen'
+  if (!screen) return <PhoneReveal activity={a} mine={mine} />
+  const score = scored ? <QuizScore activity={a} size={size} /> : null
+  if (a.kind === 'bug') return <BugReveal activity={a} mine={mine} />
+  if (a.kind === 'order') return <OrderReveal activity={a} size={size} mine={mine} score={score} />
+  if (a.kind === 'guess') return <GuessReveal activity={a} size={size} mine={mine} score={score} />
+  if (a.kind === 'predict') {
+    const { answer } = predictPublic(a.config)
+    return (
+      <div className="flex min-h-0 flex-col gap-[clamp(12px,2.6vh,32px)]">
+        {score}
+        {/* Just the tiles, the right one marked (the code was on the question slide). */}
+        <div className="max-w-[88rem]"><PollResultTiles activity={a} size={size} correct={answer} /></div>
+      </div>
+    )
+  }
+  const f = fillPublic(a.config)
+  return (
+    <div className="flex min-h-0 flex-col gap-[clamp(12px,3vh,32px)]">
+      {score}
+      <BlankCode code={f.code} size={size} filled={f.answers ?? []} right className="max-w-[80rem]" />
     </div>
   )
 }
 
 /**
- * A quiz stage once it has closed: the score, then the right answer. On a
- * phone, `mine` is what this person picked (predict: the tile; fill: their
- * tokens), marked "you picked" / right or not.
+ * A quiz's answer on a phone, compact: only what the answer is. They saw
+ * the code on the question and the verdict sits above this, so: predict,
+ * the result rows (yours marked); bug, the line and its fix; order, the
+ * right order; fill, the right words; guess, the strip with the answer and
+ * yours.
  */
-export function StageReveal({ activity: a, size, mine = null }: { activity: PublicActivity; size: Size; mine?: Record<string, unknown> | null }) {
-  const screen = size === 'screen'
-  if (a.kind === 'bug') return <BugReveal activity={a} size={size} mine={mine} />
-  if (a.kind === 'order') return <OrderReveal activity={a} size={size} mine={mine} />
-  if (a.kind === 'guess') return <GuessReveal activity={a} size={size} mine={mine} />
+function PhoneReveal({ activity: a, mine }: { activity: PublicActivity; mine: Record<string, unknown> | null }) {
+  const rows = (lines: string[], chars: number, body: React.ReactNode) => (
+    <div className="@container min-w-0">
+      <ol aria-label="The answer" className={cn('font-mono leading-[1.5] text-ink [tab-size:2]', ROWS_GAP.phone)} style={rowsFit('phone', Math.max(10, chars, ...lines.map(l => l.length)) + 5)}>{body}</ol>
+    </div>
+  )
   if (a.kind === 'predict') {
-    const { code, answer } = predictPublic(a.config)
-    const picked = typeof mine?.option === 'number' ? mine.option : null
-    const share = revealPct(a.counts, answer, (a.tally ?? {}).pct ?? 0)
-    // Short code sits beside the tiles; a long line gets the full width, tiles 2×2 under it.
-    const wide = longestLine(code) > 40
+    const { answer } = predictPublic(a.config)
+    return <PollResultTiles activity={a} size="phone" correct={answer} mine={typeof mine?.option === 'number' ? mine.option : null} />
+  }
+  if (a.kind === 'bug') {
+    const c = bugConfig(a.config)
+    const line = c.answer !== null ? codeLines(c.code)[c.answer - 1] ?? '' : ''
+    if (c.answer === null) return null
+    const indent = line.match(/^\s*/)?.[0] ?? ''
+    return rows([line.trim(), c.fix ?? ''], 0, (
+      <>
+        <li><PieceRow text={line.trim()} size="phone" n={c.answer} tone="bug"><span className="shrink-0 self-center font-sans text-[12px] text-vermillion-text">bug</span></PieceRow></li>
+        {c.fix && <li><PieceRow text={(indent + c.fix).trim()} size="phone" n="+" tone="right"><span className="shrink-0 self-center font-sans text-[12px] text-matcha-text">fix</span></PieceRow></li>}
+      </>
+    ))
+  }
+  if (a.kind === 'order') {
+    const lines = orderPublic(a.config).lines ?? []
+    return rows(lines, 0, lines.map((l, i) => <li key={i}><PieceRow text={l} size="phone" n={i + 1} tone="right" /></li>))
+  }
+  if (a.kind === 'fill') {
+    const answers = fillPublic(a.config).answers ?? []
     return (
-      <div className={cn('flex min-h-0 flex-col', screen ? (wide ? 'gap-6' : 'gap-8') : 'gap-4')}>
-        <QuizScore activity={a} size={size} pct={share} />
-        <div className={cn(screen ? (wide ? 'flex max-w-[96rem] flex-col gap-5' : 'grid max-w-[96rem] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-8') : 'space-y-3')}>
-          <CodeBlock code={code} size={size} />
-          <PollResultTiles activity={a} size={size} correct={answer} mine={picked} columns={screen ? (wide ? 2 : 1) : undefined} />
-        </div>
-      </div>
+      <ol aria-label="The right words" className="flex flex-wrap gap-2">
+        {answers.map((w, i) => (
+          <li key={i} className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border-2 border-matcha/60 bg-matcha/[0.12] px-3 font-mono text-[16px] text-ink">
+            {answers.length > 1 && <span className="font-sans text-[13px] tabular text-ink-muted">{i + 1}</span>}
+            {w}
+          </li>
+        ))}
+      </ol>
     )
   }
-  const f = fillPublic(a.config)
-  const tokens = Array.isArray(mine?.tokens) ? (mine.tokens as unknown[]).map(String) : null
-  const right = !!tokens && !!f.answers && f.answers.length === tokens.length && f.answers.every((x, i) => x === tokens[i])
+  // Guess: the strip says it all; one line with the answer and yours.
+  const g = guessConfig(a.config)
+  const own = typeof mine?.value === 'number' ? mine.value : null
+  const st = guessStats(a.guesses ?? [], g.answer)
   return (
-    <div className={cn('flex min-h-0 flex-col', screen ? 'gap-8' : 'gap-4')}>
-      <QuizScore activity={a} size={size} />
-      <BlankCode code={f.code} size={size} filled={f.answers ?? []} right className={screen ? 'max-w-[80rem]' : undefined} />
-      {tokens && (
-        <p className="text-footnote text-ink-soft">
-          You filled <span className="font-mono text-ink">{tokens.join(', ')}</span>: {right ? 'right.' : 'not quite.'}
-        </p>
-      )}
+    <div>
+      <p className="text-[16px] text-ink-soft">
+        Answer <span className="num font-semibold text-ink tabular">{withUnit(g.answer, g.unit)}</span>
+        {own !== null && <>{' · '}yours <span className="num text-ink tabular">{withUnit(own, g.unit)}</span></>}
+      </p>
+      <GuessStrip min={g.min} max={g.max} unit={g.unit} size="phone" guesses={a.guesses ?? []} answer={g.answer} median={st.median} closest={st.closest} mine={own} className="mt-2" />
     </div>
   )
 }
 
 // ─── Spot the bug ─────────────────────────────────────────────────────────
 
-/** A code line as a raised key: it reads as something to tap (screen and phone look the same). */
-const KEY_LINE = 'rounded-[10px] border-2 border-ink/15 border-b-[4px] bg-paper'
+/** A code line as a raised key: it reads as something to tap (phones only; the screen's lines don't press). */
+const KEY_LINE = 'meet-keycap rounded-[8px] border-2 border-ink/15 border-b-[4px] bg-paper'
 
 /**
- * Numbered code lines. On a phone while open, `onPick` makes each line with
- * something on it a button (one tap locks it). At the reveal (`answer`), the
- * buggy line and its fix right under it, diff style; `counts` (the screen)
- * says how many tapped each line; `picked` marks this phone's own tap.
+ * Numbered code lines. On the shared screen: one code panel, a line-number
+ * gutter and hairlines between rows; at the reveal (`answer`) the bug's row
+ * takes a red tint and a 4px red gutter mark with its fix right under it in
+ * green, each line's share of the taps sits right in mono (`counts`), and
+ * the bug's line carries `badge`. On a phone while open, `onPick` makes each
+ * line a key to tap (one tap locks it); `picked` marks this phone's own.
  */
 export function BugLines({
   code,
@@ -288,6 +360,8 @@ export function BugLines({
   answer = null,
   fix,
   counts,
+  badge,
+  why,
   className,
 }: {
   code: string
@@ -298,37 +372,73 @@ export function BugLines({
   answer?: number | null
   fix?: string
   counts?: number[] | null
+  /** The reveal on the screen: the share that found it, on the bug's line. */
+  badge?: React.ReactNode
+  /** The reveal on the screen: why, under the fix. */
+  why?: string
   className?: string
 }) {
   const lines = codeLines(code)
   const screen = size === 'screen'
   const reveal = answer !== null
-  // Room for the gutter (and the reveal's count) beside the longest line.
-  const chars = Math.max(longestLine(code), fix ? fix.length : 0) + (screen ? 7 : 5)
-  const row = cn('flex w-full items-start text-left', ROW[size])
+  const taps = counts ?? []
+  const total = taps.reduce((n, c) => n + (c || 0), 0)
+  // Room for the gutter (and the reveal's share) beside the longest line.
+  const chars = Math.max(longestLine(code), fix ? fix.length : 0) + (screen ? 12 : 5)
+
+  if (screen) {
+    const gutter = 'w-[4ch] shrink-0 self-stretch border-r border-border pr-3 text-right tabular-nums'
+    const row = 'flex items-start gap-4 pr-4 py-[clamp(2px,0.6vh,6px)]'
+    return (
+      <div className={cn('@container min-w-0', className)}>
+        <ol className="overflow-hidden rounded-(--radius-card) border border-border bg-sumi font-mono leading-[1.5] text-ink [tab-size:2]" style={rowsFit(size, chars)}>
+          {lines.map((l, i) => {
+            const n = i + 1
+            const bug = reveal && n === answer
+            const mine = picked === n
+            const share = total ? Math.round(((taps[i] ?? 0) / total) * 100) : 0
+            return (
+              <li key={i} className="border-t border-border first:border-t-0">
+                <div className={cn(row, bug && 'bg-vermillion/[0.12] shadow-[inset_4px_0_0_var(--color-vermillion)]')}>
+                  <span aria-hidden className={cn(gutter, bug ? 'text-vermillion-text' : 'text-ink-muted')}>{n}</span>
+                  {bug && <span className="sr-only">The bug, line {n}: </span>}
+                  <code className="min-w-0 flex-1 whitespace-pre-wrap pl-[2ch] [overflow-wrap:anywhere] [text-indent:-2ch]"><Highlighted code={l} /></code>
+                  {mine && reveal && <span className="shrink-0 self-center font-sans text-[0.75em] text-ink-soft">you</span>}
+                  {bug && badge ? (
+                    <span className="relative shrink-0 self-center font-sans">{badge}</span>
+                  ) : reveal && share > 0 ? (
+                    <span className="w-[4ch] shrink-0 self-center text-right text-[0.8em] tabular-nums text-ink-muted" aria-label={`${share}% tapped it`}>{share}%</span>
+                  ) : null}
+                </div>
+                {bug && fix && (
+                  <div className={cn(row, 'border-t border-border bg-matcha/[0.12] shadow-[inset_4px_0_0_var(--color-matcha)]')}>
+                    <span aria-hidden className={cn(gutter, 'text-matcha-text')}>+</span>
+                    <code className="min-w-0 flex-1 whitespace-pre-wrap pl-[2ch] [overflow-wrap:anywhere] [text-indent:-2ch]"><span className="sr-only">The fix: </span><Highlighted code={(l.match(/^\s*/)?.[0] ?? '') + fix} /></code>
+                  </div>
+                )}
+                {bug && why && <p className="border-t border-border py-2 pl-[6ch] pr-4 font-sans text-[0.8em] leading-snug text-ink-soft text-pretty">{why}</p>}
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+    )
+  }
+
+  const row = cn('flex w-full items-start text-left', ROW.phone)
   return (
     <div className={cn('@container min-w-0', className)}>
-      <ol className={cn('font-mono leading-[1.5] text-ink [tab-size:2]', ROWS_GAP[size])} style={rowsFit(size, chars)}>
+      <ol className={cn('font-mono leading-[1.5] text-ink [tab-size:2]', ROWS_GAP.phone)} style={rowsFit(size, chars)}>
         {lines.map((l, i) => {
           const n = i + 1
-          const blank = !l.trim()
-          const bug = reveal && n === answer
+          if (!l.trim()) return <li key={i} aria-hidden className="h-2" />
           const mine = picked === n
-          const taps = counts?.[i] ?? 0
           const body = (
             <>
-              <span aria-hidden className={cn('shrink-0 text-right tabular', screen ? 'w-[2ch]' : 'w-[2ch]', bug ? 'font-semibold text-vermillion-text' : mine ? 'font-semibold text-ink' : 'text-ink-muted')}>{n}</span>
+              <span aria-hidden className={cn('w-[2ch] shrink-0 text-right tabular-nums', mine ? 'text-ink' : 'text-ink-muted')}>{n}</span>
               <code className="min-w-0 flex-1 whitespace-pre-wrap pl-[2ch] [overflow-wrap:anywhere] [text-indent:-2ch]"><Highlighted code={l} /></code>
-              {(mine || bug) && (
-                <span className={cn('shrink-0 self-center font-sans font-medium uppercase tracking-[0.12em]', screen ? 'text-[13px]' : 'text-[11px]', bug ? 'text-vermillion-text' : 'text-ink-soft')}>
-                  {[bug ? 'bug' : '', mine && reveal ? 'you' : ''].filter(Boolean).join(' · ')}
-                </span>
-              )}
-              {screen && reveal && taps > 0 && <span className="shrink-0 self-center font-sans text-[15px] tabular text-ink-muted" aria-label={`${taps} tapped it`}>×{taps}</span>}
             </>
           )
-          if (blank) return <li key={i} aria-hidden className={screen ? 'h-3' : 'h-2'} />
-          const raised = !reveal
           return (
             <li key={i}>
               {onPick ? (
@@ -338,29 +448,12 @@ export function BugLines({
                   aria-pressed={mine}
                   aria-disabled={locked && !mine ? true : undefined}
                   aria-label={`Line ${n}: ${l.trim()}`}
-                  className={cn(row, KEY_LINE, 'transition-[opacity,background-color,border-color] duration-200', !locked && 'press-sm', mine && 'gb-lock border-ink/70 border-b-2 bg-fill', locked && !mine && 'opacity-55', locked && 'cursor-default')}
+                  className={cn(row, KEY_LINE, 'transition-[opacity,background-color,border-color] duration-200 ease-(--motion-out)', !locked && 'press-sm', mine && 'gb-lock border-ink/70 border-b-2 bg-fill', locked && !mine && 'opacity-55', locked && 'cursor-default')}
                 >
                   {body}
                 </button>
               ) : (
-                <div
-                  className={cn(
-                    row,
-                    raised ? KEY_LINE : 'rounded-[10px] border-2 border-transparent',
-                    bug && 'border-vermillion/60 bg-vermillion/[0.1]',
-                    !bug && mine && 'border-ink/30',
-                  )}
-                >
-                  {bug && <span className="sr-only">The bug, line {n}: </span>}
-                  {body}
-                </div>
-              )}
-              {bug && fix && (
-                <div className={cn(row, 'mt-1.5 rounded-[10px] border-2 border-matcha/60 bg-matcha/[0.12]')}>
-                  <span aria-hidden className={cn('shrink-0 text-right font-semibold text-matcha-text', 'w-[2ch]')}>+</span>
-                  <code className="min-w-0 flex-1 whitespace-pre-wrap pl-[2ch] [overflow-wrap:anywhere] [text-indent:-2ch]"><span className="sr-only">The fix: </span><Highlighted code={(l.match(/^\s*/)?.[0] ?? '') + fix} /></code>
-                  <span className={cn('shrink-0 self-center font-sans font-medium uppercase tracking-[0.12em] text-matcha-text', screen ? 'text-[13px]' : 'text-[11px]')}>fix</span>
-                </div>
+                <div className={cn(row, 'rounded-[8px] border border-border')}>{body}</div>
               )}
             </li>
           )
@@ -370,13 +463,11 @@ export function BugLines({
   )
 }
 
-function BugReveal({ activity: a, size, mine }: { activity: PublicActivity; size: Size; mine: Record<string, unknown> | null }) {
-  const screen = size === 'screen'
+function BugReveal({ activity: a, mine }: { activity: PublicActivity; mine: Record<string, unknown> | null }) {
   const c = bugConfig(a.config)
   const picked = typeof mine?.line === 'number' ? mine.line : null
-  const lines = <BugLines code={c.code} size={size} answer={c.answer} fix={c.fix} counts={screen ? a.counts : null} picked={picked} />
-  const why = c.why && <p className={cn('max-w-[60ch] text-ink-soft text-pretty', screen ? 'text-[clamp(19px,1.25vw,24px)]' : 'text-footnote')}>{c.why}</p>
-  return <RevealLayout size={size} score={<QuizScore activity={a} size={size} stacked={screen} />} side={why}>{lines}</RevealLayout>
+  // The shared screen: one thing, the code panel; the share that found it and the why sit on the bug and its fix.
+  return <div className="max-w-[80rem]"><BugLines code={c.code} size="screen" answer={c.answer} fix={c.fix} counts={a.counts} picked={picked} badge={<RightBadge activity={a} />} why={c.why} /></div>
 }
 
 // ─── Order the lines ──────────────────────────────────────────────────────
@@ -390,13 +481,13 @@ export function orderPublic(raw: unknown): { pieces: string[]; count: number; li
 }
 
 /** A line of code as a raised key (the order stage's pieces), or flat. */
-export function PieceRow({ text, size, n, tone, children, className }: { text: string; size: Size; n?: number | string; tone?: 'right' | 'decoy' | 'flat' | 'key'; children?: React.ReactNode; className?: string }) {
+export function PieceRow({ text, size, n, tone, children, className }: { text: string; size: Size; n?: number | string; tone?: 'right' | 'bug' | 'decoy' | 'flat' | 'key'; children?: React.ReactNode; className?: string }) {
   return (
     <span
       className={cn(
         'flex w-full items-start text-left',
         ROW[size],
-        tone === 'right' ? 'rounded-[10px] border-2 border-matcha/50 bg-matcha/[0.1]' : tone === 'decoy' ? 'rounded-[10px] border-2 border-dashed border-ink/25' : tone === 'flat' ? 'rounded-[10px] border-2 border-ink/15' : KEY_LINE,
+        tone === 'right' ? 'rounded-[8px] border border-matcha/50 bg-matcha/[0.12]' : tone === 'bug' ? 'rounded-[8px] border border-vermillion/60 bg-vermillion/[0.12]' : tone === 'decoy' ? 'rounded-[8px] border border-dashed border-ink/25' : tone === 'flat' ? 'rounded-[8px] border border-border-strong' : KEY_LINE,
         className,
       )}
     >
@@ -417,27 +508,27 @@ export function OrderPieces({ pieces, size, className }: { pieces: string[]; siz
   return (
     <div className={cn('@container min-w-0', className)}>
       <ul className={cn('font-mono leading-[1.5] text-ink [tab-size:2]', ROWS_GAP[size])} style={rowsFit(size, maxChars(pieces) + 4)}>
-        {pieces.map((p, i) => <li key={i}><PieceRow text={p} size={size} /></li>)}
+        {pieces.map((p, i) => <li key={i}><PieceRow text={p} size={size} tone={size === 'screen' ? 'flat' : 'key'} /></li>)}
       </ul>
     </div>
   )
 }
 
-function OrderReveal({ activity: a, size, mine }: { activity: PublicActivity; size: Size; mine: Record<string, unknown> | null }) {
+function OrderReveal({ activity: a, size, mine, score }: { activity: PublicActivity; size: Size; mine: Record<string, unknown> | null; score: React.ReactNode }) {
   const screen = size === 'screen'
   const o = orderPublic(a.config)
   const lines = o.lines ?? []
   const sent = Array.isArray(mine?.lines) ? (mine.lines as unknown[]).map(String) : null
   const right = !!sent && sent.length === lines.length && lines.every((l, i) => l === sent[i])
   return (
-    <RevealLayout size={size} score={<QuizScore activity={a} size={size} stacked={screen} />} side={sent && <p className="text-footnote text-ink-soft">Your order: {right ? 'right.' : 'not quite.'}</p>}>
+    <RevealLayout size={size} score={score} side={sent && <p className="text-footnote text-ink-soft">Your order: {right ? 'right.' : 'not quite.'}</p>}>
       <div className="@container min-w-0">
         <ol className={cn('font-mono leading-[1.5] text-ink [tab-size:2]', ROWS_GAP[size])} style={rowsFit(size, maxChars([...lines, o.decoy ?? '']) + 10)}>
           {lines.map((l, i) => <li key={i}><PieceRow text={l} size={size} n={i + 1} tone="right" /></li>)}
           {o.decoy && (
             <li className={screen ? 'pt-2' : 'pt-1'}>
               <PieceRow text={o.decoy} size={size} n="×" tone="decoy">
-                <span className={cn('shrink-0 self-center font-sans font-medium uppercase tracking-[0.12em] text-ink-soft', screen ? 'text-[13px]' : 'text-[11px]')}>decoy</span>
+                <span className={cn('shrink-0 self-center font-sans text-ink-soft', screen ? 'text-[16px]' : 'text-[12px]')}>decoy</span>
               </PieceRow>
             </li>
           )}
@@ -458,6 +549,7 @@ function RevealLayout({ size, score, side, children }: { size: Size; score: Reac
       </div>
     )
   }
+  if (!score && !side) return <div className="max-w-[72rem]">{children}</div>
   return (
     <div className="grid max-w-[104rem] grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start gap-12">
       {children}
@@ -513,7 +605,7 @@ export function GuessStrip({
   const h = !counts ? 0 : screen ? 120 : 84
   // Never wider than a column (32 across the screen, 24 on a phone), so neighbours don't overlap.
   const dot = Math.max(screen ? 6 : 4, Math.min(screen ? 15 : 10, Math.floor(h / tallest) - 2))
-  const markLabel = cn('absolute -translate-x-1/2 whitespace-nowrap font-mono uppercase tracking-[0.12em]', screen ? 'text-[13px]' : 'text-[10px]')
+  const markLabel = cn('absolute -translate-x-1/2 whitespace-nowrap font-sans', screen ? 'text-[16px]' : 'text-[12px]')
   return (
     <div className={cn('relative', screen ? 'pt-8' : 'pt-6', median !== null && (screen ? 'pb-6' : 'pb-5'), className)} role="img" aria-label={guesses ? `${guesses.length} guesses from ${withUnit(min, unit)} to ${withUnit(max, unit)}${answer !== null ? `; the answer, ${withUnit(answer, unit)}` : ''}${median !== null ? `; the median, ${withUnit(median, unit)}` : ''}` : `Guess from ${withUnit(min, unit)} to ${withUnit(max, unit)}`}>
       <div className="relative" style={{ height: h }}>
@@ -540,7 +632,7 @@ export function GuessStrip({
           </span>
         )}
       </div>
-      <div className={cn('relative rounded-full bg-fill-strong', screen ? 'mt-2 h-2' : 'mt-1.5 h-1.5')}>
+      <div className={cn('relative rounded-full bg-fill-strong', screen ? 'mt-2 h-2' : 'mt-2 h-1.5')}>
         {mine !== null && <span aria-hidden className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-paper" style={{ left: at(mine) }} />}
       </div>
       <div className={cn('mt-2 flex justify-between font-mono tabular text-ink-muted', screen ? 'text-[16px]' : 'text-[12px]')} aria-hidden>
@@ -551,7 +643,7 @@ export function GuessStrip({
   )
 }
 
-function GuessReveal({ activity: a, size, mine }: { activity: PublicActivity; size: Size; mine: Record<string, unknown> | null }) {
+function GuessReveal({ activity: a, size, mine, score }: { activity: PublicActivity; size: Size; mine: Record<string, unknown> | null; score: React.ReactNode }) {
   const screen = size === 'screen'
   const g = guessConfig(a.config)
   const guesses = a.guesses ?? []
@@ -560,7 +652,7 @@ function GuessReveal({ activity: a, size, mine }: { activity: PublicActivity; si
   const ownClosest = own !== null && st.closest.includes(own)
   const stat = (label: string, value: string, tone?: 'answer' | 'closest') => (
     <div className={cn('min-w-0 rounded-(--radius-card) border', screen ? 'px-6 py-4' : 'px-3 py-2', tone === 'closest' ? 'border-matcha/30 bg-matcha/[0.08]' : tone === 'answer' ? 'border-saffron-fill/60' : 'border-border')}>
-      <p className={cn('font-mono uppercase tracking-[0.12em] text-ink-muted', screen ? 'text-[13px]' : 'text-[10px]')}>{label}</p>
+      <p className={cn('text-ink-muted', screen ? 'text-[16px]' : 'text-[12px]')}>{label}</p>
       <p className={cn('num truncate tracking-[-0.03em] text-ink', screen ? 'mt-1 text-[clamp(36px,2.6vw,52px)] leading-none' : 'text-[19px] font-semibold')}>{value}</p>
     </div>
   )
@@ -574,7 +666,7 @@ function GuessReveal({ activity: a, size, mine }: { activity: PublicActivity; si
   )
   const strip = <GuessStrip min={g.min} max={g.max} unit={g.unit} size={size} guesses={guesses} answer={g.answer} median={st.median} closest={st.closest} mine={own} />
   return (
-    <RevealLayout size={size} score={<QuizScore activity={a} size={size} stacked={screen} />}>
+    <RevealLayout size={size} score={score}>
       <div className={cn('flex min-w-0 flex-col', screen ? 'gap-6' : 'gap-4')}>
         {stats}
         {strip}

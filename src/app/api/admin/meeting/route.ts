@@ -32,6 +32,9 @@
 //                          resets the activities, presenter and slide
 //                          (lib/meet/liveRehearsal.ts)
 //            set_scoring   { on } points, standings and the podium on or off (052)
+//            set_look      { look: 'arcade' | 'classic' } meeting mode's look,
+//                          for the screen, every phone and the remote (kept
+//                          on the agenda's first slide; lib/meet/theme.ts)
 //            take_over     the caller presents from now on
 //            goto          { segment } the presenter moves the shared screen
 //                          to a slide: an open activity closes, and an
@@ -69,7 +72,7 @@
 import { after, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminId } from '@/lib/guild/staff'
-import { agendaMessage, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveMeeting, saveSegmentPrep } from '@/lib/guild/meeting'
+import { agendaMessage, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveLook, saveMeeting, saveSegmentPrep } from '@/lib/guild/meeting'
 import { draftPrep, ensurePrepBeforeMeeting } from '@/lib/guild/meetingPrep'
 import { keepDraft, resetToDraft, rewriteSlide, saveEditedAgenda, syncActivities } from '@/lib/guild/meetingEditor'
 import { editLocked, LOCKED_MESSAGE } from '@/lib/meet/agendaEdit'
@@ -196,6 +199,13 @@ export async function POST(request: Request) {
       // Posted means locked: Kers drafts whatever prep is still missing.
       if (!error) after(() => draftPrep(cycle.id).catch(err => console.warn('draftPrep failed', err)))
       return fail(error) ?? NextResponse.json({ meeting: await getMeeting(cycle.id) })
+    }
+    case 'set_look': {
+      // Arcade or Classic (lib/meet/theme.ts): the screen, every phone and the remote follow on the next broadcast.
+      const r = await saveLook(cycle.id, body.look)
+      if (r.error) return NextResponse.json({ error: r.status === 500 ? 'Could not switch the look. Try again.' : r.error }, { status: r.status ?? 500 })
+      nudgeRoom(cycle.id)
+      return NextResponse.json(await state(cycle, adminId))
     }
     case 'save_notes': {
       const r = await saveSegmentPrep(cycle.id, body.segment, body.prep)

@@ -4,14 +4,19 @@
  * GuildBot's character sheet: Kers, the living cursor, drawn in SVG. Every
  * pose, mood, face, cursor state, costume, scene from his day, and size, on
  * light and dark. Not linked from anywhere, like /design: it's where the
- * character gets checked before changes reach the app.
+ * character gets checked before changes reach the app. Every Kers here is
+ * alive (lib/kers/life.ts); "Reactions" replays the moods that arrive.
  */
+import { useState } from 'react'
 import type { Expression, Variant, Wear } from '@guildboard/guildbot'
 import type { KersColour } from '@/components/kers/look'
 import { WearContext } from '@/components/guildbot/useWeather'
 import { GuildBotScene, type Scene } from '@/components/guildbot/GuildBotScene'
 import { Kers, type KersEyes, type KersState, type KersWear } from '@/components/kers/Kers'
 import { RIGS, type KersPose } from '@/components/kers/poses'
+import { MeetKers, PixelKers } from '@/components/meet/PixelKers'
+import { KersUpgrade } from '@/components/kers/KersUpgrade'
+import { Button } from '@/components/ui/Button'
 
 const POSES = (Object.keys(RIGS) as KersPose[]).filter(p => p !== 'walk-b')
 const COLOURS: { colour: KersColour; face: Expression; label: string }[] = [
@@ -121,6 +126,71 @@ function Sheet() {
   )
 }
 
+/** Meeting mode's arcade look: Kers in pixels (components/meet/PixelKers.tsx). */
+const PIXEL: { label: string; expression: Expression; colour?: KersColour; special?: KersEyes; motion?: 'idle' | 'hop' | 'still' }[] = [
+  { label: 'Idle', expression: 'smug' },
+  { label: 'Happy: SHIPPED / ALL GREEN', expression: 'proud', colour: 'proud', special: 'happy', motion: 'hop' },
+  { label: 'Wow: TIME!', expression: 'dramatic', colour: 'dramatic', motion: 'hop' },
+  { label: 'PASSED', expression: 'proud', colour: 'proud', motion: 'hop', special: 'happy' },
+  { label: 'FAILED', expression: 'dramatic', colour: 'dramatic' },
+  { label: 'Bored (held still)', expression: 'bored', motion: 'still' },
+  { label: 'Sleepy (held still)', expression: 'sleepy', motion: 'still' },
+]
+
+function PixelSheet() {
+  return (
+    <div data-meet-theme="arcade" className="meet-theme dark rounded-(--radius-card) border border-border bg-parchment p-6">
+      <Section title="In pixels (meeting mode, arcade look)">
+        {PIXEL.map(p => (
+          <Cell key={p.label} label={p.label}>
+            <span className="flex items-end gap-4">
+              {[36, 72, 144].map(size => <PixelKers key={size} size={size} expression={p.expression} colour={p.colour} special={p.special ?? null} motion={p.motion ?? 'idle'} />)}
+            </span>
+          </Cell>
+        ))}
+      </Section>
+    </div>
+  )
+}
+
+/** The moods that arrive in a meeting, as he takes them: replay to see each again. */
+const REACTIONS: { label: string; expression: Expression; colour: KersColour; motion?: 'idle' | 'hop'; special?: KersEyes }[] = [
+  { label: 'Passed: a jump', expression: 'proud', colour: 'proud', motion: 'hop', special: 'happy' },
+  { label: 'Failed: oops, then “next one”', expression: 'dramatic', colour: 'dramatic' },
+  { label: 'Wow: a hop, wide eyes', expression: 'dramatic', colour: 'dramatic', motion: 'hop' },
+]
+
+function Reactions() {
+  const [round, setRound] = useState(0)
+  return (
+    <div className="rounded-(--radius-card) border border-border bg-paper p-6">
+      <section>
+        <div className="mb-4 flex items-center gap-3">
+          <h2 className="text-footnote font-semibold text-ink">Reactions</h2>
+          <Button variant="secondary" size="sm" onClick={() => setRound(r => r + 1)}>Replay</Button>
+        </div>
+        <div className="flex flex-wrap items-end gap-6">
+          {REACTIONS.map(r => (
+            <Cell key={r.label} label={r.label}>
+              <span key={round} className="flex items-end gap-6">
+                <Kers size={96} expression={r.expression} colour={r.colour} motion={r.motion} special={r.special ?? null} gentle />
+                <span data-meet-theme="arcade" className="meet-theme dark rounded-lg bg-parchment p-2">
+                  <MeetKers size={96} expression={r.expression} colour={r.colour} motion={r.motion} special={r.special ?? null} />
+                </span>
+              </span>
+            </Cell>
+          ))}
+          <Cell label="Podium: pixel to smooth, once">
+            <span key={round} data-meet-theme="arcade" className="meet-theme dark rounded-lg bg-parchment p-2">
+              <KersUpgrade size={96} expression="proud" colour="proud" />
+            </span>
+          </Cell>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export default function GuildBotSheet() {
   return (
     <div className="px-5 md:px-10 py-8 w-full max-w-5xl mx-auto">
@@ -129,6 +199,8 @@ export default function GuildBotSheet() {
       <div className="mt-8 grid gap-6">
         <div className="rounded-(--radius-card) border border-border bg-paper p-6"><Sheet /></div>
         <div className="dark rounded-(--radius-card) border border-border bg-parchment p-6"><Sheet /></div>
+        <PixelSheet />
+        <Reactions />
       </div>
     </div>
   )

@@ -145,16 +145,18 @@ test('the big screen: off-stage and unnamed people are ranked but never shown; n
   )
   assert.deepEqual(rows.map(x => x.id), ['b', 'n', 'a', 'd', 'z'])
   assert.deepEqual(onStage(rows, 5).map(x => [x.id, x.rank]), [['a', 3], ['d', 3]])
-  assert.deepEqual(publicTop(rows, 1), [{ rank: 3, name: 'a', points: 100, passed: true }])
+  // The screen ranks what it shows: no gap for the hidden ones, and the tie still shares 1st.
+  assert.deepEqual(publicTop(rows, 1), [{ rank: 1, name: 'a', points: 100, passed: true }])
+  assert.deepEqual(publicTop(rows, 5).map(x => x.rank), [1, 1])
 })
 
 test('ordinals, the podium sentence, the phone line', () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th'])
-  assert.equal(podiumText([{ rank: 1, name: 'sleepy-otter', points: 2350, passed: true }]), '1st sleepy-otter, 2,350 points, passed the Boss Round.')
+  assert.equal(podiumText([{ rank: 1, name: 'sleepy-otter', points: 2350, passed: true }]), '1st sleepy-otter, 2,350 XP, passed the Boss Round.')
   assert.equal(podiumText([]), 'Nobody on the podium yet.')
-  assert.equal(pointsLine({ points: 250, correct: true }), '+250 · right')
-  assert.equal(pointsLine({ points: 100, correct: false }), '+100 · not this time')
-  assert.equal(pointsLine({ points: 100, correct: null }), '+100 · took part')
+  assert.equal(pointsLine({ points: 250, correct: true }), '+250 XP · right')
+  assert.equal(pointsLine({ points: 100, correct: false }), '+100 XP · not this time')
+  assert.equal(pointsLine({ points: 100, correct: null }), '+100 XP · took part')
 })
 
 test('scoreboard names: suggested adjective-animal, cleaned, filtered, compared loosely', () => {
@@ -234,7 +236,7 @@ test('read time: the board from stored rows, closed activities only, timed from 
   assert.equal(board.byActivity.get('quiz')?.get('b')?.correct, false, 'a phone saying "correct" counts for nothing')
   assert.equal(board.byActivity.has('open'), false)
   // On the big screen: c has no name and b is off the stage.
-  assert.deepEqual(publicTop(board.rows, 5), [{ rank: 2, name: 'brave-otter', points: 325 }])
+  assert.deepEqual(publicTop(board.rows, 5), [{ rank: 1, name: 'brave-otter', points: 325 }])
 })
 
 test('activities after the podium (closing feedback) score nothing', async () => {

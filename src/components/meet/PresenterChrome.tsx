@@ -1,21 +1,20 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { CaretRight, List } from '@phosphor-icons/react/dist/ssr'
+import { useEffect, useId, useRef, useState } from 'react'
+import { List } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Sheet } from '@/components/ui/Sheet'
 import { cn } from '@/lib/utils/cn'
 import { JoinQr } from '@/components/meet/JoinQr'
-import { queueUpdate, reactionBurst, roomUpdates, UPDATE_MS, updateText, type RoomSnapshot, type RoomUpdate } from '@/lib/meet/updates'
+import { Keycap } from '@/components/meet/Keycap'
 
 /**
  * The presenter screen's chrome, kept to one menu (docs/08-meeting-mode-v2.md):
  *
  *   PresenterMenu   everything the presenter rarely needs, behind one button,
- *                   with the waiting questions as a badge on it
- *   UpdatePill      one quiet pill under the menu when something happens in
- *                   the room; it settles into the badge
+ *                   with the waiting questions as a badge on it (new ones pop
+ *                   up on the stage first: QuestionPops.tsx)
  *   ShortcutsSheet  the keys (`?`), and the tour again
  *   RemoteSheet     the QR that pairs the presenter's phone as a remote
  */
@@ -107,7 +106,7 @@ export function PresenterMenu({ items, badge, note, open, onOpenChange, classNam
         item.onSelect()
       }}
       className={cn(
-        'flex h-10 w-full items-center gap-3 rounded-(--radius-control) px-3 text-left text-footnote outline-none transition-colors focus-visible:bg-kinu/70 focus-visible:ring-2 focus-visible:ring-ink/60',
+        'flex h-10 w-full items-center gap-3 rounded-(--radius-control) px-3 text-left text-footnote outline-none transition-colors duration-150 ease-(--motion-out) focus-visible:bg-kinu/70 focus-visible:ring-2 focus-visible:ring-ink/60',
         item.danger ? 'text-vermillion-text hover:bg-vermillion/10' : 'text-ink-soft hover:bg-kinu/60 hover:text-ink',
       )}
     >
@@ -116,7 +115,7 @@ export function PresenterMenu({ items, badge, note, open, onOpenChange, classNam
         {item.count ? <span className="tabular text-ink-muted"> · {item.count}</span> : null}
         {item.pressed !== undefined && <span className="text-ink-muted"> · {item.pressed ? 'on' : 'off'}</span>}
       </span>
-      {item.keys && <kbd className="shrink-0 font-mono text-[12px] text-ink-muted">{item.keys}</kbd>}
+      {item.keys && <Keycap k={item.keys} className="shrink-0 text-[12px] text-ink-muted" />}
     </button>
   )
 
@@ -129,113 +128,23 @@ export function PresenterMenu({ items, badge, note, open, onOpenChange, classNam
         aria-controls={open ? listId : undefined}
         aria-label={badge ? `Menu, ${badge} ${badge === 1 ? 'question' : 'questions'} waiting` : 'Menu'}
         onClick={() => onOpenChange(!open)}
-        className="press hit-area relative inline-flex h-8 items-center gap-2 rounded-full bg-kinu/70 pl-3 pr-3 text-footnote font-medium text-ink-soft transition-colors hover:bg-kinu hover:text-ink"
+        className="meet-key press hit-area relative inline-flex h-8 items-center gap-2 rounded-full bg-kinu/70 pl-3 pr-3 text-footnote font-medium text-ink-soft transition-colors hover:bg-kinu hover:text-ink"
       >
         <Icon icon={List} size="sm" weight="bold" />
         Menu
         {badge > 0 && (
-          <span key={pop} aria-hidden className={cn('tabular -mr-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-[12px] font-semibold text-parchment', pop > 0 && 'animate-vote-pop')}>
+          <span key={pop} aria-hidden className={cn('tabular-nums text-saffron-text', pop > 0 && 'animate-vote-pop')}>
             {badge}
           </span>
         )}
       </button>
       {open && (
-        <div ref={list} id={listId} className="absolute right-0 top-full z-(--z-chrome) mt-2 w-64 rounded-(--radius-card) border border-border bg-paper p-1.5 shadow-[0_16px_40px_var(--shadow-tint-strong)]">
+        <div ref={list} id={listId} className="meet-card absolute right-0 top-full z-(--z-chrome) mt-3 w-64 rounded-(--radius-card) border border-border bg-paper p-2 shadow-[0_16px_40px_var(--shadow-tint-strong)]">
           {safe.map(row)}
-          {danger.length > 0 && <div aria-hidden className="mx-2 my-1.5 border-t border-border" />}
+          {danger.length > 0 && <div aria-hidden className="mx-2 my-2 border-t border-border" />}
           {danger.map(row)}
-          {note && <p className="border-t border-border px-3 pb-1.5 pt-2.5 text-[12px] leading-snug text-ink-muted">{note}</p>}
+          {note && <p className="border-t border-border px-3 pb-2 pt-3 text-[12px] leading-snug text-ink-muted">{note}</p>}
         </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Updates from the room ─────────────────────────────────────────────────
-
-/**
- * The room's notable moments, one at a time: compares each read of the room
- * with the last (lib/meet/updates.ts) and keeps a short line of what's
- * waiting to show. `on` false (not live, or another admin presenting): it
- * keeps watching but shows nothing.
- */
-export function useRoomUpdates(snapshot: RoomSnapshot, reactions: number, on: boolean) {
-  const [queue, setQueue] = useState<RoomUpdate[]>([])
-  const prev = useRef<RoomSnapshot | null>(null)
-  const key = JSON.stringify(snapshot)
-  useEffect(() => {
-    const was = prev.current
-    const next = JSON.parse(key) as RoomSnapshot
-    prev.current = next
-    if (!on) return
-    const found = roomUpdates(was, next)
-    if (!found.length) return
-    const id = setTimeout(() => setQueue(q => found.reduce(queueUpdate, q)), 0)
-    return () => clearTimeout(id)
-  }, [key, on])
-
-  // Reactions: the running total over time; a burst is news, then a cooldown.
-  const samples = useRef<{ at: number; total: number }[]>([])
-  const lastBurst = useRef(0)
-  useEffect(() => {
-    const now = Date.now()
-    samples.current = [...samples.current.filter(s => now - s.at < 30_000), { at: now, total: reactions }]
-    if (!on || samples.current.length < 2) return
-    if (!reactionBurst(samples.current, now, lastBurst.current)) return
-    lastBurst.current = now
-    const id = setTimeout(() => setQueue(q => queueUpdate(q, { kind: 'reactions' })), 0)
-    return () => clearTimeout(id)
-  }, [reactions, on])
-
-  const shift = useCallback(() => setQueue(q => q.slice(1)), [])
-  return { current: queue[0] ?? null, shift }
-}
-
-/**
- * The one pill: appears (a short rise), stays UPDATE_MS, then shrinks into
- * the menu's badge. Clicking it (a question) opens the queue. Under reduced
- * motion it simply appears and goes. Its words go to a polite status line,
- * one update at a time.
- */
-export function UpdatePill({ update, onDone, onOpen, sticky, className }: { update: RoomUpdate | null; onDone: () => void; onOpen: (u: RoomUpdate) => void; sticky?: boolean; className?: string }) {
-  const [leaving, setLeaving] = useState(false)
-  const text = update ? updateText(update) : ''
-  useEffect(() => {
-    if (!update || sticky) return
-    const out = setTimeout(() => setLeaving(true), UPDATE_MS)
-    const gone = setTimeout(() => {
-      setLeaving(false)
-      onDone()
-    }, UPDATE_MS + 320)
-    return () => {
-      clearTimeout(out)
-      clearTimeout(gone)
-    }
-  }, [update, sticky, onDone])
-
-  return (
-    <div data-tour="updates" className={cn('pointer-events-none flex min-h-10 min-w-56 justify-end', className)}>
-      <p role="status" className="sr-only">{text}</p>
-      {update && (
-        <button
-          key={text}
-          type="button"
-          aria-label={update.kind === 'question' ? `${text}: open the questions` : `${text}: dismiss`}
-          onClick={() => {
-            onOpen(update)
-            setLeaving(false)
-            onDone()
-          }}
-          className={cn(
-            'animate-fade-up press pointer-events-auto inline-flex h-10 items-center gap-2.5 rounded-full border border-border bg-paper pl-3.5 pr-4 text-footnote font-medium text-ink shadow-[0_8px_24px_var(--shadow-tint)]',
-            'origin-top-right transition-[opacity,transform] duration-300 ease-out',
-            leaving && 'opacity-0 motion-safe:translate-x-4 motion-safe:-translate-y-3 motion-safe:scale-50',
-          )}
-        >
-          <span aria-hidden className="size-2 shrink-0 rounded-full bg-saffron-fill" />
-          {text}
-          {update.kind === 'question' && <Icon icon={CaretRight} size="sm" weight="bold" className="-mr-1 text-ink-muted" />}
-        </button>
       )}
     </div>
   )
@@ -244,12 +153,19 @@ export function UpdatePill({ update, onDone, onOpen, sticky, className }: { upda
 // ─── Sheets ────────────────────────────────────────────────────────────────
 
 const KEYS: { keys: string; what: string; rehearsal?: boolean }[] = [
-  { keys: '→  PgDn', what: 'Next slide' },
+  { keys: '→  PgDn', what: 'Next (closes an open activity)' },
   { keys: '←  PgUp', what: 'Back' },
-  { keys: 'Q', what: 'Questions' },
+  { keys: 'C', what: 'Close the open activity' },
+  { keys: 'T', what: 'Add 30 seconds' },
+  { keys: 'S', what: 'Spotlight the newest question' },
+  { keys: 'X', what: 'Dismiss it' },
+  { keys: 'Esc', what: 'Put the spotlit question away' },
+  { keys: 'Q', what: 'All questions' },
+  { keys: 'Click', what: 'A cloud word hides it' },
   { keys: 'F', what: 'Full screen' },
   { keys: 'P', what: 'Notes', rehearsal: true },
-  { keys: 'M', what: 'Phone preview', rehearsal: true },
+  { keys: 'M', what: 'Sound on or off' },
+  { keys: 'V', what: 'Phone preview', rehearsal: true },
   { keys: 'E', what: 'Edit slides', rehearsal: true },
   { keys: '?', what: 'This list' },
   { keys: 'Esc', what: 'Leave' },
@@ -258,10 +174,10 @@ const KEYS: { keys: string; what: string; rehearsal?: boolean }[] = [
 export function ShortcutsSheet({ rehearsing, onClose, onTour }: { rehearsing: boolean; onClose: () => void; onTour: () => void }) {
   return (
     <Sheet title="Shortcuts" onClose={onClose} className="bg-paper! backdrop-blur-none! sm:max-w-sm">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 px-(--pad-card) py-4">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 px-(--pad-card) py-4">
         {KEYS.filter(k => !k.rehearsal || rehearsing).map(k => (
-          <div key={k.what} className="contents">
-            <dt><kbd className="inline-flex h-7 min-w-9 items-center justify-center rounded-md border border-border-strong bg-paper px-2 font-mono text-[12px] text-ink">{k.keys}</kbd></dt>
+          <div key={k.keys + k.what} className="contents">
+            <dt><kbd className="meet-key hud inline-flex h-7 min-w-9 items-center justify-center rounded-md border border-border-strong bg-paper px-2 text-[12px] text-ink">{k.keys}</kbd></dt>
             <dd className="self-center text-footnote text-ink-soft">{k.what}</dd>
           </div>
         ))}

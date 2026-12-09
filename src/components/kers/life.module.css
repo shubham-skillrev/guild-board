@@ -1,0 +1,208 @@
+/*
+ * Kers' body moves (lib/kers/life.ts picks them, one at a time; durations
+ * match ACT_MS there). Transform and opacity only, on HTML wrappers where it
+ * can be, so the compositor does the work. --dir is -1 or 1 (which way he
+ * turns or wanders).
+ *
+ * Smooth Kers (.act): eased, with a little squash and stretch.
+ * Pixel Kers (.pxWalk, .pxBody, .fN/.fQ/.fT): steps() only, whole-pixel
+ * moves (--kp is one of his pixels in CSS px), and the squash and stretch
+ * are separate drawings swapped in like sprite frames.
+ *
+ * Reduced motion: none of it runs (the clock also stops picking acts). He
+ * still blinks and changes face; that's React swapping his eyes, not CSS.
+ */
+
+/* ── Smooth Kers ─────────────────────────────────────────────── */
+
+.act {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 90%;
+}
+.act[data-act='hop'] { animation: c-hop 640ms cubic-bezier(0.33, 0.8, 0.4, 1) both; }
+.act[data-act='jump'] { animation: c-jump 900ms cubic-bezier(0.33, 0.8, 0.4, 1) both; }
+.act[data-act='wow'] { animation: c-wow 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.act[data-act='wobble'] { animation: c-wobble 1000ms ease-in-out both; }
+.act[data-act='turn'] { animation: c-turn 1500ms cubic-bezier(0.45, 0, 0.3, 1) both; }
+.act[data-act='wander'] { animation: c-wander 2600ms ease-in-out both; }
+
+@keyframes c-hop {
+  0% { transform: none; }
+  16% { transform: scale(1.07, 0.9); }
+  42% { transform: translateY(-11%) scale(0.95, 1.06); }
+  70% { transform: translateY(0) scale(1.08, 0.9); }
+  86% { transform: scale(0.98, 1.02); }
+  100% { transform: none; }
+}
+@keyframes c-jump {
+  0% { transform: none; }
+  12% { transform: scale(1.1, 0.86); }
+  30% { transform: translateY(-20%) scale(0.93, 1.08); }
+  44% { transform: translateY(-26%) rotate(-6deg); }
+  60% { transform: translateY(-14%) rotate(3deg) scale(0.96, 1.05); }
+  74% { transform: translateY(0) scale(1.1, 0.87); }
+  88% { transform: scale(0.98, 1.02); }
+  100% { transform: none; }
+}
+@keyframes c-wow {
+  0% { transform: none; }
+  10% { transform: scale(1.05, 0.92); }
+  26% { transform: translateY(-14%) scale(0.92, 1.1); }
+  60% { transform: translateY(-12%) scale(0.96, 1.05); }
+  76% { transform: translateY(0) scale(1.06, 0.92); }
+  100% { transform: none; }
+}
+/* Oops: a tiny sheepish side to side (never a slump or a shake of the head). */
+@keyframes c-wobble {
+  0%, 100% { transform: none; }
+  14% { transform: translateX(-3%) rotate(-3deg); }
+  30% { transform: translateX(3%) rotate(3deg); }
+  46% { transform: translateX(-2.5%) rotate(-2.5deg); }
+  62% { transform: translateX(2%) rotate(2deg); }
+  80% { transform: translateX(-0.5%) rotate(-0.5deg); }
+}
+@keyframes c-turn {
+  0%, 100% { transform: none; }
+  18%, 70% { transform: translateX(calc(var(--dir, 1) * 4%)) rotate(calc(var(--dir, 1) * 9deg)); }
+  84% { transform: translateX(calc(var(--dir, 1) * -1%)) rotate(calc(var(--dir, 1) * -2deg)); }
+}
+/* A few bouncy steps one way, a look around, and back. */
+@keyframes c-wander {
+  0%, 100% { transform: none; }
+  9% { transform: translate(calc(var(--dir, 1) * 4%), -6%); }
+  18% { transform: translate(calc(var(--dir, 1) * 8%), 0); }
+  27% { transform: translate(calc(var(--dir, 1) * 12%), -6%); }
+  36%, 58% { transform: translate(calc(var(--dir, 1) * 15%), 0); }
+  68% { transform: translate(calc(var(--dir, 1) * 10%), -5%); }
+  79% { transform: translate(calc(var(--dir, 1) * 5%), 0); }
+  90% { transform: translate(calc(var(--dir, 1) * 1%), -3%); }
+}
+
+/* His breathing (globals.css) starts at his own phase, not in step with every other Kers. */
+.alive[data-motion='idle']:not([data-take]):not([data-jiggle]):not([data-play]) > :global(.gb-kers-body) {
+  animation-delay: var(--kl-phase, 0s);
+}
+
+/* ── Pixel Kers ──────────────────────────────────────────────── */
+
+.pxWalk, .pxBody {
+  position: absolute;
+  inset: 0;
+}
+/* Idle: a one-pixel bob, in two frames. */
+.pxBody { animation: p-bob 1.6s steps(1, end) var(--kl-phase, 0s) infinite; }
+@keyframes p-bob {
+  0% { transform: none; }
+  50% { transform: translateY(calc(var(--kp) * -1)); }
+}
+.still .pxBody { animation: none; }
+
+.fQ, .fT { opacity: 0; }
+
+/* Hop: squash, stretch up, top, stretch down, squash, stand. */
+.pxBody[data-act='hop'] { animation: p-hop 640ms steps(1, end) both; }
+.pxBody[data-act='hop'] .fN { animation: p-hop-n 640ms steps(1, end) both; }
+.pxBody[data-act='hop'] .fQ { animation: p-hop-q 640ms steps(1, end) both; }
+.pxBody[data-act='hop'] .fT { animation: p-hop-t 640ms steps(1, end) both; }
+@keyframes p-hop {
+  0% { transform: none; }
+  14% { transform: translateY(calc(var(--kp) * -2)); }
+  30% { transform: translateY(calc(var(--kp) * -3)); }
+  50% { transform: translateY(calc(var(--kp) * -2)); }
+  66%, 100% { transform: none; }
+}
+@keyframes p-hop-n { 0% { opacity: 0; } 30% { opacity: 1; } 50% { opacity: 0; } 80%, 100% { opacity: 1; } }
+@keyframes p-hop-q { 0% { opacity: 1; } 14% { opacity: 0; } 66% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes p-hop-t { 0% { opacity: 0; } 14% { opacity: 1; } 30% { opacity: 0; } 50% { opacity: 1; } 66%, 100% { opacity: 0; } }
+
+/* Jump (passed): a big one, with the happy face. */
+.pxBody[data-act='jump'] { animation: p-jump 900ms steps(1, end) both; }
+.pxBody[data-act='jump'] .fN { animation: p-jump-n 900ms steps(1, end) both; }
+.pxBody[data-act='jump'] .fQ { animation: p-jump-q 900ms steps(1, end) both; }
+.pxBody[data-act='jump'] .fT { animation: p-jump-t 900ms steps(1, end) both; }
+@keyframes p-jump {
+  0% { transform: none; }
+  12% { transform: translateY(calc(var(--kp) * -2)); }
+  22% { transform: translateY(calc(var(--kp) * -4)); }
+  34% { transform: translateY(calc(var(--kp) * -6)); }
+  52% { transform: translateY(calc(var(--kp) * -4)); }
+  64% { transform: translateY(calc(var(--kp) * -2)); }
+  74%, 100% { transform: none; }
+}
+@keyframes p-jump-n { 0% { opacity: 0; } 34% { opacity: 1; } 52% { opacity: 0; } 86%, 100% { opacity: 1; } }
+@keyframes p-jump-q { 0% { opacity: 1; } 12% { opacity: 0; } 74% { opacity: 1; } 86%, 100% { opacity: 0; } }
+@keyframes p-jump-t { 0% { opacity: 0; } 12% { opacity: 1; } 34% { opacity: 0; } 52% { opacity: 1; } 74%, 100% { opacity: 0; } }
+
+/* Wow: up, hang there wide-eyed, down. */
+.pxBody[data-act='wow'] { animation: p-wow 900ms steps(1, end) both; }
+.pxBody[data-act='wow'] .fN { animation: p-wow-n 900ms steps(1, end) both; }
+.pxBody[data-act='wow'] .fQ { animation: p-wow-q 900ms steps(1, end) both; }
+.pxBody[data-act='wow'] .fT { animation: p-wow-t 900ms steps(1, end) both; }
+@keyframes p-wow {
+  0% { transform: none; }
+  10% { transform: translateY(calc(var(--kp) * -3)); }
+  22% { transform: translateY(calc(var(--kp) * -4)); }
+  62% { transform: translateY(calc(var(--kp) * -2)); }
+  72%, 100% { transform: none; }
+}
+@keyframes p-wow-n { 0% { opacity: 0; } 22% { opacity: 1; } 62% { opacity: 0; } 84%, 100% { opacity: 1; } }
+@keyframes p-wow-q { 0% { opacity: 1; } 10% { opacity: 0; } 72% { opacity: 1; } 84%, 100% { opacity: 0; } }
+@keyframes p-wow-t { 0% { opacity: 0; } 10% { opacity: 1; } 22% { opacity: 0; } 62% { opacity: 1; } 72%, 100% { opacity: 0; } }
+
+/* Wobble (oops): a sheepish pixel side to side, no slump. */
+.pxBody[data-act='wobble'] { animation: p-wobble 1000ms steps(1, end) both; }
+@keyframes p-wobble {
+  0% { transform: none; }
+  12% { transform: translateX(calc(var(--kp) * -1)); }
+  30% { transform: translateX(var(--kp)); }
+  48% { transform: translateX(calc(var(--kp) * -1)); }
+  66% { transform: translateX(var(--kp)); }
+  84%, 100% { transform: none; }
+}
+
+/* Wander: three one-pixel steps one way, each a tiny hop; a look; back. */
+.pxWalk[data-act='wander'] { animation: p-wander 2600ms steps(1, end) both; }
+.pxWalk[data-act='wander'] .pxBody { animation: p-wander-bob 2600ms steps(1, end) both; }
+@keyframes p-wander {
+  0% { transform: none; }
+  8% { transform: translateX(calc(var(--dir, 1) * var(--kp))); }
+  16% { transform: translateX(calc(var(--dir, 1) * var(--kp) * 2)); }
+  24%, 62% { transform: translateX(calc(var(--dir, 1) * var(--kp) * 3)); }
+  70% { transform: translateX(calc(var(--dir, 1) * var(--kp) * 2)); }
+  78% { transform: translateX(calc(var(--dir, 1) * var(--kp))); }
+  86%, 100% { transform: none; }
+}
+@keyframes p-wander-bob {
+  0%, 12%, 20%, 28%, 66%, 74%, 82%, 90%, 100% { transform: none; }
+  8%, 16%, 24%, 62%, 70%, 78%, 86% { transform: translateY(calc(var(--kp) * -1)); }
+}
+
+/* Turn: he flips to face one way (his shine swaps sides), holds, flips back. */
+.pxWalk[data-act='turn'] { animation: p-turn 1500ms steps(1, end) both; }
+@keyframes p-turn {
+  0% { transform: none; }
+  12% { transform: scaleX(-1); }
+  72%, 100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act, .pxWalk, .pxBody, .fN, .fQ, .fT { animation: none !important; }
+  .fQ, .fT { opacity: 0 !important; }
+  .fN { opacity: 1 !important; }
+}
+:global(:root.reduce-motion) .act,
+:global(:root.reduce-motion) .pxWalk,
+:global(:root.reduce-motion) .pxBody,
+:global(:root.reduce-motion) .fN,
+:global(:root.reduce-motion) .fQ,
+:global(:root.reduce-motion) .fT {
+  animation: none !important;
+}
+:global(:root.reduce-motion) .fQ,
+:global(:root.reduce-motion) .fT {
+  opacity: 0 !important;
+}
+:global(:root.reduce-motion) .fN {
+  opacity: 1 !important;
+}

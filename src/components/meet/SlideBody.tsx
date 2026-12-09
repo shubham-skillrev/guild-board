@@ -1,6 +1,6 @@
 'use client'
 
-import { Kers } from '@/components/kers/Kers'
+import { MeetKers } from '@/components/meet/PixelKers'
 import { ActivityHero, ResultsHero } from '@/components/meet/ActivityPanel'
 import { MemeSlide } from '@/components/meet/MemeSlide'
 import { SegmentCards, SlideText } from '@/components/meet/SegmentCards'
@@ -83,12 +83,13 @@ export function SlideBody({
     if (joinPath) {
       return (
         <div key={seg.id} className="my-auto flex w-full items-center gap-16">
-          <TitleStage eyebrow="Welcome" title={seg.title} cue={cue} kers={false} section={section} />
+          <TitleStage eyebrow={seg.detail?.trim() || 'Welcome'} title={seg.title} cue={cue} kers={false} />
           <JoinQr path={joinPath} size={280} caption="Scan to join" className="mr-6 shrink-0" />
         </div>
       )
     }
-    return <TitleStage key={seg.id} eyebrow={kind !== 'title' ? section ?? '' : first ? 'Welcome' : 'Next up'} title={seg.title} cue={cue} kers={kind === 'title'} section={kind === 'title' ? section : undefined} />
+    // The first slide's label is its own line ("Insert coin to join"), alone; others say where we are.
+    return <TitleStage key={seg.id} eyebrow={kind !== 'title' ? section ?? '' : first ? seg.detail?.trim() || 'Welcome' : 'Next up'} title={seg.title} cue={cue} kers={kind === 'title'} section={kind === 'title' && !first ? section : undefined} />
   }
   if (topic) {
     // A discussion topic: the post's title and whole description, to talk over (TopicBody).
@@ -106,13 +107,13 @@ export function SlideBody({
   // An agenda written before cue and cards: its detail, as before.
   const fallback = !cue && !seg.cards?.length ? seg.detail : ''
   return (
-    <div key={seg.id} className="my-auto flex w-full flex-col py-4">
+    <div key={seg.id} className="my-auto flex w-full flex-col py-2">
       <div className="animate-fade-up shrink-0">
         <p className="eyebrow">{section}</p>
-        <h1 className="mt-3 max-w-[36ch] text-[clamp(36px,2.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{seg.title}</h1>
+        <h1 className="mt-2 max-w-[36ch] text-[clamp(30px,min(2.5vw,5vh),48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{seg.title}</h1>
         {cue ? (
-          <p className="mt-4 flex max-w-[60rem] items-start gap-3.5 text-[clamp(20px,1.3vw,24px)] leading-[1.4] text-ink-soft text-pretty">
-            <span aria-hidden className="mt-[0.55em] size-2.5 shrink-0 rounded-full bg-matcha shadow-[0_0_0_5px_color-mix(in_oklab,var(--color-matcha)_16%,transparent)]" />
+          <p className="mt-3 flex max-w-[60rem] items-start gap-3 text-[clamp(18px,min(1.3vw,3vh),24px)] leading-[1.4] text-ink-soft text-pretty">
+            <span aria-hidden className="shrink-0 text-matcha-text">▸</span>
             {cue}
           </p>
         ) : fallback ? (
@@ -120,12 +121,12 @@ export function SlideBody({
         ) : null}
       </div>
       {real.length > 0 ? (
-        <div className={cn('mt-12 grid items-start gap-12', cards.length > real.length && real.length === 1 ? 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'grid-cols-1')}>
+        <div className={cn('mt-[clamp(16px,4vh,48px)] grid items-start gap-[clamp(16px,3.5vh,48px)]', cards.length > real.length && real.length === 1 ? 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'grid-cols-1')}>
           <SegmentCards cards={real} posts={posts} size="screen" className={real.length === 1 && cards.length === 1 ? 'max-w-[62rem]' : ''} />
           <SlideText cards={cards} size="screen" className={real.length === 1 ? 'self-center' : ''} />
         </div>
       ) : (
-        <SlideText cards={cards} size="screen" className="mt-12 max-w-[64rem]" />
+        <SlideText cards={cards} size="screen" className="mt-[clamp(16px,4vh,48px)] max-w-[64rem]" />
       )}
     </div>
   )
@@ -138,24 +139,21 @@ export function SlideBody({
  */
 export function TitleStage({ eyebrow, title, cue, kers, section, children }: { eyebrow: string; title: string; cue: string | null; kers: boolean; section?: string; children?: React.ReactNode }) {
   return (
-    <div className="my-auto flex w-full items-center gap-16">
+    // At the optical centre: a little above the stage's middle.
+    <div className="my-auto flex w-full items-center gap-16 pb-[8vh]">
       <div className="animate-fade-up min-w-0 flex-1">
-        <p className="eyebrow flex items-center gap-3">
-          <span>{eyebrow}</span>
-          {section && section !== title && (
-            <>
-              <span aria-hidden className="h-px w-6 bg-border-strong" />
-              <span className="text-ink-muted">{section}</span>
-            </>
-          )}
+        {/* The one small label: where we are, in sentence case. */}
+        <p className="eyebrow meet-label text-[14px]">
+          {eyebrow}
+          {section && section !== title && <span> · {section}</span>}
         </p>
-        <h1 className="mt-5 max-w-[22ch] text-[clamp(52px,4.2vw,84px)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink text-balance">{title}</h1>
-        {cue && <p className="mt-7 max-w-[46rem] text-[clamp(21px,1.4vw,27px)] leading-[1.4] text-ink-soft text-pretty">{cue}</p>}
+        <h1 className="mt-4 max-w-[20ch] text-[clamp(56px,5vw,104px)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink text-balance">{title}</h1>
+        {cue && <p className="mt-8 max-w-[46rem] text-[clamp(21px,1.4vw,27px)] leading-[1.4] text-ink-soft text-pretty">{cue}</p>}
         {children}
       </div>
       {kers && (
-        <div aria-hidden className="gb-meme-in mr-10 shrink-0">
-          <Kers size={220} expression="excited" colour="meeting" motion="hop" special="happy" />
+        <div aria-hidden className="animate-fade-up mr-12 shrink-0">
+          <MeetKers size={240} expression="excited" colour="meeting" motion="hop" special="happy" />
         </div>
       )}
     </div>

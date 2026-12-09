@@ -1,8 +1,10 @@
 'use client'
 
+import { meetThemeProps } from '@/lib/meet/theme'
+import { useBodyLook } from '@/components/meet/Arcade'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Kers } from '@/components/kers/Kers'
+import { MeetKers } from '@/components/meet/PixelKers'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Wordmark } from '@/components/ui/Wordmark'
@@ -11,16 +13,14 @@ import { useToast } from '@/hooks/useToast'
 import { useAuth } from '@/hooks/useAuth'
 import { PhoneActivity } from '@/components/meet/PhoneActivity'
 import { ActivityResults } from '@/components/meet/ActivityPanel'
-import { SegmentCards, SlideText } from '@/components/meet/SegmentCards'
-import { MemeSlide } from '@/components/meet/MemeSlide'
-import { SURVEY_PATH, TopicBody, topicPost } from '@/components/meet/TopicBody'
+import { SegmentCards } from '@/components/meet/SegmentCards'
+import { SURVEY_PATH } from '@/components/meet/TopicBody'
 import { activityKeyFor, isRealCard, sectionsOf, slideKind, type MeetPost, type PresenterNotes, type PublicSegment } from '@/lib/meeting'
 import { newerRoom, useMeetingChannel } from '@/components/meet/useMeetingChannel'
 import type { MeetView, Mine, PublicActivity, RoomState } from '@/lib/meet/activity'
 import { clockSkew } from '@/lib/meet/timer'
-import { AskAnything, ReactionBar } from '@/components/meet/RoomExtras'
+import { RoomDock } from '@/components/meet/RoomExtras'
 import type { Reaction } from '@/lib/meet/reactions'
-import type { Pace } from '@/lib/meet/pace'
 import { isQuiz } from '@/lib/meet/bossStages'
 import { PhoneRank, type StageScores } from '@/components/meet/Scoreboard'
 import { ScoreName } from '@/components/meet/ScoreName'
@@ -48,10 +48,11 @@ async function post(body: Record<string, unknown>) {
  *                account); guests type a name first
  *   activity     the open poll, word cloud or Boss Round (PhoneActivity)
  *   a slide      what's on the shared screen now (PhoneSlide), by its kind:
- *                a title's "next up", a content slide's cards (news opens
- *                its source, a post its board page) and plain text, a
- *                results slide's results, a big line, a meme. An activity
- *                opening swaps it in; closing it swaps the slide back
+ *                "Watch the screen" and the slide's title between
+ *                activities; a content slide's links to tap (news opens its
+ *                source, a post its board page); a results slide's results
+ *                and your verdict; your rank. An activity opening swaps it
+ *                in; closing it swaps the slide back
  *   waiting      "Kers is setting up…": only with no agenda to show
  *
  * The presenter's own phone also shows "Your notes" (the opener and talking
@@ -83,6 +84,8 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState<string | null>(null)
   const room = view.room
+  const theme = meetThemeProps(room?.look)
+  useBodyLook(room?.look)
   // A live rehearsal opens the room only to a phone that holds its code (the server says so in `view.rehearsal`).
   const rehearsal = !room?.live && !!room?.rehearsal && !!view.rehearsal
   const live = !!room?.live || rehearsal
@@ -246,8 +249,6 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
 
   // The extras (migration 051): reactions are fire-and-forget; a question shows once the room says so.
   const react = useCallback((reaction: Reaction) => { send({ action: 'react', reaction }).catch(() => {}) }, [send])
-  // The pace pair (migration 053): fire-and-forget too, and only once the room says it's there.
-  const sendPace = useCallback((p: Pace) => { send({ action: 'pace', pace: p }).catch(() => {}) }, [send])
   const ask = useCallback(
     async (text: string): Promise<string | null> => {
       try {
@@ -282,11 +283,11 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       <Notice kers="sleepy" title="No meeting on right now." text={isAdmin ? 'This is the room people join on their phones. It opens when you start meeting mode from the presenter screen.' : 'When the guild meets, the room opens here.'}>
         {isAdmin ? (
           <div className="mt-6 flex justify-center gap-2">
-            <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
-            <Link href="/meet/present" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85">Presenter screen</Link>
+            <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-4 text-[16px] font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
+            <Link href="/meet/present" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-ink px-4 text-[16px] font-medium text-parchment hover:bg-ink/85">Presenter screen</Link>
           </div>
         ) : (
-          <Link href="/board" className="mt-6 inline-block text-footnote text-ink underline underline-offset-2">Back to the board</Link>
+          <Link href="/board" className="mt-6 inline-block text-[16px] text-ink underline underline-offset-2">Back to the board</Link>
         )}
       </Notice>
     )
@@ -298,7 +299,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         {!joining && (
           <Button className="mt-6" onClick={() => join()}>Join the room</Button>
         )}
-        {joinError && <p role="alert" className="mt-3 text-footnote text-vermillion-text">{joinError}</p>}
+        {joinError && <p role="alert" className="mt-3 text-[16px] text-vermillion-text">{joinError}</p>}
       </Notice>
     ) : (
       <GuestJoin busy={joining} error={joinError} onJoin={join} />
@@ -327,42 +328,51 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       body = <Notice kers="thinking" title="Kers is setting up…" text={people(room?.participants ?? 0)} />
     } else {
       const verdict = (room?.activity?.kind === 'boss' || isQuiz(room?.activity?.kind)) && room?.activity?.status === 'closed'
-      body = <Notice kers="watching" title="Watch the screen." text={verdict ? 'That stage is closed. The answer is on the screen.' : 'The next poll or word cloud shows up here when it opens.'} />
+      body = <Notice kers="watching" title="Watch the screen." text={verdict ? 'The answer is up there.' : ''} />
     }
   }
 
   return (
-    <div className="@container flex min-h-dvh flex-col bg-parchment text-ink">
+    <div data-meet-theme={theme['data-meet-theme']} className={`${theme.className} @container flex min-h-dvh flex-col bg-parchment text-ink`}>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
         <Link href="/" aria-label="GuildBoard by SkillRev, home" className="press">
           <Wordmark />
         </Link>
         {live && room && (
-          <p className="ml-auto text-footnote text-ink-muted"><span className="tabular text-ink">{room.participants}</span> in the room</p>
+          <p className="ml-auto flex items-center gap-2 text-[14px] text-ink-muted">
+            <span aria-hidden className="size-2 rounded-full bg-matcha" />
+            <span><span className="tabular-nums text-ink">{room.participants}</span> connected</span>
+          </p>
         )}
       </header>
       <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col px-4 py-8 @3xl:max-w-[1100px] @3xl:px-10 @3xl:py-12">
-        {view.label && live && <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-ink-muted">{view.label} guild meeting{rehearsal ? ' · rehearsal' : ''}</p>}
-        {rehearsal && (
-          <p className="mt-2 inline-flex w-fit items-center rounded-full bg-fill px-3 py-1 text-footnote text-ink-soft">Rehearsal · answers are deleted afterwards</p>
+        {/* One quiet line: the meeting, a rehearsal, the Boss Round stage that's open. */}
+        {view.label && live && (
+          <p className="truncate text-[14px] text-ink-muted">
+            {[`${view.label} guild meeting`, rehearsal ? 'rehearsal, nothing is kept' : '', room?.activity?.status === 'open' ? STAGE_LINE[room.activity.kind] ?? '' : ''].filter(Boolean).join(' · ')}
+          </p>
         )}
-        {joined && view.joined?.kind === 'guest' && view.joined.name && (
-          <p className="mt-1 text-footnote text-ink-muted">You’re in as {view.joined.name}. Only you see that.</p>
+        {/* The question the presenter spotlit: everyone sees which one is being answered. */}
+        {joined && room?.shownQuestion && (
+          <section aria-label="Question on screen" className="gb-swap-in mt-4 rounded-(--radius-card) border border-border bg-paper px-4 py-3">
+            <p className="text-[14px] text-ink-muted">On screen now</p>
+            <p className="mt-1 text-[16px] font-medium leading-snug text-ink text-pretty">{room.shownQuestion.text}</p>
+          </section>
         )}
+        <div className="flex flex-1 flex-col">{body}</div>
+        {/* Once per meeting, between activities: under what's on screen, never over it. */}
         {joined && scoring && !named && score && room?.activity?.status !== 'open' && (
           <ScoreName key={score.name ?? ''} name={score.name} offStage={score.offStage} onSave={keepName} onOffStage={offStage} />
         )}
-        <div className="flex flex-1 flex-col">{body}</div>
-        {extras && (
-          <div className="mt-8 space-y-3 border-t border-border pt-4">
-            <ReactionBar onReact={react} onPace={room!.paceReady ? sendPace : undefined} />
-            <AskAnything questions={room!.questions ?? []} voted={view.voted ?? []} onAsk={ask} onVote={vote} />
-          </div>
-        )}
       </main>
+      {/* One slim row at the foot: the page scrolls above it, never under it. */}
+      {extras && <RoomDock onReact={react} questions={room!.questions ?? []} voted={view.voted ?? []} shownId={room!.shownQuestion?.id ?? null} onAsk={ask} onVote={vote} />}
     </div>
   )
 }
+
+/** A Boss Round stage's name, on the phone's one header line while it's open. */
+const STAGE_LINE: Partial<Record<string, string>> = { fill: 'Fill the blank', boss: 'Boss Round' }
 
 /**
  * The slide on the shared screen, on the phone, by its kind. Real cards are
@@ -401,67 +411,49 @@ function PhoneSlide({
   const here = sections.findIndex(x => index >= x.start && index < x.start + x.slides)
   const last = index === agenda.length - 1
   const real = seg.cards.filter(isRealCard)
-  const topic = kind === 'content' ? topicPost(seg.cards, posts) : null
   const eyebrow = (text: string) => (
-    <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-      <span className="relative flex size-1.5" aria-hidden>
-        <span className="absolute inset-0 rounded-full bg-matcha opacity-60 motion-safe:animate-ping" />
-        <span className="relative size-1.5 rounded-full bg-matcha" />
-      </span>
+    <p className="flex items-center gap-2 text-[14px] text-ink-muted">
+      <span aria-hidden className="size-2 rounded-full bg-matcha" />
       {text}
     </p>
   )
   let main: React.ReactNode
   if (kind === 'standings' || kind === 'podium') {
     main = <PhoneRank final={kind === 'podium'} title={seg.title} data={stageScores} score={score} onOffStage={onOffStage} busy={scoreBusy} />
-  } else if (kind === 'meme' && seg.meme) {
-    main = <div className="pt-6"><MemeSlide meme={seg.meme} size="phone" /></div>
-  } else if (kind === 'title') {
-    main = (
-      <div className="flex flex-col items-center pt-10 text-center">
-        <Kers size={96} colour="meeting" expression="excited" motion="hop" special="happy" />
-        {sections[here] && sections[here].title !== seg.title && <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">{sections[here].title}</p>}
-        <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink text-balance @3xl:text-[48px]">{seg.title}</h1>
-        {seg.cue && <p className="mt-3 max-w-[30ch] text-[15px] leading-relaxed text-ink-soft text-pretty @3xl:max-w-[46ch] @3xl:text-[20px]">{seg.cue}</p>}
-      </div>
-    )
+  } else if (kind === 'title' || kind === 'meme' || (kind === 'text' && !last)) {
+    // Between activities: nothing to do but look up. The slide's title says where we are.
+    main = <WatchScreen title={seg.title || (kind === 'meme' ? '' : sections[here]?.title ?? '')} />
   } else if (kind === 'text') {
+    // The last slide: the survey, one tap.
     main = (
-      <div className="pt-8">
-        <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance @3xl:text-[52px]">{seg.title}</h1>
-        {seg.cue && <p className="mt-3 text-[16px] leading-relaxed text-ink-soft text-pretty @3xl:text-[21px]">{seg.cue}</p>}
-        {last && (
-          <a href={SURVEY_PATH} target="_blank" rel="noopener noreferrer" className="press mt-8 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[15px] font-medium text-parchment hover:bg-ink/85">
-            Fill the 2-minute survey
-          </a>
+      <WatchScreen title={seg.title}>
+        <a href={SURVEY_PATH} target="_blank" rel="noopener noreferrer" className="press mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[16px] font-medium text-parchment hover:bg-ink/85">
+          Fill the 2-minute survey
+        </a>
+      </WatchScreen>
+    )
+  } else if (kind === 'activity' || kind === 'results') {
+    // One headline (the question), then the one thing: the results, or a line that it opens soon.
+    main = (
+      <div className="pt-5">
+        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{activity?.prompt || (kind === 'results' ? seg.cue || seg.title : seg.title)}</h1>
+        {activity && activity.status !== 'ready' ? (
+          <div className="mt-4"><ActivityResults activity={activity} mine={mine} mineValue={mineValue} score={score?.last?.activityId === activity.id ? score.last : null} /></div>
+        ) : (
+          <p className="mt-3 text-[16px] text-ink-muted">Opens in a moment. Watch the screen.</p>
         )}
       </div>
     )
-  } else if (kind === 'activity' || kind === 'results') {
-    main = (
-      <div className="pt-5">
-        {eyebrow(kind === 'results' ? 'Results on screen' : activity?.status === 'closed' ? 'Closed' : 'Opens in a moment')}
-        <h1 className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{kind === 'results' ? seg.cue || seg.title : activity?.prompt ?? seg.title}</h1>
-        {activity && activity.status !== 'ready' && <div className="mt-5"><ActivityResults activity={activity} mine={mine} mineValue={mineValue} score={score?.last?.activityId === activity.id ? score.last : null} /></div>}
-      </div>
-    )
-  } else if (topic) {
-    main = (
-      <div>
-        <TopicBody post={topic} eyebrow={sections[here]?.title ?? null} size="phone" />
-        <SlideText cards={seg.cards} size="phone" className="mt-5" />
-      </div>
-    )
   } else {
-    main = (
+    // A content slide: watch the screen; its links (Radar news, board posts) are here to tap.
+    main = real.length > 0 ? (
       <div className="pt-5">
-        {eyebrow(sections[here]?.title ?? 'On screen now')}
-        {seg.title && <h1 className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{seg.title}</h1>}
-        {seg.cue && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft text-pretty">{seg.cue}</p>}
-        {real.length > 0 && <SegmentCards cards={real} posts={posts} size="phone" className="mt-5" />}
-        <SlideText cards={seg.cards} size="phone" className="mt-5" />
-        {!seg.cards.length && seg.detail && <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">{seg.detail}</p>}
+        {eyebrow('On screen')}
+        <h1 className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{seg.title || 'Watch the screen'}</h1>
+        <SegmentCards cards={real} posts={posts} size="phone" className="mt-4" />
       </div>
+    ) : (
+      <WatchScreen title={seg.title} />
     )
   }
   return (
@@ -477,20 +469,32 @@ function PhoneSlide({
 function YourNotes({ notes }: { notes: PresenterNotes[string] }) {
   if (!notes.opener && !notes.points.length) return null
   return (
-    <aside aria-label="Your notes" className="mt-4 rounded-(--radius-card) border border-dashed border-border-strong bg-sumi/60 px-4 py-3.5">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">Your notes · only you see these</p>
-      {notes.opener && <p className="mt-2 text-[14px] leading-relaxed text-ink"><span className="font-medium">Say: </span>{notes.opener}</p>}
+    <aside aria-label="Your notes" className="mt-4 rounded-(--radius-card) border border-dashed border-border-strong bg-sumi/60 px-4 py-4">
+      <p className="text-[14px] text-ink-muted">Your notes · only you</p>
+      {notes.opener && <p className="mt-2 text-[16px] leading-relaxed text-ink"><span className="font-medium">Say: </span>{notes.opener}</p>}
       {notes.points.length > 0 && (
-        <ul className="mt-2 space-y-1.5">
+        <ul className="mt-2 space-y-2">
           {notes.points.map((p, i) => (
-            <li key={i} className="flex gap-2.5 text-[14px] leading-relaxed text-ink-soft">
-              <span aria-hidden className="mt-[0.65em] size-1 shrink-0 rounded-full bg-ink-muted" />
+            <li key={i} className="flex gap-3 text-[16px] leading-relaxed text-ink-soft">
+              <span aria-hidden className="mt-3 size-1 shrink-0 rounded-full bg-ink-muted" />
               {p}
             </li>
           ))}
         </ul>
       )}
     </aside>
+  )
+}
+
+/** Between activities: "Watch the screen", and the slide's title, quietly. */
+function WatchScreen({ title, children }: { title?: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center pt-12 text-center">
+      <MeetKers size={80} colour="meeting" expression="nosy" motion="idle" />
+      <p className="mt-5 text-[22px] font-semibold tracking-[-0.02em] text-ink">Watch the screen</p>
+      {title && <p className="mt-2 max-w-[30ch] text-[16px] leading-snug text-ink-muted text-balance">{title}</p>}
+      {children}
+    </div>
   )
 }
 
@@ -510,7 +514,7 @@ type KersLook = 'sleepy' | 'excited' | 'thinking' | 'watching'
 function Notice({ kers, title, text, children }: { kers: KersLook; title: string; text: string; children?: React.ReactNode }) {
   return (
     <div className="m-auto flex flex-col items-center py-10 text-center" aria-live="polite">
-      <Kers
+      <MeetKers
         size={112}
         colour="meeting"
         expression={kers === 'sleepy' ? 'sleepy' : kers === 'watching' ? 'nosy' : 'excited'}
@@ -518,7 +522,7 @@ function Notice({ kers, title, text, children }: { kers: KersLook; title: string
         motion={kers === 'sleepy' ? 'still' : 'idle'}
       />
       <p className="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">{title}</p>
-      <p className="mt-2 max-w-[32ch] text-footnote text-ink-muted">{text}</p>
+      {text && <p className="mt-2 max-w-[32ch] text-[16px] text-ink-muted">{text}</p>}
       {children}
     </div>
   )
@@ -534,9 +538,9 @@ function GuestJoin({ busy, error, onJoin }: { busy: boolean; error: string | nul
         if (name.trim()) onJoin(name.trim())
       }}
     >
-      <Kers size={96} colour="meeting" expression="excited" />
+      <MeetKers size={96} colour="meeting" expression="excited" />
       <p className="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">Join the room</p>
-      <p className="mt-2 max-w-[32ch] text-footnote text-ink-muted">What should Kers call you? Your name stays here: the shared screen never shows who answered.</p>
+      <p className="mt-2 max-w-[32ch] text-[16px] text-ink-muted">What should Kers call you? Your name stays here: the shared screen never shows who answered.</p>
       <label htmlFor="meet-name" className="sr-only">Your name</label>
       <div className="mt-6 flex w-full gap-2">
         <Input
@@ -550,8 +554,8 @@ function GuestJoin({ busy, error, onJoin }: { busy: boolean; error: string | nul
         />
         <Button type="submit" disabled={busy || !name.trim()}>{busy ? 'Joining…' : 'Join'}</Button>
       </div>
-      {error && <p role="alert" className="mt-3 text-footnote text-vermillion-text">{error}</p>}
-      <Link href="/login" className="mt-6 text-footnote text-ink-muted underline underline-offset-2 hover:text-ink">Have an account? Sign in</Link>
+      {error && <p role="alert" className="mt-3 text-[16px] text-vermillion-text">{error}</p>}
+      <Link href="/login" className="mt-6 text-[16px] text-ink-muted underline underline-offset-2 hover:text-ink">Have an account? Sign in</Link>
     </form>
   )
 }

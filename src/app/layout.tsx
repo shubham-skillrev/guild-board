@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif, Jersey_15, Silkscreen } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/components/ui/Providers";
@@ -30,6 +30,25 @@ const displayFont = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   display: "swap",
+});
+
+// Meeting mode's arcade look only. Jersey 15 (one weight) for titles, the
+// clock, counts, XP, keycaps and the moment words; Silkscreen for the tiny
+// caps labels. Not preloaded: every other page never draws them, so they only
+// download where meeting mode uses them.
+const arcadeFont = Jersey_15({
+  variable: "--font-arcade",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+});
+const arcadeLabelFont = Silkscreen({
+  variable: "--font-arcade-label",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
 });
 
 /* Runs before first paint so the page never flashes the wrong theme. An
@@ -86,7 +105,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${sansFont.variable} ${monoFont.variable} ${displayFont.variable} h-full antialiased`}
+      className={`${sansFont.variable} ${monoFont.variable} ${displayFont.variable} ${arcadeFont.variable} ${arcadeLabelFont.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

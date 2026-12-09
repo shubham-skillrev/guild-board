@@ -22,7 +22,7 @@ import { REMOTE_PATH } from '@/components/meet/PresenterChrome'
 
 export const TOUR_KEY = 'gb-meet-tour'
 
-export type TourStepId = 'nav' | 'room' | 'updates' | 'remote' | 'menu'
+export type TourStepId = 'nav' | 'room' | 'questions' | 'remote' | 'menu'
 
 interface Step {
   id: TourStepId
@@ -33,9 +33,9 @@ interface Step {
 }
 
 export const TOUR_STEPS: Step[] = [
-  { id: 'nav', target: 'nav', title: 'Move the slides', text: 'Use the arrow keys or a clicker; every phone in the room follows.' },
+  { id: 'nav', target: 'nav', title: 'Move the slides', text: 'Arrow keys or a clicker; every phone follows. → also closes an open poll.' },
   { id: 'room', target: 'room', title: 'Who’s here', text: 'Everyone who joins on their phone is counted here, never named.' },
-  { id: 'updates', target: 'updates', title: 'Questions and updates', text: 'New questions and big moments pop up here, then wait on the menu.' },
+  { id: 'questions', target: 'questions', title: 'Questions', text: 'They pop up here. Spotlight one (S) or dismiss it (X).' },
   { id: 'remote', target: 'menu', title: 'Your phone as a remote', text: 'Scan and sign in as you: your notes, Next and Back, right in your hand.' },
   { id: 'menu', target: 'menu', title: 'Everything else', text: 'Full screen, notes, shortcuts (?) and End meeting live in this menu.' },
 ]
@@ -82,13 +82,13 @@ export function PresenterTour({ onClose, onStep }: { onClose: () => void; onStep
     return () => clearTimeout(id)
   }, [])
 
-  // Tell the screen which step is up (the updates step shows a sample pill to point at).
+  // Tell the screen which step is up (the questions step shows a sample card to point at).
   useEffect(() => {
     onStep?.(step.id)
   }, [step.id, onStep])
   useEffect(() => () => onStep?.(null), [onStep])
 
-  // Where the target is, kept current on resize (and once the sample pill has drawn).
+  // Where the target is, kept current on resize (and once the sample card has drawn).
   const [box, setBox] = useState<Box | null>(null)
   const [view, setView] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -122,7 +122,7 @@ export function PresenterTour({ onClose, onStep }: { onClose: () => void; onStep
         {box ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute rounded-[18px] shadow-[0_0_0_2px_rgba(255,255,255,0.9),0_0_0_9999px_rgba(10,10,12,0.62)] dark:shadow-[0_0_0_2px_rgba(255,255,255,0.75),0_0_0_9999px_rgba(0,0,0,0.72)] motion-safe:transition-[top,left,width,height] motion-safe:duration-300 motion-safe:ease-out"
+            className="pointer-events-none absolute rounded-[16px] shadow-[0_0_0_2px_rgba(255,255,255,0.9),0_0_0_9999px_rgba(10,10,12,0.62)] dark:shadow-[0_0_0_2px_rgba(255,255,255,0.75),0_0_0_9999px_rgba(0,0,0,0.72)] motion-safe:transition-[top,left,width,height] motion-safe:duration-300 motion-safe:ease-(--motion-out)"
             style={box}
           />
         ) : (
@@ -138,11 +138,11 @@ export function PresenterTour({ onClose, onStep }: { onClose: () => void; onStep
           className={cn('absolute w-[min(360px,calc(100vw-32px))] rounded-[20px] border border-border bg-paper p-5 shadow-[0_24px_60px_rgba(0,0,0,0.35)]')}
           style={card}
         >
-          <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-muted">
+          <p className="text-[14px] text-ink-muted">
             <span className="tabular">{i + 1}</span> of <span className="tabular">{TOUR_STEPS.length}</span>
           </p>
-          <h2 id={titleId} className="mt-1.5 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-ink">{step.title}</h2>
-          <p id={textId} className="mt-1.5 text-[15px] leading-relaxed text-ink-soft text-pretty">{step.text}</p>
+          <h2 id={titleId} className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-ink">{step.title}</h2>
+          <p id={textId} className="mt-2 text-[15px] leading-relaxed text-ink-soft text-pretty">{step.text}</p>
           {step.id === 'remote' && <JoinQr path={REMOTE_PATH} size={148} className="mt-4" />}
           {/* Each new step said once, politely. */}
           <p className="sr-only" aria-live="polite">{i > 0 ? `${step.title}. ${step.text}` : ''}</p>

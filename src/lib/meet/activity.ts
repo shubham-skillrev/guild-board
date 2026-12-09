@@ -20,6 +20,7 @@ import type { MeetPost, PresenterNotes, PublicSegment } from '../meeting.ts'
 import type { PublicQuestion } from './questions.ts'
 import type { ReactionTotals } from './reactions.ts'
 import type { MyScore, RoomScores } from './scoring.ts'
+import type { MeetTheme } from './theme.ts'
 
 /**
  * poll, word cloud, and the Boss Round's stages (./bossStages.ts): `predict`
@@ -149,6 +150,10 @@ export interface RoomState {
   scores?: RoomScores | null
   /** True once migration 053 is applied: phones show the pace pair (lib/meet/pace.ts). The signals themselves never ride the room. */
   paceReady?: boolean
+  /** Meeting mode's look (lib/meet/theme.ts), the presenter's choice: every phone and the remote follow it. */
+  look?: MeetTheme
+  /** The scoreboard names that joined most recently, newest last (never off-stage ones): the screen's "▸ jolly-otter connected". */
+  joins?: string[]
 }
 
 /** What this participant has answered on the open activity, slot by slot. */

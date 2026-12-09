@@ -4,7 +4,6 @@ import { useEffect, useId, useState } from 'react'
 import { cn } from '@/lib/utils/cn'
 import { mix, useLookAt } from '@/components/kers/look'
 import type { Point } from '@/components/kers/poses'
-import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 
 /**
  * Kers's body and face (after grokbots.ai, but his own): one soft shape in a
@@ -19,8 +18,8 @@ import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
  * shape comparison on /design/guildbot.
  */
 export type MiniShape = 'cursor' | 'blob' | 'drop' | 'hex'
-export type MiniFace = 'curious' | 'happy' | 'smug' | 'bored' | 'shocked' | 'sleepy' | 'sulky' | 'proud' | 'sad'
-export type MiniBlush = 'proud' | 'dramatic' | 'genie' | 'meeting' | null
+export type MiniFace = 'curious' | 'happy' | 'smug' | 'bored' | 'shocked' | 'sleepy' | 'sulky' | 'proud' | 'sad' | 'oops'
+export type MiniBlush = 'proud' | 'dramatic' | 'genie' | 'meeting' | 'oops' | null
 export type MiniMotion = 'idle' | 'hop' | 'dance' | 'walk' | 'still'
 
 export const BOX = '-125 -125 250 250'
@@ -82,6 +81,8 @@ const FACES: Record<MiniFace, [Eye, Eye]> = {
   sulky: [{ x: -21, y: 14, w: 25, h: 28, rot: 0, lid: [0.42, 22] }, { x: 21, y: 14, w: 25, h: 28, rot: 0, lid: [0.42, -22] }],
   proud: [{ x: -21, y: 11, w: 28, h: 16, rot: -4, arc: 'up' }, { x: 21, y: 11, w: 28, h: 16, rot: 4, arc: 'up' }],
   sad: [{ x: -21, y: 15, w: 24, h: 28, rot: 0, lid: [0.36, -20] }, { x: 21, y: 15, w: 24, h: 28, rot: 0, lid: [0.36, 20] }],
+  // A missed one: round, a little wide, no lids, nothing slanted ("oops", not cross).
+  oops: [{ x: -23, y: 11, w: 27, h: 31, rot: 0 }, { x: 23, y: 11, w: 27, h: 31, rot: 0 }],
 }
 
 /** Blush only for strong moods; its colour is the mood. */
@@ -90,6 +91,7 @@ const BLUSH: Record<Exclude<MiniBlush, null>, string> = {
   dramatic: '#FF5A5A',
   genie: '#B58CFF',
   meeting: '#B04A8A',
+  oops: '#FF9EBB',
 }
 
 /** His mint, light at the top left to deep at the bottom right. */
@@ -116,6 +118,7 @@ export function BlobFigure({
   tint,
   look = { x: 0, y: 0 },
   shadow = true,
+  blink: blinkProp,
 }: {
   shape?: MiniShape
   face?: MiniFace
@@ -124,9 +127,12 @@ export function BlobFigure({
   tint?: string
   look?: { x: number; y: number }
   shadow?: boolean
+  /** Eyes shut right now, from his life clock (Kers). Left out, he blinks on his own. */
+  blink?: boolean
 }) {
   const id = useId().replace(/:/g, '')
-  const blink = useBlinks()
+  const own = useBlinks(blinkProp === undefined)
+  const blink = blinkProp ?? own
   const spec = SHAPES[shape]
   const [fx, fy] = spec.face
   const lx = look.x * 4
@@ -230,11 +236,11 @@ function EyeCut({ eye, blink }: { eye: Eye; blink: boolean }) {
   )
 }
 
-/** Now and then, a blink (never under reduced motion). */
-function useBlinks(): boolean {
+/** Now and then, a blink (a swap, not a motion, so reduced motion keeps it). */
+function useBlinks(on = true): boolean {
   const [shut, setShut] = useState(false)
   useEffect(() => {
-    if (prefersReducedMotion()) return
+    if (!on) return
     let t: ReturnType<typeof setTimeout>
     const next = () => {
       t = setTimeout(() => {
@@ -244,6 +250,6 @@ function useBlinks(): boolean {
     }
     next()
     return () => clearTimeout(t)
-  }, [])
-  return shut
+  }, [on])
+  return on && shut
 }

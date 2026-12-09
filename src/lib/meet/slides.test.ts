@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { gotoPlan, navBlocked, resultsAfter, type ActivityRef } from './slides.ts'
+import { gotoPlan, navBlocked, nextSlide, resultsAfter, type ActivityRef } from './slides.ts'
 import { activityKeyFor, cleanAgenda } from '../meeting.ts'
 
 const file = JSON.parse(readFileSync(new URL('../../../docs/agendas/2026-11.json', import.meta.url), 'utf8'))
@@ -50,8 +50,9 @@ test('an open activity locks the slide until it closes', () => {
   assert.equal(navBlocked(agenda, 'radar-poll', 'radar-news', open), true)
   assert.equal(navBlocked(agenda, 'radar-poll', 'meme-bubble', open), true)
   assert.equal(navBlocked(agenda, 'radar-poll', 'hello', open), true)
-  // "Close voting" moves on to its own results slide: that goes through.
+  // → and "Close voting" move on to its own results slide: that goes through.
   assert.equal(navBlocked(agenda, 'radar-poll', 'radar-results', open), false)
+  assert.equal(nextSlide(agenda, 'radar-poll'), 'radar-results')
   // Closed (in place or by Close voting): free to move.
   assert.equal(navBlocked(agenda, 'radar-poll', 'radar-news', acts({ 'radar-poll': 'closed' })), false)
   // Ready (never opened) or another slide's activity: no lock.
@@ -65,4 +66,24 @@ test('an open activity locks the slide until it closes', () => {
     assert.equal(navBlocked(agenda, a.segment, 'hello', o), true, a.segment)
     assert.equal(navBlocked(agenda, a.segment, resultsAfter(agenda, a.segment)!, o), false, a.segment)
   }
+})
+
+test('→ never dead-ends: an open activity with no results slide still moves on (and closes)', () => {
+  const dec = JSON.parse(readFileSync(new URL('../../../docs/agendas/2026-12.json', import.meta.url), 'utf8'))
+  const ag = cleanAgenda(dec.agenda)
+  const rows = (status: Record<string, ActivityRef['status']>): ActivityRef[] =>
+    (dec.activities as { segment: string }[]).map(a => ({ id: `id-${a.segment}`, segment_id: a.segment, status: status[a.segment] ?? 'ready' }))
+  // The closing polls have no results slide: → goes to the next one, closing it.
+  for (const id of ['rate-poll', 'fun-poll', 'confused-cloud', 'use-poll']) {
+    assert.equal(resultsAfter(ag, id), null, id)
+    const next = nextSlide(ag, id)!
+    assert.ok(next, id)
+    assert.equal(navBlocked(ag, id, next, rows({ [id]: 'open' })), false, id)
+    assert.deepEqual(gotoPlan(ag, next, rows({ [id]: 'open' })).close, [`id-${id}`], id)
+    // Back is still held while it's open.
+    const i = ag.findIndex(s => s.id === id)
+    assert.equal(navBlocked(ag, id, ag[i - 1].id, rows({ [id]: 'open' })), true, id)
+  }
+  assert.equal(nextSlide(ag, ag[ag.length - 1].id), null)
+  assert.equal(nextSlide(ag, 'nope'), null)
 })

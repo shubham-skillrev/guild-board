@@ -1,20 +1,18 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { Kers } from '@/components/kers/Kers'
-import { BOX, BlobFigure, MINT } from '@/components/kers/MiniKers'
+import { useMemo } from 'react'
+import { MeetKers } from '@/components/meet/PixelKers'
 import { OptionShape } from '@/components/meet/tiles'
 import type { Countdown } from '@/components/meet/CountdownRing'
 import { cn } from '@/lib/utils/cn'
 import { PointsTag } from '@/components/meet/Scoreboard'
-import { roomSeats, wakeOrder } from '@/lib/meet/roomMeter'
-import { addAnswered, hurryLine, tallyKey, tallyLine, withOthersLine, type Verdict } from '@/lib/meet/phoneFun'
+import { CoinBurst } from '@/components/meet/Arcade'
+import { hurryLine, withOthersLine, type Verdict } from '@/lib/meet/phoneFun'
 
 /**
- * The phone's fun (lib/meet/phoneFun.ts): a burst when you lock in, the room
- * waking up beside your answer, a private tally of how many you've answered
- * today, a nudge in the last ten seconds, and a verdict just for you when it
- * closes. The room still only ever sees counts.
+ * The phone's fun (lib/meet/phoneFun.ts): a burst when you lock in, one
+ * line with the room beside you, a nudge in the last ten seconds, and a
+ * verdict just for you when it closes. The room still only ever sees counts.
  */
 
 /** A tiny tap you can feel, where the phone supports it. Never under reduced motion. */
@@ -24,27 +22,6 @@ export function buzz(ms = 12) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     navigator.vibrate?.(ms)
   } catch {}
-}
-
-/**
- * How many activities this person has answered today, counting `id` once
- * `answered` turns true. Kept on this device only (localStorage).
- */
-export function useAnswerTally(id: string, answered: boolean): number {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (!answered) return
-    const key = tallyKey(new Date())
-    let count = 1
-    try {
-      const list = addAnswered(JSON.parse(localStorage.getItem(key) ?? '[]'), id)
-      localStorage.setItem(key, JSON.stringify(list))
-      count = list.length
-    } catch {}
-    const t = setTimeout(() => setN(count), 0)
-    return () => clearTimeout(t)
-  }, [id, answered])
-  return n
 }
 
 /** The option's shape, bursting out of the tile you tapped. Decorative; gone under reduced motion. */
@@ -73,33 +50,18 @@ export function LockBurst({ i }: { i: number }) {
   )
 }
 
-const SEAT = 16
-const SLEEPY = '#80808A'
-
 /**
- * Under a locked-in answer: the room as a row of little blobs waking up,
- * "You + 13 others so far", and this person's own tally for the day.
+ * Once you've locked in: one line, and Kers hops. "Locked in." (or the
+ * poll's cheekier take) and the room beside you, "You + 13 others so far."
+ * Said once, politely.
  */
-export function RoomPulse({ id, answered, total, className }: { id: string; answered: number; total: number; className?: string }) {
-  const tally = useAnswerTally(id, true)
-  const { seats, awake } = roomSeats(answered, total, 16)
-  const order = useMemo(() => wakeOrder(seats, id), [seats, id])
-  const up = useMemo(() => new Set(order.slice(0, awake)), [order, awake])
+export function LockedIn({ text, answered, total, className }: { text: string; answered: number; total: number; className?: string }) {
   return (
-    <div className={cn('rounded-[16px] border border-border bg-paper/70 px-3.5 py-3', className)}>
-      {seats > 0 && (
-        <ul aria-hidden className="flex flex-wrap gap-1">
-          {Array.from({ length: seats }, (_, i) => (
-            <li key={`${i}-${up.has(i) ? 'u' : 'z'}`} className={cn('gb-seat shrink-0', up.has(i) && 'gb-seat-wake')} style={{ width: SEAT, height: SEAT }}>
-              <svg viewBox={BOX} className="h-full w-full overflow-visible">
-                <BlobFigure face={up.has(i) ? 'happy' : 'sleepy'} tint={up.has(i) ? MINT : SLEEPY} shadow={false} />
-              </svg>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-2 text-[14px] font-medium text-ink">{withOthersLine(Math.max(1, answered), total)}</p>
-      {tally > 0 && <p className="mt-0.5 text-footnote text-ink-muted">{tallyLine(tally)}</p>}
+    <div className={cn('flex min-h-12 items-center gap-3', className)} aria-live="polite">
+      <MeetKers size={36} colour="meeting" expression="excited" motion="hop" special="happy" />
+      <p className="min-w-0 text-[16px] font-medium leading-snug text-ink">
+        {text} <span className="font-normal text-ink-muted">{withOthersLine(Math.max(1, answered), total)}</span>
+      </p>
     </div>
   )
 }
@@ -108,28 +70,47 @@ export function RoomPulse({ id, answered, total, className }: { id: string; answ
 export function Hurry({ countdown, fallback }: { countdown: Countdown | null; fallback: React.ReactNode }) {
   const line = countdown ? hurryLine(countdown.left) : null
   if (!line) return <>{fallback}</>
-  return <p className="text-[15px] font-semibold text-vermillion-text motion-safe:animate-pulse">{line}</p>
+  return <p className="text-[16px] font-semibold text-vermillion-text">{line}</p>
 }
 
 /**
- * What happened to your answer, once it's closed: Kers takes it the way you
- * would (a hop and confetti for right, drama for wrong).
+ * What happened to your answer, once it's closed: the phone's one verdict
+ * (no separate score block under it). Kers takes it the way you would (a hop
+ * and confetti for right, drama for wrong). A quiz (`graded`) in the arcade
+ * look says it like a test run, "PASSED" or "FAILED", with the room's share
+ * small under it (`sub`, "61% got it") and the coin and XP beside it (coins
+ * burst on a right answer; still under reduced motion). A poll has no right
+ * answer, so its line stays words in both looks.
  */
-export function VerdictBanner({ verdict, points, className }: { verdict: Verdict; /** Points on: what this activity earned ("+250"). */ points?: number | null; className?: string }) {
+export function VerdictBanner({ verdict, points, graded = false, sub = null, className }: { verdict: Verdict; /** XP on: what this activity earned ("+250 XP"). */ points?: number | null; /** A quiz: right or wrong (a poll's "with the crowd" is neither). */ graded?: boolean; /** The arcade look's small second line: the room's share. */ sub?: string | null; className?: string }) {
   const right = verdict.tone === 'right'
   const wrong = verdict.tone === 'wrong'
+  const word = graded && (right || wrong)
   return (
     <div
       role="status"
       className={cn(
-        'gb-swap-in relative flex items-center gap-3 overflow-visible rounded-[18px] border-2 px-3.5 py-3',
+        'meet-card meet-verdict gb-swap-in relative flex items-center gap-3 overflow-visible rounded-[16px] border-2 px-4 py-3',
         right ? 'border-matcha/40 bg-matcha/[0.1] dark:bg-matcha/[0.16]' : wrong ? 'border-vermillion/35 bg-vermillion/[0.07] dark:bg-vermillion/[0.12]' : 'border-border bg-paper/70',
         className,
       )}
     >
-      <Kers size={48} colour={right ? 'proud' : wrong ? 'dramatic' : 'meeting'} expression={right ? 'proud' : wrong ? 'dramatic' : 'bored'} motion={right ? 'hop' : 'idle'} special={right ? 'happy' : null} />
-      <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-ink text-pretty">{verdict.line}</p>
-      {typeof points === 'number' && <PointsTag points={points} />}
+      <MeetKers size={44} colour={right ? 'proud' : wrong ? 'dramatic' : 'meeting'} expression={right ? 'proud' : wrong ? 'dramatic' : 'bored'} motion={right ? 'hop' : 'idle'} special={right ? 'happy' : null} />
+      <div className="min-w-0 flex-1">
+        <p className={cn('text-[16px] font-semibold leading-snug text-ink text-pretty', word && 'meet-classic-only')}>{verdict.line}</p>
+        {word && (
+          <>
+            <p className={cn('meet-arcade-only hud text-[32px] leading-none', right ? 'text-matcha-text' : 'text-vermillion-text')}>{right ? 'PASSED' : 'FAILED'}</p>
+            {sub && <p className="meet-arcade-only mt-1 text-[14px] leading-snug text-ink-soft">{sub}</p>}
+          </>
+        )}
+      </div>
+      {typeof points === 'number' && (
+        <span className="relative shrink-0">
+          <PointsTag points={points} pop={right} />
+          {right && <CoinBurst className="left-1/2 top-1/2" spread={90} count={9} size={16} />}
+        </span>
+      )}
       {right && <PhoneConfetti />}
     </div>
   )
@@ -142,7 +123,7 @@ function PhoneConfetti() {
     return { x: Math.round(Math.cos(angle) * dist), y: Math.round(Math.sin(angle) * dist), r: (i * 53) % 360, tone: i % 3, delay: (i % 5) * 30 }
   })
   return (
-    <span aria-hidden className="pointer-events-none absolute left-9 top-1/2">
+    <span aria-hidden className="meet-classic-only pointer-events-none absolute left-9 top-1/2">
       {bits.map((b, i) => (
         <span
           key={i}

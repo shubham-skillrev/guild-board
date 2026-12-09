@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowCounterClockwise, Check, HandsClapping, Play, X } from '@phosphor-icons/react/dist/ssr'
-import { Kers } from '@/components/kers/Kers'
+import { Check, X } from '@phosphor-icons/react/dist/ssr'
+import { MeetKers } from '@/components/meet/PixelKers'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Input, Textarea } from '@/components/ui/Input'
@@ -10,13 +10,13 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils/cn'
 import { CLOUD_MAX_WORDS, CLOUD_WORD_MAX, type Mine, type PublicActivity } from '@/lib/meet/activity'
 import { bossProblem, callText, CHEER_GAP_MS, CHEER_MAX, showValue, summarise, type CaseResult } from '@/lib/meet/boss'
-import { bugConfig, fillPublic, formatGuess, guessConfig, numberOf, predictPublic, QUIZ_LABELS } from '@/lib/meet/bossStages'
+import { bugConfig, fillPublic, formatGuess, guessConfig, numberOf, predictPublic } from '@/lib/meet/bossStages'
 import { looksLikeCode } from '@/lib/meet/highlight'
 import { BlankCode, BugLines, CHIP, CodeBlock, orderPublic, PieceRow, rowsFit } from '@/components/meet/BossStages'
 import { runBoss } from '@/lib/meet/bossRunner'
-import { OptionShape, tileFor } from '@/components/meet/tiles'
+import { OptionKey, OptionShape, tileFor } from '@/components/meet/tiles'
 import { CountdownRing, useCountdown, type Countdown } from '@/components/meet/CountdownRing'
-import { buzz, Hurry, LockBurst, RoomPulse } from '@/components/meet/PhoneFun'
+import { buzz, Hurry, LockBurst, LockedIn } from '@/components/meet/PhoneFun'
 
 type Post = (body: Record<string, unknown>) => Promise<{ ok?: boolean; blocked?: boolean; message?: string; mine?: Mine }>
 type Toast = ReturnType<typeof useToast>
@@ -133,12 +133,11 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code, parti
 
   return (
     <div>
-      {quiz && <StageEyebrow>Predict the output</StageEyebrow>}
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       {quiz && <CodeBlock code={code} size="phone" className="mt-4" />}
       {/* Buttons that press, not radios: one tap locks the vote, so there is
           no moving between options with arrow keys to offer. */}
-      <div role="group" aria-label={activity.prompt} className={cn(quiz ? 'mt-4' : 'mt-6', 'grid gap-2.5', long ? 'grid-cols-1' : 'grid-cols-2')}>
+      <div role="group" aria-label={activity.prompt} className={cn(quiz ? 'mt-4' : 'mt-6', 'grid gap-3', long ? 'grid-cols-1' : 'grid-cols-2')}>
         {activity.options.map((o, i) => {
           const on = chosen === i
           const tile = tileFor(i)
@@ -150,60 +149,37 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code, parti
               aria-disabled={locked && !on ? true : undefined}
               onClick={() => vote(i)}
               className={cn(
-                'relative flex w-full items-center gap-3 overflow-visible rounded-[16px] border-2 px-4 text-left text-[16px] font-medium leading-snug text-ink transition-[opacity,background-color,border-color] duration-200',
+                'meet-keycap relative flex w-full items-center gap-3 overflow-visible rounded-[16px] border-2 px-4 text-left text-[16px] font-medium leading-snug text-ink transition-[opacity,background-color,border-color,transform,box-shadow] duration-200 ease-(--motion-out)',
                 !locked && 'press',
-                long ? 'min-h-16 py-3' : 'min-h-28 flex-col items-start justify-between py-3.5',
+                long ? 'min-h-16 py-3' : 'min-h-28 flex-col items-start justify-between py-4',
                 on ? cn(tile.on, 'gb-lock') : tile.tile,
                 locked && !on && 'opacity-55',
                 locked && 'cursor-default',
               )}
             >
-              <OptionShape i={i} size={long ? 22 : 26} />
+              <OptionShape i={i} size={long ? 22 : 26} className="meet-classic-only" />
+              <OptionKey i={i} size="phone" className="meet-arcade-only" />
               {on && picked === i && <LockBurst i={i} />}
               <span className={cn('min-w-0 flex-1', quiz && looksLikeCode(o) && 'font-mono')}>{o}</span>
-              {on && <Icon icon={Check} size="sm" weight="bold" className={cn('absolute right-3 top-3', tile.ink)} />}
+              {on && <Icon icon={Check} size="sm" weight="bold" className={cn('meet-classic-only absolute right-3 top-3', tile.ink)} />}
             </button>
           )
         })}
       </div>
-      <div className="mt-5 flex min-h-12 items-center gap-3" aria-live="polite">
-        {chosen !== null ? (
-          <>
-            <Kers key={chosen} size={44} colour="meeting" expression="excited" motion="hop" special="happy" />
-            <p className="text-[15px] font-medium text-ink">{quiz ? 'Locked in. The answer shows when time’s up.' : LOCKED[chosen % LOCKED.length]}</p>
-          </>
-        ) : timeUp ? (
-          <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p>
-        ) : (
-          <Hurry countdown={countdown} fallback={<p className="text-footnote text-ink-muted">One tap locks it in. Match the shape on the screen.</p>} />
-        )}
-      </div>
-      {chosen !== null && <RoomPulse className="mt-3" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />}
+      {chosen !== null ? (
+        <LockedIn key={chosen} className="mt-5" text={quiz ? 'Locked in.' : LOCKED[chosen % LOCKED.length]} answered={activity.answered} total={participants ?? activity.total} />
+      ) : (
+        <div className="mt-5 flex min-h-12 items-center" aria-live="polite">
+          {timeUp ? <p className="text-[16px] font-medium text-ink">{TIMES_UP}</p> : <Hurry countdown={countdown} fallback={null} />}
+        </div>
+      )}
     </div>
   )
 }
 
-/** "Kers' Boss Round · <stage>": the small line over a stage (`plain`: just its name, for a kind that runs anywhere). */
-function StageEyebrow({ children, plain }: { children: React.ReactNode; plain?: boolean }) {
-  return (
-    <div className="mt-2 flex items-center gap-2.5">
-      <Kers size={32} colour="meeting" expression="nosy" motion="idle" />
-      <p className="min-w-0 truncate font-mono text-[12px] uppercase tracking-[0.12em] text-ink-muted"><span className="sr-only">Kers’ </span>{plain ? null : 'Boss Round · '}{children}</p>
-    </div>
-  )
-}
-
-/** Under a locked quiz answer: Kers, and the room filling up. */
-function QuizLocked({ activity, participants, text = 'Locked in. The answer shows when time’s up.' }: Pick<KindProps, 'activity' | 'participants'> & { text?: string }) {
-  return (
-    <>
-      <div className="mt-5 flex min-h-12 items-center gap-3" aria-live="polite">
-        <Kers size={44} colour="meeting" expression="excited" motion="hop" special="happy" />
-        <p className="text-[15px] font-medium text-ink">{text}</p>
-      </div>
-      <RoomPulse className="mt-3" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />
-    </>
-  )
+/** Under a locked quiz answer: one line, the room beside you (the answer comes when it closes). */
+function QuizLocked({ activity, participants, text = 'Locked in.' }: Pick<KindProps, 'activity' | 'participants'> & { text?: string }) {
+  return <LockedIn className="mt-5" text={text} answered={activity.answered} total={participants ?? activity.total} />
 }
 
 /**
@@ -232,7 +208,6 @@ function PhoneBug({ activity, mine, onMine, post, toast, countdown, participants
   }
   return (
     <div>
-      <StageEyebrow plain>{QUIZ_LABELS.bug}</StageEyebrow>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       <div role="group" aria-label={activity.prompt} className="mt-4">
         <BugLines code={code} size="phone" picked={chosen} onPick={tap} locked={locked} />
@@ -241,7 +216,7 @@ function PhoneBug({ activity, mine, onMine, post, toast, countdown, participants
         <QuizLocked activity={activity} participants={participants} text={`Line ${chosen}. Locked in.`} />
       ) : (
         <div className="mt-5 flex min-h-12 items-center" aria-live="polite">
-          {timeUp ? <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p> : <Hurry countdown={countdown} fallback={<p className="text-footnote text-ink-muted">One tap locks it.</p>} />}
+          {timeUp ? <p className="text-[16px] font-medium text-ink">{TIMES_UP}</p> : <Hurry countdown={countdown} fallback={null} />}
         </div>
       )}
     </div>
@@ -278,7 +253,6 @@ function PhoneGuess({ activity, mine, onMine, post, toast, countdown, participan
   const unit = g.unit ? <span className="shrink-0 text-[20px] font-medium text-ink-soft">{g.unit}</span> : null
   return (
     <div>
-      <StageEyebrow plain>{QUIZ_LABELS.guess}</StageEyebrow>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       {saved !== null ? (
         <>
@@ -289,7 +263,7 @@ function PhoneGuess({ activity, mine, onMine, post, toast, countdown, participan
           <QuizLocked activity={activity} participants={participants} />
         </>
       ) : timeUp ? (
-        <p className="mt-6 text-[15px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
+        <p className="mt-6 text-[16px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
       ) : (
         <form onSubmit={send} className="mt-6">
           <label htmlFor="meet-guess" className="sr-only">Your guess{g.unit ? `, in ${g.unit}` : ''}</label>
@@ -325,7 +299,7 @@ function PhoneGuess({ activity, mine, onMine, post, toast, countdown, participan
             <Button type="submit" disabled={!valid || sending}>{sending ? 'Sending…' : 'Lock it in'}</Button>
             <div className="min-w-0 flex-1">
               {text.trim() !== '' && !valid ? (
-                <p className="text-footnote text-vermillion-text">{formatGuess(g.min)} to {formatGuess(g.max)}</p>
+                <p className="text-[16px] text-vermillion-text">{formatGuess(g.min)} to {formatGuess(g.max)}</p>
               ) : (
                 <Hurry countdown={countdown} fallback={null} />
               )}
@@ -376,15 +350,14 @@ function PhoneOrder({ activity, mine, onMine, post, toast, countdown, participan
   const pool = o.pieces.map((p, i) => ({ p, i })).filter(x => !stack.includes(x.i))
   return (
     <div>
-      <StageEyebrow plain>{QUIZ_LABELS.order}</StageEyebrow>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       <div className="@container mt-4 min-w-0">
-        <ol aria-label="Your order" className="space-y-1.5 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
+        <ol aria-label="Your order" className="space-y-2 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
           {Array.from({ length: o.count }, (_, k) => {
             const t = shown[k]
             if (t === undefined) {
               return (
-                <li key={k} className="flex h-9 items-center gap-2.5 rounded-[10px] border-2 border-dashed border-ink/25 px-2.5">
+                <li key={k} className="flex h-9 items-center gap-2 rounded-[8px] border-2 border-dashed border-ink/25 px-3">
                   <span aria-hidden className={cn('w-[2ch] text-right tabular', k === shown.length ? 'font-semibold text-ink' : 'text-ink-muted')}>{k + 1}</span>
                   <span className="sr-only">Line {k + 1}: empty</span>
                 </li>
@@ -404,7 +377,7 @@ function PhoneOrder({ activity, mine, onMine, post, toast, countdown, participan
           })}
         </ol>
         {!saved && (
-          <ul aria-label="Lines to place" className="mt-4 space-y-1.5 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
+          <ul aria-label="Lines to place" className="mt-4 space-y-2 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
             {pool.map(({ p, i }) => (
               <li key={i}>
                 <button type="button" disabled={locked || full} onClick={() => put(i)} aria-label={`${p.trim()}. Tap to place it.`} className="press-sm block w-full transition-opacity duration-200 disabled:cursor-default disabled:opacity-55">
@@ -418,12 +391,12 @@ function PhoneOrder({ activity, mine, onMine, post, toast, countdown, participan
       {saved ? (
         <QuizLocked activity={activity} participants={participants} />
       ) : countdown?.timeUp ? (
-        <p className="mt-5 text-[15px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
+        <p className="mt-5 text-[16px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
       ) : (
         <div className="mt-5 flex min-h-12 flex-wrap items-center gap-3" aria-live="polite">
           {full ? <Button onClick={submit} disabled={sending}>{sending ? 'Sending…' : 'Lock it in'}</Button> : null}
-          {stack.length > 0 && <Button variant="ghost" icon={ArrowCounterClockwise} onClick={() => setStack([])}>Clear</Button>}
-          <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={full ? null : <p className="text-[15px] font-medium text-ink">Tap line {stack.length + 1}</p>} /></div>
+          {stack.length > 0 && <Button variant="ghost" onClick={() => setStack([])}>Clear</Button>}
+          <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={full ? null : <p className="text-[16px] font-medium text-ink">Tap line {stack.length + 1}</p>} /></div>
         </div>
       )}
     </div>
@@ -470,10 +443,9 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown, participant
 
   return (
     <div>
-      <StageEyebrow>Fill the blank</StageEyebrow>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       <BlankCode code={f.code} size="phone" filled={shown} onBlank={locked ? undefined : clear} active={locked ? undefined : next} className="mt-4" />
-      <ul aria-label="Chips" className="mt-5 grid grid-cols-2 gap-2.5">
+      <ul aria-label="Chips" className="mt-5 grid grid-cols-2 gap-3">
         {f.chips.map(c => (
           <li key={c}>
             <button
@@ -490,18 +462,14 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown, participant
       </ul>
       <div className="mt-5 flex min-h-12 flex-wrap items-center gap-3" aria-live="polite">
         {saved ? (
-          <>
-            <Kers size={44} colour="meeting" expression="excited" motion="hop" special="happy" />
-            <p className="text-[15px] font-medium text-ink">Locked in. The answer shows when time’s up.</p>
-            <RoomPulse className="w-full" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />
-          </>
+          <LockedIn text="Locked in." answered={activity.answered} total={participants ?? activity.total} />
         ) : countdown?.timeUp ? (
-          <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p>
+          <p className="text-[16px] font-medium text-ink">{TIMES_UP}</p>
         ) : (
           <>
             {ready ? <Button onClick={submit} disabled={sending}>{sending ? 'Sending…' : 'Lock it in'}</Button> : null}
-            {shown.some(Boolean) && <Button variant="ghost" icon={ArrowCounterClockwise} onClick={() => setPicks(p => p.map(() => null))}>Clear</Button>}
-            <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={ready ? null : <p className="text-[15px] font-medium text-ink">Tap a word for gap {next + 1}</p>} /></div>
+            {shown.some(Boolean) && <Button variant="ghost" onClick={() => setPicks(p => p.map(() => null))}>Clear</Button>}
+            <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={ready ? null : <p className="text-[16px] font-medium text-ink">Tap a word for gap {next + 1}</p>} /></div>
           </>
         )}
       </div>
@@ -547,7 +515,7 @@ function PhoneCloud({ activity, mine, onMine, post, toast, countdown, participan
     <div>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       {countdown?.timeUp ? (
-        <p className="mt-6 text-[15px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
+        <p className="mt-6 text-[16px] font-medium text-ink" aria-live="polite">{TIMES_UP}</p>
       ) : left > 0 ? (
         <form onSubmit={send} className="mt-6">
           <label htmlFor="meet-word" className="sr-only">Your word</label>
@@ -565,32 +533,27 @@ function PhoneCloud({ activity, mine, onMine, post, toast, countdown, participan
             />
             <Button type="submit" disabled={sending || !text.trim()}>Send</Button>
           </div>
-          <div className="mt-2">
-            <Hurry
-              countdown={words.length ? null : countdown}
-              fallback={<p className="text-footnote text-ink-muted tabular">{words.length ? `${left} more ${left === 1 ? 'word' : 'words'} if you like. Each one flies to the screen.` : `Up to ${CLOUD_MAX_WORDS} words, ${CLOUD_WORD_MAX} letters each.`}</p>}
-            />
+          <div className="mt-2 min-h-5">
+            <Hurry countdown={words.length ? null : countdown} fallback={words.length ? <p className="text-[16px] text-ink-muted tabular">{left} more if you like.</p> : null} />
           </div>
         </form>
-      ) : (
-        <p className="mt-6 text-footnote text-ink-muted">That’s your three. Watch them land on the screen.</p>
-      )}
+      ) : null}
 
       {refused && (
         <div role="status" className="mt-4 flex items-center gap-3">
-          <Kers size={40} expression="grumpy" state="refusing" colour="meeting" />
-          <p className="text-footnote text-ink-soft">{refused}</p>
+          <MeetKers size={40} expression="grumpy" state="refusing" colour="meeting" />
+          <p className="text-[16px] text-ink-soft">{refused}</p>
         </div>
       )}
 
       {words.length > 0 && (
         <ul aria-label="Your words" className="mt-6 flex flex-wrap gap-2">
           {words.map(w => (
-            <li key={w} className="gb-word-land inline-flex h-8 items-center rounded-full border border-matcha/30 bg-matcha/[0.1] px-3 text-footnote font-medium text-ink">{w}<span aria-hidden className="ml-1.5 text-matcha-text">↑</span></li>
+            <li key={w} className="gb-word-land inline-flex h-8 items-center rounded-full border border-matcha/30 bg-matcha/[0.1] px-3 text-[16px] font-medium text-ink">{w}<span aria-hidden className="ml-2 text-matcha-text">↑</span></li>
           ))}
         </ul>
       )}
-      {saved.length > 0 && <RoomPulse className="mt-4" id={activity.id} answered={activity.answered} total={participants ?? activity.total} />}
+      {saved.length > 0 && <LockedIn className="mt-4" text={left > 0 ? 'On the screen.' : 'That’s your three.'} answered={activity.answered} total={participants ?? activity.total} />}
     </div>
   )
 }
@@ -638,26 +601,24 @@ function PhoneWatch({ activity, mine, onMine, post, toast, countdown, onCode }: 
   }
   return (
     <div>
-      <StageEyebrow>Write it</StageEyebrow>
-      <Prompt countdown={countdown}>Laptops are coding</Prompt>
-      <p className="mt-2 text-footnote leading-relaxed text-ink-soft">This round is for keyboards. Watch the screen, and cheer them on.</p>
+      <Prompt countdown={countdown}>Laptops are coding. Cheer them on.</Prompt>
       {/* Running counts, so not live: they would talk over the room. */}
-      <p className="mt-6 font-mono text-[15px] tabular text-ink">
+      <p className="mt-6 font-mono text-[16px] tabular text-ink">
         <span className="text-[24px] font-semibold tracking-[-0.02em]">{coding}</span> coding
         <span aria-hidden className="mx-2 text-ink-muted">·</span>
         <span className="text-[24px] font-semibold tracking-[-0.02em] text-matcha-text">{passed}</span> passed
       </p>
       <div className="mt-6 flex items-center gap-3">
-        <Button variant="tinted" icon={HandsClapping} onClick={cheer} disabled={cool || done} className="h-11! px-5!">
+        <Button variant="tinted" onClick={cheer} disabled={cool || done} className="h-11! px-5!">
           Cheer
         </Button>
-        <p className="text-footnote text-ink-muted tabular">
-          {cheers > 0 ? `${cheers} ${cheers === 1 ? 'cheer' : 'cheers'} on the screen` : 'Be the first to cheer.'}
+        <p className="text-[16px] text-ink-muted tabular">
+          {cheers > 0 ? `${cheers} ${cheers === 1 ? 'cheer' : 'cheers'}` : null}
           {mineCheers > 0 && ` · ${mineCheers} yours`}
         </p>
       </div>
-      <button type="button" onClick={onCode} className="hit-area relative mt-8 text-footnote text-ink-muted underline underline-offset-2 hover:text-ink">
-        On a tablet with a keyboard? Code here anyway
+      <button type="button" onClick={onCode} className="hit-area relative mt-8 text-[16px] text-ink-muted underline underline-offset-2 hover:text-ink">
+        Got a keyboard? Code here
       </button>
     </div>
   )
@@ -693,7 +654,7 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
     return () => clearTimeout(id)
   }, [storeKey])
 
-  if (!problem) return <p className="m-auto py-10 text-center text-footnote text-ink-muted">Kers forgot to pick a problem. Watch the screen.</p>
+  if (!problem) return <p className="m-auto py-10 text-center text-[16px] text-ink-muted">Kers forgot to pick a problem. Watch the screen.</p>
 
   // Their last run (slot 0); a "started" mark sits beside it.
   const last = mine?.values.find(v => typeof v.tests === 'number')
@@ -752,13 +713,13 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
 
   return (
     <div>
-      <div className="mt-2 flex items-center gap-2.5">
-        <Kers size={36} colour="meeting" expression="nosy" motion="idle" />
-        <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-ink-muted">Kers’ Boss Round</p>
+      <div className="mt-2 flex items-center gap-3">
+        <MeetKers size={36} colour="meeting" expression="nosy" motion="idle" />
+        <p className="text-[14px] text-ink-muted">Kers’ Boss Round</p>
       </div>
       <Prompt countdown={countdown}>{problem.title}</Prompt>
-      <p className="mt-2 text-footnote leading-relaxed text-ink-soft">{problem.description}</p>
-      <p className="mt-3 font-mono text-footnote text-ink">
+      <p className="mt-2 text-[16px] leading-relaxed text-ink-soft">{problem.description}</p>
+      <p className="mt-3 font-mono text-[16px] text-ink">
         <span className="text-ink-muted">function </span>{problem.signature}
       </p>
 
@@ -790,19 +751,19 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
       <p id="boss-code-hint" className="sr-only">Tab indents. Press Escape, then Tab, to leave the editor.</p>
 
       <div className="mt-3 flex items-center gap-3">
-        <Button icon={Play} onClick={run} disabled={running || readOnly || !code.trim()}>{running ? 'Running…' : 'Run tests'}</Button>
-        <p className="min-w-0 flex-1 text-footnote text-ink-muted" aria-live="polite">
+        <Button onClick={run} disabled={running || readOnly || !code.trim()}>{running ? 'Running…' : 'Run tests'}</Button>
+        <p className="min-w-0 flex-1 text-[16px] text-ink-muted" aria-live="polite">
           {status}
         </p>
       </div>
 
-      {fatal && <p role="alert" className="mt-4 break-words rounded-(--radius-control) bg-vermillion-light px-3 py-2 font-mono text-footnote text-vermillion-text">{fatal}</p>}
+      {fatal && <p role="alert" className="mt-4 break-words rounded-(--radius-control) bg-vermillion-light px-3 py-2 font-mono text-[16px] text-vermillion-text">{fatal}</p>}
 
       <ol aria-label="Tests" className="mt-5 divide-y divide-border border-y border-border">
         {problem.cases.map((c, i) => {
           const r = fatal ? undefined : results?.[i]
           return (
-            <li key={i} className="flex gap-2.5 py-2.5 font-mono text-[12px] leading-relaxed">
+            <li key={i} className="flex gap-3 py-3 font-mono text-[12px] leading-relaxed">
               <span className={cn('mt-0.5 shrink-0', !r ? 'text-ink-muted' : r.ok ? 'text-matcha-text' : 'text-vermillion-text')}>
                 {r ? <Icon icon={r.ok ? Check : X} size="sm" weight="bold" /> : <span aria-hidden className="inline-block size-4 text-center">·</span>}
                 <span className="sr-only">{!r ? 'Not run' : r.ok ? 'Passed' : 'Failed'}</span>

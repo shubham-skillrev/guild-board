@@ -138,7 +138,8 @@ test('rehearsal: an open activity past its closesAt reads as closed', () => {
 test('settleExpired: an open activity past its countdown reads as closed, so the slide lock lets go', async () => {
   const { navBlocked } = await import('./slides.ts')
   const now = Date.parse('2026-12-01T10:00:00Z')
-  const agenda = [{ id: 'a', slide: 'activity' as const }, { id: 'b', slide: 'content' as const }]
+  // b is before a: Back is what the lock holds (→ always goes).
+  const agenda = [{ id: 'b', slide: 'content' as const }, { id: 'a', slide: 'activity' as const }]
   const rows = [{ id: 'x', segment_id: 'a', status: 'open' as const, closes_at: '2026-12-01T09:59:59Z' }]
   assert.equal(navBlocked(agenda, 'a', 'b', rows), true)
   assert.equal(navBlocked(agenda, 'a', 'b', settleExpired(rows, now)), false)

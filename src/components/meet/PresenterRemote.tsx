@@ -5,9 +5,13 @@ import { ArrowRight, CaretLeft, CaretRight, PencilSimple, Play } from '@phosphor
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/utils/cn'
+import { lookOf, meetThemeProps, type MeetTheme } from '@/lib/meet/theme'
+import { useBodyLook } from '@/components/meet/Arcade'
 import { CLOSE_LABEL, KIND_NAME } from '@/components/meet/ActivityPanel'
 import { CountdownRing, useCountdown } from '@/components/meet/CountdownRing'
 import { QuestionQueue } from '@/components/meet/RoomExtras'
+import { QuestionPopCard } from '@/components/meet/QuestionPops'
+import { POP_SHOWN } from '@/lib/meet/questionPops'
 import { remoteNav } from '@/lib/meet/clicker'
 import { isQuiz } from '@/lib/meet/bossStages'
 import { EXTEND_S } from '@/lib/meet/timer'
@@ -67,9 +71,10 @@ export function usePaceSignals(cycleId: string, on: boolean): PaceSignal[] | nul
  *   activity the slide's own: its ring, +30s, and the one saffron button
  *   notes    big enough to read at arm's length; Edit saves them to the
  *            agenda (only that slide's notes; allowed live, never shown)
- *   queue    the room's questions, each with Show on screen
- *   thumb    Back and Next, big. While the slide's activity is open they're
- *            off, as on the laptop (lib/meet/clicker.ts remoteNav)
+ *   questions new ones as cards, Spotlight or Dismiss (as on the laptop);
+ *            the spotlit one with "Answered"; then the whole queue
+ *   thumb    Back and Next, big. While the slide's activity is open Back is
+ *            off and Next closes it, as on the laptop (lib/meet/clicker.ts)
  */
 export function PresenterRemote({
   label,
@@ -90,6 +95,9 @@ export function PresenterRemote({
   extrasReady,
   onShow,
   onAnswer,
+  pops,
+  onSpotlight,
+  onDismiss,
   onScreenView,
   onSaveNotes,
   pace,
@@ -116,30 +124,38 @@ export function PresenterRemote({
   extrasReady: boolean
   onShow: (id: string | null) => void
   onAnswer: (id: string, answered: boolean) => void
+  /** New questions waiting to pop (lib/meet/questionPops.ts), oldest first. */
+  pops: PublicQuestion[]
+  onSpotlight: (id: string) => void
+  onDismiss: (id: string) => void
   /** Show the full presenter screen here instead. */
   onScreenView: () => void
   /** Save this slide's notes; resolves to whether it saved. */
   onSaveNotes: (segmentId: string, draft: NotesDraft) => Promise<boolean>
   /** The room's pace signals; null or undefined: no gauge (migration 053 missing, or not read yet). */
-  pace: PaceSignal[] | null | undefined
+  pace?: PaceSignal[] | null
 }) {
   const seg = agenda[idx]
   const next = agenda[idx + 1] ?? null
   const nav = remoteNav(agenda, idx, activity)
   const own = nav.action ? activity : null
   const countdown = useCountdown(own, now, refresh)
+  const theme = meetThemeProps(lookOf(agenda))
+  useBodyLook(lookOf(agenda))
+  const shown = shownId ? questions.find(q => q.id === shownId) ?? null : null
+  const newest = pops.slice(-POP_SHOWN).reverse()
 
   return (
-    <div className="fixed inset-0 z-(--z-overlay) flex flex-col bg-parchment text-ink">
+    <div data-meet-theme={theme['data-meet-theme']} className={cn(theme.className, 'fixed inset-0 z-(--z-overlay) flex flex-col bg-parchment text-ink')}>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
         <p className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Remote</p>
-        {rehearsal && <span className="inline-flex h-7 items-center rounded-full bg-fill px-2.5 text-footnote text-ink-soft">Rehearsal</span>}
-        <p className="ml-auto whitespace-nowrap text-footnote text-ink-muted"><span className="tabular text-ink">{participants}</span> in the room</p>
+        {rehearsal && <span className="inline-flex h-6 items-center rounded-[4px] border border-border-strong px-2 text-[12px] text-ink-muted">Rehearsal</span>}
+        <p className="ml-auto flex items-center gap-2 whitespace-nowrap text-footnote text-ink-muted"><span aria-hidden className="size-2 rounded-full bg-matcha" /><span><span className="tabular-nums text-ink">{participants}</span> connected</span></p>
         <Button variant="ghost" onClick={onScreenView}>Screen</Button>
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4">
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-muted">
+        <p className="text-[14px] text-ink-muted">
           {label} · <span className="tabular">{idx + 1}</span>/<span className="tabular">{agenda.length}</span>
         </p>
         <h1 className="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance">{own?.prompt || seg?.title || 'Untitled slide'}</h1>
@@ -148,7 +164,7 @@ export function PresenterRemote({
         {pace && <PaceGauge signals={pace} now={t} room={participants} />}
 
         {own && (
-          <section aria-label={KIND_NAME[own.kind]} className="mt-4 rounded-(--radius-card) border border-border px-4 py-3.5">
+          <section aria-label={KIND_NAME[own.kind]} className="mt-4 rounded-(--radius-card) border border-border px-4 py-4">
             <div className="flex items-center gap-3">
               {countdown && <CountdownRing countdown={countdown} size="phone" />}
               <p className="min-w-0 flex-1 text-footnote text-ink-soft">
@@ -168,6 +184,25 @@ export function PresenterRemote({
             >
               {nav.action === 'open' ? (isQuiz(own.kind) ? 'Open it' : `Open the ${KIND_NAME[own.kind].toLowerCase()}`) : nav.action === 'close' ? CLOSE_LABEL[own.kind] : 'Reopen'}
             </Button>
+          </section>
+        )}
+
+        {shown && (
+          <section aria-label="On screen now" className="mt-4 rounded-(--radius-card) border border-border bg-paper px-4 py-4">
+            <p className="text-[14px] text-ink-muted">On screen</p>
+            <p className="mt-1 text-[18px] font-medium leading-snug text-ink text-pretty">{shown.text}</p>
+            <Button variant="secondary" disabled={!!busy} onClick={() => onAnswer(shown.id, true)} className="mt-3 w-full justify-center">Answered: put it away</Button>
+          </section>
+        )}
+
+        {newest.length > 0 && (
+          <section aria-label="New questions" className="mt-4">
+            <p className="text-[14px] text-ink-muted">New questions{pops.length > newest.length ? ` · ${pops.length}` : ''}</p>
+            <ul className="mt-2 space-y-2">
+              {newest.map(q => (
+                <QuestionPopCard key={q.id} question={q} size="phone" busy={!!busy} onSpotlight={() => onSpotlight(q.id)} onDismiss={() => onDismiss(q.id)} className="shadow-none" />
+              ))}
+            </ul>
           </section>
         )}
 
@@ -214,7 +249,7 @@ function RemoteNotes({ seg, onSave }: { seg: Segment; onSave: (segmentId: string
 
   if (editing) {
     return (
-      <form onSubmit={save} aria-label="Edit your notes" className="mt-4 space-y-3 rounded-(--radius-card) border border-dashed border-border-strong px-4 py-3.5">
+      <form onSubmit={save} aria-label="Edit your notes" className="mt-4 space-y-3 rounded-(--radius-card) border border-dashed border-border-strong px-4 py-4">
         <div>
           <label htmlFor={sayId} className="text-footnote font-medium text-ink">Say first</label>
           <textarea
@@ -246,9 +281,9 @@ function RemoteNotes({ seg, onSave }: { seg: Segment; onSave: (segmentId: string
   }
 
   return (
-    <section aria-label="Your notes" className="mt-4 rounded-(--radius-card) border border-dashed border-border-strong px-4 pb-4 pt-2.5">
+    <section aria-label="Your notes" className="mt-4 rounded-(--radius-card) border border-dashed border-border-strong px-4 pb-4 pt-3">
       <div className="flex items-center">
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-muted">Your notes</p>
+        <p className="text-[14px] text-ink-muted">Your notes</p>
         <Button variant="ghost" icon={PencilSimple} onClick={() => { setDraft(notesDraft(prep)); setEditing(true) }} className="-mr-2 ml-auto">
           {say || points.length ? 'Edit' : 'Add'}
         </Button>
@@ -278,11 +313,11 @@ function PaceGauge({ signals, now, room }: { signals: PaceSignal[]; now: number;
   const g = paceGauge(signals, now)
   const any = PACES.some(p => g[p].people > 0)
   return (
-    <section aria-label="Pace, the last minute" className="mt-3 rounded-(--radius-card) bg-fill/70 px-3.5 py-2.5">
+    <section aria-label="Pace, the last minute" className="mt-3 rounded-(--radius-card) bg-fill/70 px-4 py-3">
       {!any ? (
         <p className="text-footnote text-ink-muted">Pace · all quiet</p>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {PACES.filter(p => g[p].people > 0).map(p => (
             <li key={p} className="flex items-center gap-3">
               <span className="w-32 shrink-0 text-footnote text-ink">{paceLine(p, g[p].people)}</span>
@@ -301,15 +336,17 @@ function PaceGauge({ signals, now, room }: { signals: PaceSignal[]; now: number;
  * Before the meeting starts: the phone is paired (it's the presenter page,
  * signed in) and turns into the remote once the laptop starts.
  */
-export function RemoteWaiting({ label, onScreenView }: { label: string; onScreenView: () => void }) {
+export function RemoteWaiting({ label, look, onScreenView }: { label: string; look: MeetTheme; onScreenView: () => void }) {
+  const theme = meetThemeProps(look)
+  useBodyLook(look)
   return (
-    <div className="fixed inset-0 z-(--z-overlay) flex flex-col bg-parchment text-ink">
+    <div data-meet-theme={theme['data-meet-theme']} className={cn(theme.className, 'fixed inset-0 z-(--z-overlay) flex flex-col bg-parchment text-ink')}>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
         <p className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Remote</p>
         <Button variant="ghost" onClick={onScreenView} className="ml-auto">Screen</Button>
       </header>
       <main className="m-auto max-w-[30ch] px-6 text-center">
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
+        <p className="text-[14px] text-ink-muted">{label}</p>
         <p className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">Your phone is ready.</p>
         <p className="mt-2 text-[16px] leading-relaxed text-ink-soft">Start the meeting on your laptop and this becomes your remote.</p>
       </main>

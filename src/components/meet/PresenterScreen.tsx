@@ -3,18 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CaretLeft, CaretRight, Play, Stop } from '@phosphor-icons/react/dist/ssr'
+import { CaretLeft, CaretRight } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { cn } from '@/lib/utils/cn'
+import { lookOf, meetThemeProps, withLook, type MeetTheme } from '@/lib/meet/theme'
 import { OVERLAY_PRIORITY, useOverlaySlot } from '@/components/ui/OverlaySlot'
 import { segmentActivity } from '@/components/meet/ActivityPanel'
 import { AgendaProgress } from '@/components/meet/AgendaProgress'
 import { SlideBody, TitleStage } from '@/components/meet/SlideBody'
 import { SlideEditor } from '@/components/meet/SlideEditor'
-import { PresenterKers } from '@/components/meet/PresenterKers'
+import { PresenterKers, useKersLine } from '@/components/meet/PresenterKers'
 import { bossPhase } from '@/lib/meet/boss'
 import { REHEARSE_ROOM, rehearseActivity, withAnswer, type RehearsedLocal } from '@/lib/meet/rehearse'
 import { closesAtFor, durationFor, expired, extendClosesAt } from '@/lib/meet/timer'
@@ -26,15 +26,18 @@ import { useRehearsalScores } from '@/components/meet/useRehearsalScores'
 import type { StageScores } from '@/components/meet/Scoreboard'
 import { ReportButton } from '@/components/meet/ReportButton'
 import { hideWord, unhideWord, withoutHidden, type PublicActivity } from '@/lib/meet/activity'
-import { PresenterRemote, RemoteWaiting, usePaceSignals } from '@/components/meet/PresenterRemote'
-import { JoinSheet, PresenterMenu, RemoteSheet, ShortcutsSheet, UpdatePill, useRoomUpdates, type MenuItem } from '@/components/meet/PresenterChrome'
+import { PresenterRemote, RemoteWaiting } from '@/components/meet/PresenterRemote'
+import { JoinSheet, PresenterMenu, RemoteSheet, ShortcutsSheet, type MenuItem } from '@/components/meet/PresenterChrome'
 import { PresenterTour, useTourSeen, type TourStepId } from '@/components/meet/PresenterTour'
 import { prepFromDraft, withPrep, type NotesDraft } from '@/lib/meet/notesEdit'
-import { samplePace } from '@/lib/meet/pace'
-import type { RoomUpdate } from '@/lib/meet/updates'
-import { QuestionOverlay, QuestionQueue, ReactionFloats } from '@/components/meet/RoomExtras'
+import { QuestionQueue, ReactionFloats } from '@/components/meet/RoomExtras'
+import { QuestionPopStack, QuestionSpotlight, useQuestionPops } from '@/components/meet/QuestionPops'
 import type { Moderation } from '@/components/meet/ActivityPanel'
 import { REMOTE_QUERY } from '@/lib/meet/clicker'
+import { answersLanded, clockRanOut, momentFor, MOMENT_MS, type Moment, type MomentSnap } from '@/lib/meet/moments'
+import { JoinTicker, MomentFlash, useBodyLook } from '@/components/meet/Arcade'
+import { useChiptune } from '@/components/meet/chiptune'
+import { sampleParticipants } from '@/lib/meet/scoring'
 import { openCount, SAMPLE_QUESTIONS, sortQueue, type PublicQuestion } from '@/lib/meet/questions'
 import { noReactions, type Reaction, type ReactionTotals } from '@/lib/meet/reactions'
 import { useMeetingLive, useSecond } from '@/components/meet/useMeetingLive'
@@ -90,29 +93,34 @@ type RehearsedState = Record<string, RehearsedLocal>
  *   header   the wordmark, the month, who's in the room (anonymous avatar
  *            seeds, never names) and one Menu (PresenterChrome.tsx): the
  *            questions, notes, phone remote, full screen, shortcuts, the
- *            tour, End. Under it, one pill at a time when something happens
- *            in the room ("New question"), settling into the menu's badge.
- *            "Take over" for another admin
+ *            tour, End. "Take over" for another admin
  *   stage    one slide (docs/06-meeting-mode.md, "Slides"), laid out by its
- *            kind: a title ("Next up", Kers bouncing), content (the board's
- *            posts and Radar news as cards, summary as plain text), an
- *            activity (ActivityHero: the question, the live count and the
- *            one saffron "Close voting"), its results (ResultsHero, big), a
- *            single big line, or a meme
+ *            kind and sized to the screen's height, so it never scrolls: a
+ *            title ("Next up", Kers bouncing), content (the board's posts
+ *            and Radar news as cards, summary as plain text), an activity
+ *            (ActivityHero: the question, the clock and the one saffron
+ *            "Close voting" in its corner, the room's slim answer line at
+ *            its foot), its results (ResultsHero, big), a single big line,
+ *            or a meme
  *   notes    never on the live screen: the talking points go to the
- *            presenter's own phone (/meet). In rehearsal only, they show
- *            here, small (P hides), and the phone preview is the presenter's
+ *            presenter's own phone (/meet). In rehearsal only, they float
+ *            over the stage's corner (P hides); the phone preview is the
+ *            presenter's
+ *   questions a new one pops up bottom left (QuestionPops.tsx): Spotlight
+ *            (S) pulls it big into the middle for everyone, Dismiss (X)
+ *            leaves it in the queue; ignored, it tucks into the menu
  *   footer   a thin line per section with a dot per slide, no text;
  *            subtle Back / Next either side, and Kers, small, at the end
  *
  * Only the presenter moves it (← → or PageUp/PageDown for a clicker, the
  * arrows, the dots); everyone else follows (the meeting channel, polling
- * as the fallback). Keys: `?` lists them. The place lives on the server, so
- * a refresh resumes it. On a phone the presenter gets the remote instead
- * (PresenterRemote: notes, Next / Back, the queue, the pace gauge);
- * reactions float up from the corner and a question pulled from the queue
- * sits over the slide's foot. The first time a browser presents, a short
- * tour (PresenterTour) points at all of this.
+ * as the fallback). → never dead-ends: on an open activity it closes it and
+ * moves on (lib/meet/slides.ts navBlocked). Keys: `?` lists them. The place
+ * lives on the server, so a refresh resumes it. On a phone the presenter
+ * gets the remote instead (PresenterRemote: notes, Next / Back, the new
+ * questions, the queue, the pace gauge); reactions float up from the
+ * corner. The first time a browser presents, a short tour (PresenterTour)
+ * points at all of this.
  *
  * Rehearsal (`rehearsal` set, /meet/present?rehearse=1): the same screen on
  * the real agenda and prep, the day before. Nothing is live and nothing is
@@ -167,6 +175,8 @@ export function PresenterView({
   const rehearsing = !!rehearsal
   const meeting = state.meeting
   const agenda = meeting.agenda
+  // Arcade or Classic: the presenter's Menu sets it for the screen, every phone and the remote (lib/meet/theme.ts).
+  const look = lookOf(agenda)
   // A live rehearsal: the server's, with phones. `rehearsing` is the solo preview.
   const dress = !rehearsing && rehearsalOn(meeting)
   const live = rehearsing || meetingLive(meeting) || dress
@@ -279,14 +289,14 @@ export function PresenterView({
   const reactions = rehearsing ? sampleReactions : state.room?.reactions
   const waiting = openCount(questions)
   const last = idx === agenda.length - 1
-  // An open activity holds its slide until it's closed (the server refuses too): only Close voting's move to its results goes.
+  // An open activity holds its slide until it's closed (the server refuses too): only → (the next slide, its results when one follows) goes, and closes it.
   const resultsId = seg && activity ? resultsAfter(agenda, seg.id) : null
   const locked = !!seg && !!activity && activity.status === 'open' && activity.segmentId === seg.id && slideKind(seg, true) === 'activity'
 
   const go = useCallback(
     (to: number) => {
       if (!presenting || to < 0 || to >= agenda.length || to === idx) return
-      if (locked && agenda[to].id !== resultsId) return
+      if (locked && to !== idx + 1) return
       const at = new Date(now()).toISOString()
       const segment = agenda[to].id
       if (local) {
@@ -310,7 +320,7 @@ export function PresenterView({
       optimistic({ currentSegment: segment, segmentStartedAt: at })
       call('goto', { segment })
     },
-    [presenting, agenda, idx, locked, resultsId, now, local, posKey, rehearsing, rehearsalActs, optimistic, call],
+    [presenting, agenda, idx, locked, now, local, posKey, rehearsing, rehearsalActs, optimistic, call],
   )
 
   // The countdown ran out and the server closed it: on to its results, as "Close voting" would.
@@ -359,6 +369,8 @@ export function PresenterView({
   }, [])
 
   const overlay = menuOpen || !!sheet || tourOpen
+  // The questions (keys S, X, Esc): read through a ref, so the key handler stays put.
+  const qKeys = useRef<{ spotlight: () => void; dismiss: () => void; putAway: (() => void) | null; mute: () => void }>({ spotlight: () => {}, dismiss: () => {}, putAway: null, mute: () => {} })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The menu, a sheet or the tour has the keys while it's open (Escape closes it, not the screen).
@@ -366,12 +378,20 @@ export function PresenterView({
       if ((e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable]')) return
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1) }
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1) }
+      // A question in the spotlight: Escape puts it away (answered) before it ever leaves the screen.
+      else if (e.key === 'Escape' && qKeys.current.putAway) { e.preventDefault(); qKeys.current.putAway() }
       else if (e.key === 'Escape' && !document.fullscreenElement) leave()
       else if (e.key === 'f' || e.key === 'F') fullscreen()
       else if (e.key === 'p' || e.key === 'P') toggleNotes()
-      else if ((e.key === 'm' || e.key === 'M') && rehearsing) setPhone(on => !on)
+      else if (e.key === 'm' || e.key === 'M') qKeys.current.mute()
+      else if ((e.key === 'v' || e.key === 'V') && rehearsing) setPhone(on => !on)
       else if ((e.key === 'e' || e.key === 'E') && rehearsing) setEditing(true)
       else if ((e.key === 'q' || e.key === 'Q') && presenting) setQueueOpen(on => !on)
+      else if ((e.key === 's' || e.key === 'S') && presenting) qKeys.current.spotlight()
+      else if ((e.key === 'x' || e.key === 'X') && presenting) qKeys.current.dismiss()
+      // C closes the open activity, T adds 30 seconds: the hero's own buttons, so a busy or missing one does nothing.
+      else if ((e.key === 'c' || e.key === 'C') && presenting) document.querySelector<HTMLButtonElement>('[data-key="close"]')?.click()
+      else if ((e.key === 't' || e.key === 'T') && presenting) document.querySelector<HTMLButtonElement>('[data-key="extend"]')?.click()
       else if (e.key === '?') setSheet('keys')
     }
     window.addEventListener('keydown', onKey)
@@ -409,22 +429,98 @@ export function PresenterView({
   const onRemote = remote && !screenView && !ended && (rehearsing || (presenting && live && !local))
   const remoteWaits = remote && !screenView && !ended && !live && !rehearsing && !dress
   // The pace gauge (migration 053): polled by the remote only; the solo preview makes some up.
-  const livePace = usePaceSignals(meeting.cycleId, onRemote && !rehearsing)
-  const pace = rehearsing ? samplePace(t) : livePace
 
-  // The room's updates, one pill at a time (only for whoever presents).
-  const updates = useRoomUpdates(
-    {
-      open: questions.filter(q => !q.answered).map(q => q.id),
-      activity: activity && activity.status === 'open' ? { id: activity.id, answered: activity.answered } : null,
-      participants,
+  // The arcade look's sound: this laptop only (never the phone remote, never a phone); M mutes.
+  const arcade = look === 'arcade'
+  const sound = useChiptune(arcade && !onRemote)
+
+  // New questions pop up for whoever presents (the laptop and the phone remote alike); Spotlight drives the room's shownQuestion.
+  const pops = useQuestionPops({
+    questions,
+    shownId: shownQuestion?.id ?? null,
+    storeKey: `gb-meet-pops:${meeting.cycleId}${rehearsing ? ':rehearse' : ''}`,
+    session: rehearsing,
+    on: live && presenting && !ended && extrasReady,
+  })
+  const handlePop = pops.handle
+  const spotlight = useCallback(
+    (id: string) => {
+      handlePop([id])
+      act('show_question', { question_id: id })
     },
-    reactions ? Object.values(reactions).reduce((n, v) => n + v, 0) : 0,
-    live && presenting && !ended && !onRemote,
+    [handlePop, act],
   )
-  const openUpdate = useCallback((u: RoomUpdate) => {
-    if (u.kind === 'question') setQueueOpen(true)
-  }, [])
+  const dismiss = useCallback((id: string) => handlePop([id]), [handlePop])
+  const putAway = useCallback((id: string) => act('answer_question', { question_id: id, answered: true }), [act])
+  useEffect(() => {
+    qKeys.current = {
+      spotlight: () => { if (pops.newest) spotlight(pops.newest.id) },
+      dismiss: () => { if (pops.newest) dismiss(pops.newest.id) },
+      putAway: presenting && shownQuestion ? () => putAway(shownQuestion.id) : null,
+      mute: sound.toggle,
+    }
+  })
+
+  // The arcade look's moments (lib/meet/moments.ts): TIME!, SHIPPED, ALL GREEN over the stage for a beat,
+  // a blip from this laptop (never the phone remote, never a phone), Kers' face. Coins blip as answers land.
+  const [moment, setMoment] = useState<{ kind: Moment; at: number } | null>(null)
+  const momentSnap = useRef<MomentSnap | null>(null)
+  const clockFired = useRef<string | null>(null)
+  const playBlip = sound.play
+  useEffect(() => {
+    const cur: MomentSnap | null = activity ? { id: activity.id, status: activity.status, closesAt: activity.closesAt ?? null, answered: activity.answered, room: participants } : null
+    const prev = momentSnap.current
+    momentSnap.current = cur
+    if (!arcade || !live || ended || onRemote) return
+    if (answersLanded(prev, cur)) playBlip('coin')
+    let m = momentFor(prev, cur, t)
+    // The clock's zero flashes TIME! at once; the server's close that follows doesn't flash it again.
+    if (m === 'time' && clockFired.current === cur?.id) m = null
+    if (!m && cur && clockRanOut(cur, t) && clockFired.current !== cur.id) m = 'time'
+    if (m === 'time' && cur) clockFired.current = cur.id
+    if (!m) return
+    playBlip(m)
+    const kind = m
+    const on = setTimeout(() => setMoment({ kind, at: Date.now() }), 0)
+    return () => clearTimeout(on)
+  })
+  useEffect(() => {
+    if (!moment) return
+    const off = setTimeout(() => setMoment(null), MOMENT_MS)
+    return () => clearTimeout(off)
+  }, [moment])
+  // The podium's fanfare, as the winner's block lands.
+  const onPodium = !!seg && slideKind(seg, !!activity) === 'podium' && live && !ended
+  useEffect(() => {
+    if (!onPodium || !arcade) return
+    const id = setTimeout(() => playBlip('fanfare'), 1300)
+    return () => clearTimeout(id)
+  }, [onPodium, arcade, playBlip])
+  // "▸ jolly-otter connected": the first minutes only (the server sends names until something opens). Rehearsal: sample names.
+  const onTitle = !!seg && slideKind(seg, !!activity) === 'title'
+  const joinNames = rehearsing ? REHEARSE_JOINS : state.room?.joins ?? []
+  const newestJoin = !arcade || !live || ended || !onTitle || !joinNames.length ? null : rehearsing ? joinNames[Math.floor(t / 2600) % joinNames.length] : joinNames[joinNames.length - 1]
+  const [ticker, setTicker] = useState<string | null>(null)
+  useEffect(() => {
+    if (!newestJoin) return
+    const on = setTimeout(() => setTicker(newestJoin), 0)
+    const off = setTimeout(() => setTicker(null), 3800)
+    return () => {
+      clearTimeout(on)
+      clearTimeout(off)
+    }
+  }, [newestJoin])
+
+  // Kers: his mood in the corner (no lines on the shared screen; he reacts to the moments).
+  const kersSection = sectionsOf(agenda).find(x => idx >= x.start && idx < x.start + x.slides)
+  const kers = useKersLine({
+    segmentKey: kersSection ? String(kersSection.start) : seg?.id ?? null,
+    live,
+    ended,
+    boss,
+    answers: activity && activity.status === 'open' && activity.kind !== 'boss' ? { id: activity.id, answered: activity.answered, total: participants } : null,
+    moment: moment?.kind ?? null,
+  })
 
   // The tour, by itself the first time this browser opens the presenter: before the start or in a
   // rehearsal, never over the real meeting on the shared screen (the menu replays it any time).
@@ -464,7 +560,7 @@ export function PresenterView({
 
   if (!agenda.length || !seg) {
     return (
-      <Shell>
+      <Shell look={look}>
         <div className="m-auto max-w-md text-center">
           <p className="font-serif text-[40px] leading-tight text-ink">No agenda yet.</p>
           <p className="mt-2 text-[17px] text-ink-muted">Build and save one on the Run tab, then come back.</p>
@@ -524,19 +620,30 @@ export function PresenterView({
         extrasReady={extrasReady}
         onShow={showQuestion}
         onAnswer={answerQuestion}
+        pops={pops.pending}
+        onSpotlight={spotlight}
+        onDismiss={dismiss}
         onScreenView={() => setScreenView(true)}
         onSaveNotes={saveNotes}
-        pace={pace}
       />
     )
   }
-  if (remoteWaits) return <RemoteWaiting label={`${state.cycle.label} guild meeting`} onScreenView={() => setScreenView(true)} />
+  if (remoteWaits) return <RemoteWaiting label={`${state.cycle.label} guild meeting`} look={look} onScreenView={() => setScreenView(true)} />
+
+  // Arcade or Classic: here at once, then everyone on the next broadcast (a rehearsal keeps it in this tab).
+  const setLook = (next: MeetTheme) => {
+    optimistic({ agenda: withLook(agenda, next) })
+    if (!rehearsing) void act('set_look', { look: next })
+  }
 
   // The menu: everything the presenter needs now and then, in the order it's needed.
   const menu: MenuItem[] = []
   if (live && presenting && !ended && extrasReady) menu.push({ id: 'questions', label: 'Questions', keys: 'Q', count: waiting, onSelect: () => setQueueOpen(on => !on) })
   if (rehearsing && (seg.prep?.opener || seg.prep?.points.length)) menu.push({ id: 'notes', label: 'Notes', keys: 'P', pressed: notes, onSelect: toggleNotes })
-  if (rehearsing) menu.push({ id: 'phone', label: 'Phone preview', keys: 'M', pressed: phone, onSelect: () => setPhone(on => !on) })
+  if (rehearsing) menu.push({ id: 'phone', label: 'Phone preview', keys: 'V', pressed: phone, onSelect: () => setPhone(on => !on) })
+  if (look === 'arcade') menu.push({ id: 'sound', label: 'Sound', keys: 'M', pressed: !sound.muted, onSelect: sound.toggle })
+  // The look, for the screen, every phone and the remote at once (lib/meet/theme.ts). Arcade is the default; Classic the fallback.
+  if (presenting) menu.push({ id: 'look', label: look === 'arcade' ? 'Look: Arcade' : 'Look: Classic', onSelect: () => setLook(look === 'arcade' ? 'classic' : 'arcade') })
   menu.push({ id: 'remote', label: 'Phone remote', onSelect: () => setSheet('remote') })
   if (dress && meeting.rehearsalCode) menu.push({ id: 'join', label: 'Join link', onSelect: () => setSheet('join') })
   if (rehearsing) menu.push({ id: 'edit', label: 'Edit slides', keys: 'E', onSelect: () => setEditing(true) })
@@ -565,13 +672,13 @@ export function PresenterView({
     stage = (
       <TitleStage eyebrow={`${state.cycle.label} guild meeting`} title={seg.title || 'Ready when you are'} cue={cue} kers={false}>
         <div className="mt-10 flex items-center gap-3">
-          <Button icon={Play} disabled={!!busy} onClick={start}>{busy === 'start' ? 'Starting…' : 'Start meeting mode'}</Button>
+          <Button disabled={!!busy} onClick={start}>{busy === 'start' ? 'Starting…' : 'Start meeting mode'}</Button>
           {meeting.rehearsalReady === false ? (
             <span className="inline-flex h-8 items-center px-1 text-footnote text-ink-muted">Rehearse live: apply migration 047</span>
           ) : (
             <Button variant="secondary" disabled={!!busy} onClick={rehearseLive}>{busy === 'rehearse_start' ? 'Starting…' : 'Rehearse live (with phones)'}</Button>
           )}
-          <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-3 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
+          <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full px-3 text-footnote font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline">Preview alone</Link>
         </div>
       </TitleStage>
     )
@@ -593,15 +700,20 @@ export function PresenterView({
     )
   }
 
+  // The question stack: the real one, or a sample while the tour points at it.
+  const popShown = tourStep === 'questions' && !pops.shown.length ? [SAMPLE_POP] : pops.shown
+  const sideRight = rehearsing && phone ? 'right-[420px]' : 'right-6'
+
   return (
-    <Shell>
+    <Shell look={look}>
       {/* ─── Header: the meeting, the room, one menu ─── */}
-      <header className="relative flex h-16 shrink-0 items-center gap-4 px-10">
+      <header className="relative mx-auto flex h-14 w-full max-w-[1600px] shrink-0 items-center gap-4 px-10">
         <Wordmark />
         <span aria-hidden className="h-5 w-px bg-border-strong" />
-        <p className="eyebrow min-w-0 truncate">
-          {state.cycle.label} guild meeting{rehearsing || dress ? ' · rehearsal' : ended ? ' · ended' : ''}
-        </p>
+        <p className="min-w-0 truncate text-[14px] text-ink-muted">{state.cycle.label} guild meeting</p>
+        {(rehearsing || dress || ended) && (
+          <span className="inline-flex h-6 shrink-0 items-center rounded-[4px] border border-border-strong px-2 text-[12px] text-ink-muted">{ended ? 'Ended' : 'Rehearsal'}</span>
+        )}
         <div className="ml-auto flex shrink-0 items-center gap-5">
           {live && <RoomPresence count={participants} />}
           {live && !local && !presenting && (
@@ -614,55 +726,44 @@ export function PresenterView({
           )}
           <PresenterMenu items={menu} badge={presenting && !ended ? waiting : 0} note={menuNote} open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
-        {/* One update at a time, under the menu; it settles into the badge. */}
-        {live && presenting && !ended && (
-          <UpdatePill
-            className="absolute right-10 top-full z-(--z-chrome) mt-1"
-            update={tourStep === 'updates' ? SAMPLE_UPDATE : updates.current}
-            sticky={tourStep === 'updates'}
-            onDone={updates.shift}
-            onOpen={openUpdate}
-          />
-        )}
       </header>
 
-      {/* ─── Stage: one slide ─── */}
+      {/* ─── Stage: one slide, sized to the screen (it never scrolls) ─── */}
       {/* Not a live region: the whole stage re-announcing on every tick was
           noise. One line says where the deck is when the slide changes. */}
-      <main className={cn('mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col px-14 pb-4 pt-6', sidePad)}>
+      <main className={cn('mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col px-10 pb-2 pt-[clamp(18px,4.5vh,48px)]', sidePad)}>
         <p role="status" className="sr-only">
           {ended ? 'Meeting ended' : `Slide ${idx + 1} of ${agenda.length}${seg?.title ? `: ${seg.title}` : ''}`}
         </p>
-        {/* The slide scrolls rather than run under the notes when they're open. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{stage}</div>
-
-        {prep && (prep.opener || prep.points.length > 0) && (
-          <aside aria-label="Your notes (rehearsal only)" tabIndex={0} className="mt-4 max-h-[22vh] max-w-[72rem] shrink-0 overflow-y-auto rounded-(--radius-card) border border-dashed border-border-strong px-5 py-3">
-            <p className="eyebrow">Your notes · only you see these</p>
-            {prep.opener && <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">Say: </span>{prep.opener}</p>}
-            <ul className="mt-1 space-y-0.5">
-              {prep.points.map((pt, i) => (
-                <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-ink-muted">
-                  <span aria-hidden className="mt-[0.7em] size-1 shrink-0 rounded-full bg-ink-muted/70" />
-                  {pt}
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
+        {/* A safety net only: every slide is laid out to fit (the Playwright check walks them all). */}
+        <div data-stage className="flex min-h-0 flex-1 flex-col overflow-y-auto">{stage}</div>
       </main>
 
-      {/* The question pulled onto the slide: everyone watching the screen sees it; the presenter can take it down. */}
+      {/* Rehearsal only: the notes float over the stage's corner, so they never squeeze the slide (P hides them). */}
+      {prep && (prep.opener || prep.points.length > 0) && (
+        <aside aria-label="Your notes (rehearsal only)" tabIndex={0} className={cn('fixed bottom-16 z-10 max-h-[30vh] w-[min(30rem,34vw)] overflow-y-auto rounded-(--radius-card) border border-dashed border-border-strong bg-paper/95 px-4 py-3 shadow-[0_12px_32px_var(--shadow-tint)]', sideRight)}>
+          <p className="text-[14px] text-ink-muted">Your notes · only you · P hides</p>
+          {prep.opener && <p className="mt-2 text-[14px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">Say: </span>{prep.opener}</p>}
+          <ul className="mt-1 space-y-0.5">
+            {prep.points.map((pt, i) => (
+              <li key={i} className="flex gap-3 text-[13px] leading-relaxed text-ink-muted">
+                <span aria-hidden className="mt-[0.7em] size-1 shrink-0 rounded-full bg-ink-muted/70" />
+                {pt}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+
+      {/* The question in the spotlight: big, over the slide, for everyone watching. */}
       {live && !ended && shownQuestion && (
-        <div className={cn('pointer-events-none fixed inset-x-0 bottom-24 z-10 flex justify-center px-14', sidePad)}>
-          <QuestionOverlay className="pointer-events-auto w-full" question={shownQuestion} onDismiss={presenting ? () => showQuestion(null) : undefined} />
-        </div>
+        <QuestionSpotlight className={cn('z-30', sidePad)} question={shownQuestion} onDone={presenting ? () => putAway(shownQuestion.id) : undefined} />
       )}
 
       {/* The presenter's queue (Q). */}
       {live && !ended && presenting && queueOpen && (
         <QuestionQueue
-          className={cn('fixed bottom-24 top-20 z-20 w-[340px] shadow-[0_16px_40px_var(--shadow-tint-strong)]', rehearsing && phone ? 'right-[420px]' : 'right-6')}
+          className={cn('fixed bottom-16 top-16 z-40 w-[340px] shadow-[0_16px_40px_var(--shadow-tint-strong)]', sideRight)}
           questions={questions}
           shownId={shownQuestion?.id ?? null}
           ready={extrasReady}
@@ -674,11 +775,12 @@ export function PresenterView({
       )}
 
       {/* Reactions from the phones float up from the corner (a quiet count under reduced motion). */}
-      {live && !ended && <ReactionFloats totals={reactions} className={cn('fixed bottom-24 z-10', rehearsing && phone ? 'right-[440px]' : 'right-10')} />}
+      {live && !ended && <ReactionFloats totals={reactions} className={cn('fixed bottom-16 z-10', rehearsing && phone ? 'right-[440px]' : 'right-10')} />}
 
       {/* Rehearsal only: the phone side, to tap through. Never on the live screen. */}
       {rehearsing && phone && (
         <PhonePreview
+          look={look}
           cycleId={meeting.cycleId}
           label={state.cycle.label}
           segment={seg.id}
@@ -696,21 +798,37 @@ export function PresenterView({
         />
       )}
 
-      {/* ─── The line, the arrows, Kers ─── */}
-      <footer data-tour="nav" className="flex h-20 shrink-0 items-center gap-5 pl-10 pr-6">
+      {/* ─── The footer: a new question's lane (it never covers the slide), the line, the arrows, Kers ─── */}
+      <footer data-tour="nav" className={cn('mx-auto flex h-16 w-full max-w-[1600px] shrink-0 items-center gap-4 pl-10 pr-6', sidePad)}>
+        {live && !ended && presenting && popShown.length > 0 && (
+          <QuestionPopStack
+            className="shrink-0"
+            shown={popShown}
+            more={pops.more}
+            busy={!rehearsing && !!busy}
+            onSpotlight={spotlight}
+            onDismiss={dismiss}
+            onMore={() => setQueueOpen(true)}
+            onHold={pops.setHeld}
+          />
+        )}
         {presenting && <NavArrow label="Back" icon={CaretLeft} disabled={idx === 0 || locked} onClick={() => go(idx - 1)} />}
-        <AgendaProgress agenda={agenda} index={idx} onPick={presenting && !locked ? go : undefined} className="min-w-0 flex-1" />
+        <AgendaProgress agenda={agenda} index={idx} onPick={presenting && !locked ? go : undefined} className="min-w-[12rem] flex-1" />
         {presenting && (last ? (
           rehearsing ? (
             <Button variant="secondary" onClick={leave}>Done rehearsing</Button>
           ) : (
-            <Button variant="secondary" icon={Stop} disabled={!!busy} onClick={end}>{dress ? 'End rehearsal' : 'End meeting'}</Button>
+            <Button variant="secondary" disabled={!!busy} onClick={end}>{dress ? 'End rehearsal' : 'End meeting'}</Button>
           )
         ) : (
-          <NavArrow label="Next" icon={CaretRight} disabled={locked} onClick={() => go(idx + 1)} />
+          <NavArrow label={locked ? 'Close it and go on' : 'Next'} icon={CaretRight} onClick={() => go(idx + 1)} />
         ))}
-        <PresenterKers className={cn('-mb-2 ml-3 shrink-0', kind === 'title' && live && !ended && 'invisible')} segmentKey={section ? String(section.start) : seg.id} live={live} ended={ended} boss={boss} answers={activity && activity.status === 'open' && activity.kind !== 'boss' ? { id: activity.id, answered: activity.answered, total: participants } : null} />
+        <PresenterKers className={cn('ml-2 shrink-0', kind === 'title' && live && !ended && 'invisible')} mood={kers.mood} size={kind === 'podium' ? 48 : 36} upgrade={kind === 'podium'} />
       </footer>
+
+      {/* The arcade look: a moment's word over the stage (never takes a click), and who just connected. */}
+      {moment && <MomentFlash key={moment.at} moment={moment.kind} className={cn('z-30', sidePad)} />}
+      {ticker && newestJoin && <JoinTicker name={ticker} className="fixed bottom-16 left-10 z-10" />}
 
       {sheet === 'keys' && <ShortcutsSheet rehearsing={rehearsing} onClose={() => setSheet(null)} onTour={startTour} />}
       {sheet === 'remote' && <RemoteSheet onClose={() => setSheet(null)} />}
@@ -720,28 +838,19 @@ export function PresenterView({
   )
 }
 
-/** What the tour's "updates" step points at. */
-const SAMPLE_UPDATE: RoomUpdate = { kind: 'question', count: 1 }
+/** Rehearsal's "▸ … connected" names: the sample room's, on stage. */
+const REHEARSE_JOINS = sampleParticipants(REHEARSE_ROOM).filter(p => !p.offStage && p.nickname).map(p => p.nickname!)
 
-/**
- * Who's in, without who: a stack of the board's avatars from anonymous
- * seeds (seat 1, seat 2…), never anyone's name, and the count.
- */
+/** What the tour's "questions" step points at, when the room hasn't asked anything yet. */
+const SAMPLE_POP: PublicQuestion = { id: 'tour-sample', text: 'Questions from the room pop up here, like this one.', votes: 3, answered: false, at: '2026-01-01T00:00:00.000Z' }
+
+/** Who's in: a count and a live dot, never a face or a name. */
 function RoomPresence({ count }: { count: number }) {
-  const shown = Math.min(count, 6)
   return (
-    <div data-tour="room" className="flex items-center gap-3">
-      {shown > 0 && (
-        <span aria-hidden className="flex">
-          {Array.from({ length: shown }, (_, i) => (
-            <UserAvatar key={i} username={`guild-seat-${i * 7 + 3}`} size={22} className={cn('rounded-full ring-2 ring-parchment', i > 0 && '-ml-2')} />
-          ))}
-        </span>
-      )}
-      <span className="whitespace-nowrap text-footnote text-ink-soft">
-        <span className="num text-ink">{count}</span> in the room
-      </span>
-    </div>
+    <p data-tour="room" className="flex items-center gap-2 whitespace-nowrap text-[14px] text-ink-soft">
+      <span aria-hidden className="size-2 rounded-full bg-matcha" />
+      <span><span className="hud text-ink tabular-nums">{count}</span> connected</span>
+    </p>
   )
 }
 
@@ -754,7 +863,7 @@ function NavArrow({ label, icon, disabled, onClick }: { label: string; icon: typ
       disabled={disabled}
       onClick={onClick}
       // Muted ink at full strength (7:1), not half opacity; 44px to the hand.
-      className="press-sm hit-area relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-[background-color,color] duration-200 hover:bg-kinu/70 hover:text-ink disabled:pointer-events-none disabled:opacity-25"
+      className="press-sm hit-area relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 ease-(--motion-out) hover:bg-kinu/70 hover:text-ink disabled:pointer-events-none disabled:opacity-25"
     >
       <Icon icon={icon} size="sm" weight="bold" />
     </button>
@@ -762,6 +871,9 @@ function NavArrow({ label, icon, disabled, onClick }: { label: string; icon: typ
 }
 
 /** Full screen, no site chrome. */
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="fixed inset-0 z-(--z-overlay) flex flex-col bg-parchment text-ink [&_.eyebrow]:text-[13px]!">{children}</div>
+function Shell({ look, children }: { look: MeetTheme; children: React.ReactNode }) {
+  // The meeting's look (lib/meet/theme.ts): its scope on the screen's root.
+  const theme = meetThemeProps(look)
+  useBodyLook(look)
+  return <div data-meet-theme={theme['data-meet-theme']} className={cn(theme.className, 'fixed inset-0 z-(--z-overlay) flex flex-col bg-parchment text-ink')}>{children}</div>
 }

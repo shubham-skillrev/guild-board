@@ -36,9 +36,9 @@ export function ScoreName({
     setBusy(false)
   }
   return (
-    <form onSubmit={submit} aria-labelledby={`${id}-t`} className="gb-swap-in mt-5 rounded-(--radius-card) border border-border bg-paper px-4 py-4">
-      <label id={`${id}-t`} htmlFor={id} className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Your name on the scoreboard</label>
-      <div className="mt-3 flex gap-2">
+    <form onSubmit={submit} aria-labelledby={`${id}-t`} className="gb-swap-in mt-6 rounded-(--radius-card) border border-border bg-paper px-4 pb-2 pt-3">
+      <label id={`${id}-t`} htmlFor={id} className="text-[16px] font-semibold tracking-[-0.01em] text-ink">Your scoreboard name</label>
+      <div className="mt-2 flex gap-2">
         <Input
           id={id}
           value={value}
@@ -53,8 +53,8 @@ export function ScoreName({
         />
         <Button type="submit" disabled={busy || value.trim().length < 2} className="h-11">{busy ? 'Saving…' : 'That’s me'}</Button>
       </div>
-      {error && <p id={`${id}-e`} role="alert" className="mt-2 text-footnote text-vermillion-text">{error}</p>}
-      <OffStageSwitch on={offStage} onChange={onOffStage} className="mt-2" />
+      {error && <p id={`${id}-e`} role="alert" className="mt-2 text-[16px] text-vermillion-text">{error}</p>}
+      <OffStageSwitch on={offStage} onChange={onOffStage} className="mt-1" />
     </form>
   )
 }

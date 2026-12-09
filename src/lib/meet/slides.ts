@@ -54,15 +54,25 @@ export function resultsAfter(agenda: Pick<Segment, 'id' | 'slide' | 'of'>[], act
   return next && next.slide === 'results' && next.of === activitySlide ? next.id : null
 }
 
-/** Said when the presenter tries to leave an activity slide while its activity is open. */
-export const NAV_LOCKED_MESSAGE = 'Close voting to move on.'
+/** Said when the presenter tries to jump away from an activity slide while its activity is open. */
+export const NAV_LOCKED_MESSAGE = 'Close it, or press → to move on.'
+
+/**
+ * The slide → goes to from `current`: the next one. While the current
+ * slide's own activity is open, that is the only move allowed, and moving
+ * there closes it (gotoPlan): its results slide when one follows, else
+ * whatever is next. So → never dead-ends on an open activity.
+ */
+export function nextSlide(agenda: Pick<Segment, 'id'>[], current: string): string | null {
+  const i = agenda.findIndex(s => s.id === current)
+  return i >= 0 ? agenda[i + 1]?.id ?? null : null
+}
 
 /**
  * Whether the presenter may not move from `current` to `target`: while the
- * current slide's own activity is open, the slide stays put (phones would be
- * left on a closed activity otherwise). Only "Close voting"'s own move, to
- * the results slide right after, goes through (moving there closes it).
- * Closing it in place unlocks everything.
+ * current slide's own activity is open, Back and jumps are refused (an
+ * accidental jump would close it); the next slide (→, "Close voting") goes
+ * through and closes it. Closing it in place unlocks everything.
  */
 export function navBlocked(agenda: Pick<Segment, 'id' | 'slide' | 'of'>[], current: string | null | undefined, target: string, activities: ActivityRef[]): boolean {
   if (!current || current === target) return false
@@ -70,5 +80,5 @@ export function navBlocked(agenda: Pick<Segment, 'id' | 'slide' | 'of'>[], curre
   if (!own) return false
   const slide = agenda.find(s => s.id === current)
   if (!slide || slideKind(slide, true) !== 'activity') return false
-  return resultsAfter(agenda, current) !== target
+  return nextSlide(agenda, current) !== target
 }

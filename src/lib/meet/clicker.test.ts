@@ -17,12 +17,12 @@ test('an ordinary slide: Back and Next, no activity button', () => {
   assert.deepEqual(remoteNav(agenda, 4, null), { prev: 3, next: null, locked: false, action: null, closeTo: null })
 })
 
-test('an activity slide: open it, then it holds the slide until closed (as navBlocked says)', () => {
+test('an activity slide: open it; while open, Back is held and Next closes it (as navBlocked says)', () => {
   const ready = remoteNav(agenda, 1, { segmentId: 'poll', status: 'ready' })
   assert.equal(ready.action, 'open')
   assert.equal(ready.next, 2)
   const open = remoteNav(agenda, 1, { segmentId: 'poll', status: 'open' })
-  assert.deepEqual(open, { prev: null, next: null, locked: true, action: 'close', closeTo: 2 })
+  assert.deepEqual(open, { prev: null, next: 2, locked: true, action: 'close', closeTo: 2 })
   // The server agrees: Back is refused, the move to its results goes (that's what close does).
   const acts = [{ id: 'x', segment_id: 'poll', status: 'open' as const }]
   assert.equal(navBlocked(agenda, 'poll', 'hello', acts), true)
@@ -32,8 +32,11 @@ test('an activity slide: open it, then it holds the slide until closed (as navBl
   assert.equal(closed.locked, false)
 })
 
-test('no results slide after it: close in place', () => {
-  assert.equal(remoteNav(agenda, 3, { segmentId: 'cloud', status: 'open' }).closeTo, null)
+test('no results slide after it: close in place, and Next still moves on (closing it)', () => {
+  const open = remoteNav(agenda, 3, { segmentId: 'cloud', status: 'open' })
+  assert.equal(open.closeTo, null)
+  assert.equal(open.next, 4)
+  assert.equal(navBlocked(agenda, 'cloud', 'end', [{ id: 'c', segment_id: 'cloud', status: 'open' }]), false)
 })
 
 test('a results slide shows its activity but has no button of its own', () => {

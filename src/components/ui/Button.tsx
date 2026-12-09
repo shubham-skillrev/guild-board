@@ -76,6 +76,9 @@ export function Button({
   return (
     <button
       type={type}
+      // A meeting theme may skin buttons by these (globals.css "Meeting mode: its theme").
+      data-ui="button"
+      data-variant={variant}
       className={cn(
         // hit-area: 44px to the finger and the cursor, 32px to the eye.
         'press hit-area relative inline-flex items-center justify-center gap-1.5 rounded-full',

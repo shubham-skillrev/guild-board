@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { meterLine, milestoneOf, roomSeats, wakeOrder } from './roomMeter.ts'
+import { milestoneOf, roomSeats, wakeOrder } from './roomMeter.ts'
 
 test('roomSeats: one blob a person in a small room', () => {
   assert.deepEqual(roomSeats(4, 20), { seats: 20, awake: 4, per: 1 })
@@ -24,13 +24,6 @@ test('wakeOrder is a stable permutation', () => {
   assert.deepEqual([...a].sort((x, y) => x - y), Array.from({ length: 20 }, (_, i) => i))
   assert.deepEqual(wakeOrder(20, 'act-1'), a)
   assert.notDeepEqual(wakeOrder(20, 'act-2'), a)
-})
-
-test('meterLine nudges by how full the room is', () => {
-  assert.equal(meterLine(0, 20), 'Waiting for the first brave tap.')
-  assert.equal(meterLine(4, 20), 'The early birds are in.')
-  assert.equal(meterLine(12, 20), 'Over half the room. Keep them coming.')
-  assert.equal(meterLine(20, 20), 'Full house. Everyone’s in.')
 })
 
 test('milestoneOf', () => {

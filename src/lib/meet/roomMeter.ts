@@ -1,13 +1,14 @@
 /**
- * "The room wakes up": the presenter screen's answer meter. One sleepy
- * blob per person in the room; each one that has answered is awake. Counts
- * only: a seat is a slot in a crowd drawing, never a person, and the order
- * they wake in is shuffled so nobody can line a blob up with a face.
+ * "The room wakes up": the presenter screen's answer line (one tick per
+ * person in the room, lit once they've answered) and the phone's room
+ * pulse. Counts only: a seat is a slot in a crowd drawing, never a person,
+ * and the order they light in is shuffled so nobody can line one up with a
+ * face.
  *
  * Pure: runs under `node --test`.
  */
 
-/** At most this many blobs on the screen; past it, one blob stands for several people. */
+/** At most this many seats drawn by default; past it, one stands for several people. */
 export const MAX_SEATS = 40
 
 export interface Seats {
@@ -51,21 +52,6 @@ export function wakeOrder(n: number, seed: string): number[] {
     ;[order[i], order[j]] = [order[j], order[i]]
   }
   return order
-}
-
-/**
- * The line under the meter while it's open: read by the whole room, so it
- * nudges the stragglers without naming anyone.
- */
-export function meterLine(answered: number, total: number): string {
-  if (total <= 0) return answered ? 'Answers are coming in.' : 'Nobody’s in the room yet.'
-  if (answered === 0) return 'Waiting for the first brave tap.'
-  if (answered >= total) return 'Full house. Everyone’s in.'
-  const f = answered / total
-  if (f < 0.25) return 'The early birds are in.'
-  if (f < 0.5) return 'Warming up. Phones out, everyone.'
-  if (f < 0.75) return 'Over half the room. Keep them coming.'
-  return 'Nearly there. Waiting on the last few.'
 }
 
 /** Kers' milestones while an activity is open: the moments he pipes up. */

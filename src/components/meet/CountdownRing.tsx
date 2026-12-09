@@ -63,13 +63,14 @@ export function useCountdown(a: Timed | null | undefined, now: () => number, onE
 
 const SIZES = {
   phone: { box: 40, stroke: 3, text: 'text-[11px]' },
-  screen: { box: 64, stroke: 4, text: 'text-[16px]' },
+  screen: { box: 48, stroke: 3.5, text: 'text-[13px]' },
 } as const
 
 /**
  * The countdown ring: a thin circle that empties as time runs out, m:ss in
  * the middle. Quiet ink until the last 20%, then yellow warming to red.
- * Small on phones, modest on the shared screen. The last ten seconds it
+ * Small on phones, small on the shared screen too (it sits in the stage's
+ * corner, beside Close). The last ten seconds it
  * beats, once a second, so the room feels them. Under reduced motion it
  * steps instead of gliding, and doesn't beat.
  */
@@ -99,7 +100,7 @@ export function CountdownRing({ countdown, size, className }: { countdown: Count
           className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
         />
       </svg>
-      <span aria-hidden className={cn('absolute font-mono font-medium tabular leading-none', text, countdown.timeUp ? 'text-vermillion-text' : 'text-ink')}>
+      <span aria-hidden className={cn('hud absolute font-medium leading-none', text, countdown.timeUp ? 'text-vermillion-text' : 'text-ink')}>
         {clock}
       </span>
     </div>

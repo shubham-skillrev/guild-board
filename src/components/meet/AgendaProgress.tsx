@@ -4,11 +4,10 @@ import { cn } from '@/lib/utils/cn'
 import { sectionsOf, type Segment } from '@/lib/meeting'
 
 /**
- * Where the meeting is: one thin line per section, side by side with a gap
- * between them, and a small dot per slide on it. No text: the lines fill up
- * to the current dot, which is the larger one. Sections are as long as their
- * slides, so the gaps show the meeting's shape. The presenter can click a
- * dot to jump; each dot's slide is its accessible name and tooltip.
+ * Where the meeting is: one thin segment per section, as long as its slides,
+ * the current section in saffron, the ones done in muted ink; then "12 / 41"
+ * in quiet mono. The presenter can click a segment to jump to its first
+ * slide; each segment's section is its accessible name and tooltip.
  */
 export function AgendaProgress({
   agenda,
@@ -24,55 +23,38 @@ export function AgendaProgress({
 }) {
   const sections = sectionsOf(agenda)
   return (
-    <nav aria-label="Agenda" className={cn('flex h-6 items-center gap-3', className)}>
-      {sections.map(sec => {
-        const end = sec.start + sec.slides - 1
-        const past = index > end
-        const here = index >= sec.start && index <= end
-        // The fill: the whole line once passed, up to the current dot while in it.
-        const fill = past ? 100 : here && sec.slides > 1 ? ((index - sec.start) / (sec.slides - 1)) * 100 : 0
-        return (
-          <ol key={sec.start} aria-label={sec.title} className="relative flex h-6 min-w-0 items-center justify-between px-1" style={{ flexGrow: Math.max(1, sec.slides), flexBasis: 0 }}>
-            <span aria-hidden className={cn('absolute inset-x-1 top-1/2 h-px -translate-y-1/2', past ? 'bg-ink/50' : 'bg-border-strong')} />
-            <span
-              aria-hidden
-              className="absolute left-1 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-ink/70 transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-              style={{ width: `calc((100% - 0.5rem) * ${fill / 100})` }}
-            />
-            {Array.from({ length: sec.slides }, (_, k) => {
-              const i = sec.start + k
-              const s = agenda[i]
-              const now = i === index
-              const Tag = onPick ? 'button' : 'span'
-              const name = s.title || (s.slide === 'meme' ? 'Meme' : sec.title)
-              return (
-                <li key={s.id} className="relative flex size-4 items-center justify-center">
-                  <Tag
-                    {...(onPick ? { type: 'button' as const, onClick: () => onPick(i) } : {})}
-                    aria-current={now ? 'step' : undefined}
-                    aria-label={`${i + 1}. ${name}`}
-                    title={`${sec.title} · ${name}`}
-                    className={cn('group flex size-4 items-center justify-center rounded-full', onPick && 'press-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink')}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'block rounded-full transition-[width,height,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                        now
-                          ? 'size-3 bg-ink shadow-[0_0_0_5px_color-mix(in_oklab,var(--color-ink)_12%,transparent)]'
-                          : i < index
-                            ? 'size-1.5 bg-ink/70'
-                            : 'size-1.5 border border-border-strong bg-parchment',
-                        onPick && !now && 'group-hover:bg-ink/40',
-                      )}
-                    />
-                  </Tag>
-                </li>
-              )
-            })}
-          </ol>
-        )
-      })}
+    <nav aria-label="Agenda" className={cn('flex items-center gap-4', className)}>
+      <ol className="flex min-w-0 flex-1 items-center gap-1">
+        {sections.map(sec => {
+          const end = sec.start + sec.slides - 1
+          const past = index > end
+          const here = index >= sec.start && index <= end
+          const Tag = onPick ? 'button' : 'span'
+          return (
+            <li key={sec.start} className="min-w-0" style={{ flexGrow: Math.max(1, sec.slides), flexBasis: 0 }}>
+              <Tag
+                {...(onPick ? { type: 'button' as const, onClick: () => onPick(sec.start) } : {})}
+                aria-current={here ? 'step' : undefined}
+                aria-label={`${sec.title}, slides ${sec.start + 1} to ${end + 1}`}
+                title={sec.title}
+                className={cn('group flex h-6 w-full items-center', onPick && 'hit-area relative cursor-pointer')}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'block h-1 w-full rounded-full transition-colors duration-300 ease-(--motion-out)',
+                    here ? 'bg-saffron-fill' : past ? 'bg-ink-muted/70' : 'bg-fill-strong',
+                    onPick && !here && 'group-hover:bg-ink-soft',
+                  )}
+                />
+              </Tag>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="shrink-0 font-mono text-[14px] tabular-nums text-ink-muted">
+        <span className="sr-only">Slide </span>{index + 1} / {agenda.length}
+      </p>
     </nav>
   )
 }

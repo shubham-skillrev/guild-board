@@ -1456,3 +1456,351 @@ body {
 .gb-gap-pulse { animation: gb-gap-pulse 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .gb-gap-pulse { animation: none; } }
 :root.reduce-motion .gb-gap-pulse { animation: none; }
+
+/* ═══ Meeting mode: its theme ═══
+   Every meeting surface (presenter screen, phone remote, the phone room)
+   has `meet-theme` and `data-meet-theme` on its root (lib/meet/theme.ts).
+   Components never hard-code the look: they carry hook classes and read
+   these tokens. A theme is one block of overrides at the bottom.
+
+   Hook classes:
+     .hud          HUD text: the clock, counts, XP (--meet-hud-font)
+     .meet-label   a tiny caps label (--meet-label-font)
+   Fonts are variables so a look swaps a face in one line:
+     --meet-display     titles, keycaps, the moment words
+     --meet-hud-font    the clock, counts, XP
+     --meet-label-font  tiny caps labels and eyebrows
+     .meet-t0..3   which answer tile (sets --t colour, --tk key, --te edge)
+     .meet-tile / -on / -fill / -bar / -key   the tile's wash, picked state,
+                   result fill, bar and shape key, from the tile tokens
+     .meet-card    a card on the stage (question pop, standings row, verdict)
+     .meet-key     a key button (question pop actions, the menu)
+     .meet-meter   the answer meter's bar; .meet-seat a segment, .is-lit lit
+     .meet-xp      the "+250 XP" tag
+     [data-ui=button]  every Button (components/ui/Button.tsx) */
+:root {
+  /* The four answer tiles: colour, the key's fill, a darker edge. */
+  --meet-t0: var(--color-vermillion);
+  --meet-t1: var(--color-indigo-jp);
+  --meet-t2: var(--color-matcha);
+  --meet-t3: var(--color-wisteria);
+  --meet-k0: #D2492F;
+  --meet-k1: #3A6FD8;
+  --meet-k2: #1F9A6A;
+  --meet-k3: #7B59C4;
+  --meet-e0: #9E2A17;
+  --meet-e1: #2347A8;
+  --meet-e2: #12744A;
+  --meet-e3: #5B35B8;
+  /* How strong each tile layer mixes its colour in. */
+  --meet-wash: 7.5%;
+  --meet-line: 25%;
+  --meet-fillmix: 15.5%;
+  --meet-on: 20%;
+  --meet-on-line: 70%;
+  --meet-bar: 70%;
+  --meet-display: var(--font-sans);
+  --meet-hud-font: var(--font-mono);
+  --meet-label-font: var(--font-mono);
+  /* Hard edges (a theme's keycaps and cards read these). */
+  --meet-edge: #16181D;
+  --meet-cap: #FFFFFF;
+  --meet-cap-hover: #F1EFEA;
+  --meet-lit: var(--color-matcha);
+  --meet-lit-top: var(--color-matcha);
+  --meet-xp: var(--color-fill);
+  --meet-xp-ink: var(--color-ink);
+}
+.dark {
+  --meet-wash: 12%;
+  --meet-fillmix: 22%;
+  --meet-on: 28%;
+  --meet-edge: #000000;
+  --meet-cap: #2A2930;
+  --meet-cap-hover: #34333B;
+}
+.meet-theme .hud { font-family: var(--meet-hud-font); font-variant-numeric: tabular-nums; }
+
+@layer components {
+  .meet-t0 { --t: var(--meet-t0); --tk: var(--meet-k0); --te: var(--meet-e0); }
+  .meet-t1 { --t: var(--meet-t1); --tk: var(--meet-k1); --te: var(--meet-e1); }
+  .meet-t2 { --t: var(--meet-t2); --tk: var(--meet-k2); --te: var(--meet-e2); }
+  .meet-t3 { --t: var(--meet-t3); --tk: var(--meet-k3); --te: var(--meet-e3); }
+  .meet-tile { background-color: color-mix(in oklab, var(--t) var(--meet-wash), transparent); border-color: color-mix(in oklab, var(--t) var(--meet-line), transparent); }
+  .meet-tile-on { background-color: color-mix(in oklab, var(--t) var(--meet-on), transparent); border-color: color-mix(in oklab, var(--t) var(--meet-on-line), transparent); }
+  .meet-tile-fill { background-color: color-mix(in oklab, var(--t) var(--meet-fillmix), transparent); }
+  .meet-tile-bar { background-color: color-mix(in oklab, var(--t) var(--meet-bar), transparent); }
+  .meet-tile-key { background-color: var(--tk); }
+}
+
+/* What only one look shows: the other look (and anything outside a meeting, like the editor's preview) hides it. */
+.meet-arcade-only:not([data-meet-theme="arcade"] *) { display: none !important; }
+[data-meet-theme="arcade"] .meet-classic-only { display: none !important; }
+
+/* ─── Look: arcade night (the default; lib/meet/theme.ts) ───────────────
+   The office after the build goes green: a terminal and an old cabinet in
+   one dark room. Phosphor on near-black. One dark screen whatever the
+   device says (its root also has `dark`).
+   Surfaces: a graphite ramp with a faint green tint, depth from steps and
+   hairlines, no texture. Saffron is the one chrome accent (the primary
+   key, the selection, where the meeting is). Coin gold lives on coins
+   only (Arcade.tsx). The four tile hues live only in the small A-D keys.
+   The signature: anything pressable is a keycap (a hard 4px bottom edge);
+   nothing else gets that edge.
+   Type: Jersey 15 (--meet-display, one weight, so no faux bold) for titles,
+   the clock, counts, XP and keys; Silkscreen (--meet-label-font) for at
+   most one small label per view, sentence case; options and cues stay
+   Geist, code stays mono. Jersey runs small and narrow, so
+   font-size-adjust lifts it to Geist's x-height (about 1.2x).
+   Every text colour is AAA (7:1+) on every surface step here
+   (bg #0C0E0D, surface #141716, raised #1B1F1D, key #1F2421):
+     ink #EEF3EF 13.5+, ink-soft #C2CAC5 9.1+, ink-muted #ADB6B1 7.3+,
+     saffron-text #FFD25E 10.6+, matcha-text #6FDCA0 9.0+,
+     vermillion-text #FF9B8F 7.5+, indigo-text #9DBBFF 7.9+,
+     wisteria-text #CDB5FF 8.4+; the key letters #0C0E0D on their hues
+     7.5+, on the saffron key #17140A 12.5. */
+[data-meet-theme="arcade"] {
+  color-scheme: dark;
+  --color-parchment: #0C0E0D;
+  --color-paper: #141716;
+  --color-sumi: #1B1F1D;
+  --color-kinu: #1F2421;
+  --color-bg: var(--color-parchment);
+  --color-fill: rgba(230, 240, 234, 0.06);
+  --color-fill-strong: rgba(230, 240, 234, 0.12);
+  --color-ink: #EEF3EF;
+  --color-ink-soft: #C2CAC5;
+  --color-ink-muted: #ADB6B1;
+  --color-cha: #ADB6B1;
+  --color-placeholder: #ADB6B1;
+  --color-label: var(--color-ink);
+  --color-border: rgba(230, 240, 234, 0.09);
+  --color-border-strong: rgba(230, 240, 234, 0.16);
+  --color-separator: var(--color-border);
+  --color-hairline: var(--color-border-strong);
+  --color-control-border: #737C77;
+  --color-saffron: #FFCF3F;
+  --color-saffron-fill: #FFCF3F;
+  --color-saffron-fill-hover: #FFD966;
+  --color-on-saffron: #17140A;
+  --color-saffron-text: #FFD25E;
+  --color-saffron-light: #211D10;
+  --color-matcha: #4CC38A;
+  --color-matcha-text: #6FDCA0;
+  --color-matcha-light: #12221A;
+  --color-vermillion: #E5484D;
+  --color-vermillion-text: #FF9B8F;
+  --color-vermillion-light: #2A1513;
+  --color-indigo-jp: #7AA7FF;
+  --color-indigo-text: #9DBBFF;
+  --color-wisteria: #B48CFF;
+  --color-wisteria-text: #CDB5FF;
+  --color-accent: var(--color-saffron);
+  --color-accent-text: var(--color-saffron-text);
+  --color-success: var(--color-matcha);
+  --color-success-text: var(--color-matcha-text);
+  --color-danger: var(--color-vermillion);
+  --color-danger-text: var(--color-vermillion-text);
+  --shadow-tint: rgba(0, 0, 0, 0.6);
+  --shadow-tint-strong: rgba(0, 0, 0, 0.72);
+
+  --meet-display: var(--font-arcade), var(--font-sans), system-ui, sans-serif;
+  --meet-hud-font: var(--meet-display);
+  --meet-label-font: var(--font-arcade-label), var(--font-mono-ui), ui-monospace, monospace;
+  /* The four hues: only the A-D keys wear them (lifted so dark ink on them is AAA). */
+  --meet-t0: #FF7A69;
+  --meet-t1: #7AA7FF;
+  --meet-t2: #4CC38A;
+  --meet-t3: #B48CFF;
+  --meet-k0: #FF7A69;
+  --meet-k1: #7AA7FF;
+  --meet-k2: #4CC38A;
+  --meet-k3: #B48CFF;
+  --meet-e0: #A8402F;
+  --meet-e1: #3E62B0;
+  --meet-e2: #24774F;
+  --meet-e3: #6F4DB8;
+  /* Keys: a cap a step above the surface, a quiet outline, the same colour as its 4px edge. */
+  --meet-edge: #363D39;
+  --meet-line-strong: #363D39;
+  --meet-cap: #1F2421;
+  --meet-cap-hover: #272D2A;
+  --meet-cap-on: #2A302D;
+  --meet-saffron-edge: #9E7A12;
+  --meet-lit: var(--color-matcha);
+  --meet-lit-top: var(--color-matcha);
+  --meet-xp: transparent;
+  --meet-xp-ink: var(--color-ink);
+  /* One curve for every tween in a meeting. */
+  --meet-ease: var(--motion-out);
+}
+
+/* Labels, in both looks: sentence case, no wide tracking (uppercase tracked
+   caps read as template). The one small label a view may have is
+   .meet-label; everything else that was an eyebrow is a quiet line. */
+.meet-theme :is(.eyebrow, .uppercase) { text-transform: none; letter-spacing: 0; }
+.meet-theme .eyebrow { font-family: var(--font-sans); font-size: 0.875rem; color: var(--color-ink-muted); }
+
+/* The arcade faces: one display face, one label face. */
+[data-meet-theme="arcade"] :is(h1, h2, .hud, .num, [data-ui="button"], .meet-key, .meet-moment, .font-mono.tabular) {
+  font-family: var(--meet-display);
+  font-weight: 400;
+  font-synthesis: none;
+  font-size-adjust: ex-height 0.53;
+  letter-spacing: 0.01em;
+}
+[data-meet-theme="arcade"] .meet-label {
+  font-family: var(--meet-label-font);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-meet-theme="arcade"] h1 { line-height: 1.08; }
+
+/* Keycaps, the signature: every Button but ghost, the key buttons (.meet-key:
+   the menu, a question's S and X) and every pressable row or tile on a phone
+   (.meet-keycap). A quiet outline, a hard 4px bottom edge; pressed = down.
+   Nothing that can't be pressed wears it. */
+[data-meet-theme="arcade"] :is([data-ui="button"], .meet-key) { border-radius: 6px; }
+[data-meet-theme="arcade"] :is([data-ui="button"]:not([data-variant="ghost"]), .meet-key, .meet-keycap) {
+  border: 1px solid var(--meet-edge);
+  box-shadow: 0 4px 0 var(--meet-edge);
+  transition: transform 80ms var(--meet-ease), box-shadow 80ms var(--meet-ease), background-color 120ms var(--meet-ease), border-color 120ms var(--meet-ease), opacity 120ms var(--meet-ease);
+}
+[data-meet-theme="arcade"] :is([data-ui="button"]:is([data-variant="secondary"], [data-variant="tinted"]), .meet-key, .meet-keycap) {
+  background: var(--meet-cap);
+  color: var(--color-ink);
+}
+[data-meet-theme="arcade"] .meet-keycap { border-radius: 8px; margin-bottom: 4px; }
+[data-meet-theme="arcade"] :is([data-ui="button"]:is([data-variant="secondary"], [data-variant="tinted"]), .meet-key, .meet-keycap:not([aria-disabled="true"], :disabled)):hover { background: var(--meet-cap-hover); }
+[data-meet-theme="arcade"] [data-ui="button"][data-variant="primary"] {
+  color: var(--color-on-saffron);
+  border-color: var(--meet-saffron-edge);
+  box-shadow: 0 4px 0 var(--meet-saffron-edge);
+}
+[data-meet-theme="arcade"] [data-ui="button"][data-variant="primary"]:active:not(:disabled) { box-shadow: 0 1px 0 var(--meet-saffron-edge); }
+[data-meet-theme="arcade"] :is([data-ui="button"]:not([data-variant="ghost"], [data-variant="primary"]), .meet-key, .meet-keycap):active:not(:disabled, [aria-disabled="true"]) { box-shadow: 0 1px 0 var(--meet-edge); }
+[data-meet-theme="arcade"] :is([data-ui="button"]:not([data-variant="ghost"]), .meet-key, .meet-keycap):active:not(:disabled, [aria-disabled="true"]) { transform: translateY(3px); }
+/* Picked (a phone's tile, line or chip): pressed down, the saffron outline. */
+[data-meet-theme="arcade"] .meet-keycap[aria-pressed="true"] {
+  transform: translateY(3px);
+  border-color: var(--color-saffron);
+  background: var(--meet-cap-on);
+  box-shadow: 0 1px 0 var(--meet-saffron-edge), 0 0 0 1px var(--color-saffron);
+}
+
+/* The answer tiles: a neutral body; the colour is only in the A-D key. */
+[data-meet-theme="arcade"] :is(.meet-tile, .meet-tile-on):not(.meet-keycap) { background-color: var(--color-paper); border-color: var(--color-border-strong); border-width: 1px; border-radius: 12px; }
+[data-meet-theme="arcade"] :is(.meet-tile, .meet-tile-on).meet-keycap { background-color: var(--meet-cap); border-color: var(--meet-edge); }
+[data-meet-theme="arcade"] .meet-tile-fill { background-color: var(--color-fill-strong); }
+[data-meet-theme="arcade"] .meet-tile-bar { background-color: var(--color-ink-muted); }
+[data-meet-theme="arcade"] .meet-tile.border-saffron { border-color: var(--color-saffron); border-width: 2px; }
+/* The right answer: semantic green, its share in green ink. */
+[data-meet-theme="arcade"] .meet-tile.meet-right { border-color: var(--color-matcha); border-width: 2px; }
+[data-meet-theme="arcade"] .meet-tile.meet-right .meet-tile-fill { background-color: color-mix(in oklab, var(--color-matcha) 18%, transparent); }
+[data-meet-theme="arcade"] .meet-right-pct { color: var(--color-matcha-text); }
+
+/* Screen tiles and result rows don't press: no edge, no ring glow. */
+[data-meet-theme="arcade"] :is(.meet-tile, .meet-tile-on):not(.meet-keycap) { box-shadow: none; }
+/* The word cloud: neutral pills; the leading word gets the saffron edge. */
+[data-meet-theme="arcade"] .meet-word { background-color: var(--color-paper); border-color: var(--color-border-strong); }
+[data-meet-theme="arcade"] .meet-word-top { background-color: var(--color-sumi); border-color: var(--color-saffron); }
+
+/* The A-D key: the option's letter, dark ink on its hue, a keycap edge in a darker step of it. */
+.meet-tile-key .meet-letter { display: none; }
+[data-meet-theme="arcade"] .meet-tile-key .meet-letter { display: block; }
+[data-meet-theme="arcade"] .meet-tile-key svg { display: none; }
+[data-meet-theme="arcade"] .meet-tile-key {
+  border-radius: 6px;
+  color: #0C0E0D;
+  box-shadow: 0 3px 0 var(--te);
+  font-family: var(--meet-display);
+  font-size-adjust: ex-height 0.53;
+  line-height: 1;
+}
+
+/* Cards on the stage: a surface step and a hairline, no edge (they don't press). */
+[data-meet-theme="arcade"] .meet-card { border-width: 1px; border-style: solid; border-radius: 12px; box-shadow: none; }
+[data-meet-theme="arcade"] .meet-card:not(.border-saffron) { border-color: var(--color-border-strong); }
+
+/* A phone's verdict: a plain surface; PASSED or FAILED carries the colour. */
+[data-meet-theme="arcade"] .meet-verdict { background-color: var(--color-paper); }
+
+/* Radar's news cards: the same neutral surface as every other card. */
+[data-meet-theme="arcade"] .meet-news { background-color: var(--color-paper); border-color: var(--color-border-strong); }
+
+/* XP: the coin and the figure, plain (no pill). */
+[data-meet-theme="arcade"] .meet-xp { border: 0; border-radius: 0; background: none; padding: 0; height: auto; gap: 8px; box-shadow: none; }
+
+/* The answer meter: a row of seats, lit green as answers land. */
+[data-meet-theme="arcade"] .meet-meter { gap: 2px; }
+[data-meet-theme="arcade"] .meet-seat { width: 6px; border-radius: 1px; background: var(--color-fill-strong); }
+[data-meet-theme="arcade"] .meet-seat.is-lit { background: var(--meet-lit); box-shadow: none; }
+
+/* XP as a row of coins (the leaderboard's bars): Arcade.tsx CoinRow sets
+   the coin image and --f (this row's share of the leader's XP). Whole
+   coins only where round() is supported. */
+.meet-coins {
+  display: block;
+  height: var(--coin, 20px);
+  width: max(var(--coin-step, 24px), calc(var(--f, 1) * 100%));
+  width: max(var(--coin-step, 24px), round(down, calc(var(--f, 1) * 100%), var(--coin-step, 24px)));
+  background-repeat: repeat-x;
+  background-size: var(--coin-step, 24px) var(--coin, 20px);
+  image-rendering: pixelated;
+}
+@keyframes gb-coins-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.meet-coins-in { animation: gb-coins-in 700ms steps(12, end) var(--d, 0ms) both; }
+
+/* A podium block landing: a short rise, once. */
+@keyframes gb-meet-rise { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+.meet-rise { animation: gb-meet-rise 600ms var(--motion-out) both; }
+
+/* The coin turns once as it lands (four sprite frames), then rests. */
+@keyframes gb-coin-spin {
+  0%, 100% { transform: scaleX(1); }
+  /* Never thinner than 35%: edge-on, a coin reads as a bar. */
+  25% { transform: scaleX(0.65); }
+  50% { transform: scaleX(0.35); }
+  75% { transform: scaleX(0.65); }
+}
+.meet-coin { transform-origin: 50% 50%; animation: gb-coin-spin 600ms steps(1, end) 1; }
+/* Coins popping off a right answer (a tile on the screen, a verdict on the phone). */
+@keyframes gb-coin-pop {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  12% { opacity: 1; }
+  70% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 18px)) scale(1); }
+}
+.meet-coin-pop > * { position: absolute; left: 0; top: 0; animation: gb-coin-pop 1100ms steps(11, end) var(--d, 0ms) both; }
+
+/* A moment: one word over the stage for a beat (lib/meet/moments.ts). Never takes a click. */
+@keyframes gb-moment {
+  0% { opacity: 0; transform: scale(0.55); }
+  10% { opacity: 1; transform: scale(1.1); }
+  18% { transform: scale(1); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+.meet-moment { animation: gb-moment 1400ms steps(14, end) both; text-shadow: 6px 6px 0 #000000; }
+
+/* XP counting up and the verdict word landing, on a phone. */
+@keyframes gb-xp-pop {
+  0% { transform: scale(0.6); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+[data-meet-theme="arcade"] .meet-xp-pop { animation: gb-xp-pop 420ms steps(4, end) both; }
+
+/* The join ticker's caret. */
+@keyframes gb-caret { 50% { opacity: 0; } }
+.meet-caret { animation: gb-caret 900ms steps(1, end) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .meet-coin, .meet-moment, .meet-caret, .meet-coins-in, .meet-rise, [data-meet-theme="arcade"] .meet-xp-pop { animation: none; }
+  .meet-coin-pop { display: none; }
+}
+:root.reduce-motion :is(.meet-coin, .meet-moment, .meet-caret, .meet-coins-in, .meet-rise, [data-meet-theme="arcade"] .meet-xp-pop) { animation: none; }
+:root.reduce-motion .meet-coin-pop { display: none; }
+
