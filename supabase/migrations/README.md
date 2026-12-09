@@ -28,6 +28,10 @@ that has since been retired; six rows still hold a `content_md` body it
 fetched. The file is left exactly as applied — never edit a migration that has
 run, or the repo stops describing the database.
 
+## Live: 052 and 053
+
+Applied by hand on 2026-12-09, confirmed by selecting their columns (`meetings.scoring`, `meeting_participants.score_name` / `off_stage`, `meeting_reactions.pace` / `pace_at`). Their rows stay in the table below for what they add.
+
 ## Pending: 021, and 022 when you want it
 
 | # | File | Adds | Safe to apply |
