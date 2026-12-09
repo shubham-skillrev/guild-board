@@ -38,7 +38,7 @@ export function PollEditor({
       <button
         type="button"
         onClick={() => onChange(emptyPoll())}
-        className="text-[13px] text-cha hover:text-ink transition-colors"
+        className="hit-area relative text-[13px] text-cha hover:text-ink transition-colors"
       >
         + Add a poll <span className="text-ink-muted">(optional)</span>
       </button>
@@ -55,7 +55,7 @@ export function PollEditor({
         <button
           type="button"
           onClick={() => onChange(null)}
-          className="text-[12px] text-cha hover:text-vermillion transition-colors"
+          className="hit-area relative text-[12px] text-cha hover:text-vermillion-text transition-colors"
         >
           Remove poll
         </button>
@@ -87,9 +87,9 @@ export function PollEditor({
               type="button"
               aria-label={`Remove option ${i + 1}`}
               onClick={() => onChange({ ...value, options: value.options.filter((_, j) => j !== i) })}
-              className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-cha hover:text-ink hover:bg-kinu/60 transition-colors"
+              className="hit-area relative shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-cha hover:text-ink hover:bg-kinu/60 transition-colors"
             >
-              <X className="w-3.5 h-3.5" />
+              <X aria-hidden className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -99,7 +99,7 @@ export function PollEditor({
         <button
           type="button"
           onClick={() => onChange({ ...value, options: [...value.options, ''] })}
-          className="text-[13px] text-cha hover:text-ink transition-colors"
+          className="hit-area relative text-[13px] text-cha hover:text-ink transition-colors"
         >
           + Add option
         </button>

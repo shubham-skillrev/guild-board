@@ -5,6 +5,27 @@
    lets a member override their OS. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Reduced motion has two sources: the OS setting, and the in-app "Reduce
+   motion" switch (MotionToggle), which puts `reduce-motion` on <html> before
+   first paint. `motion-safe:` and `motion-reduce:` honour both, and every
+   `@media (prefers-reduced-motion: reduce)` block in this file is mirrored
+   by a `:root.reduce-motion` block with the same rules. Keep them in step. */
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not(.reduce-motion) *) {
+      @slot;
+    }
+  }
+}
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where(.reduce-motion, .reduce-motion *) {
+    @slot;
+  }
+}
+
 @theme {
   /* ═══════════════════════════════════════════════════════
      GuildBoard design tokens
@@ -38,14 +59,21 @@
   --color-fill-strong: rgba(22, 24, 29, 0.09);
 
   /* ─── Content ───
-     Measured against the highest surface text can land on (kinu), because a
-     card on a card is where contrast actually fails.
-       light  ink 14.8  ink-soft 7.0  ink-muted 4.9  cha 4.6   (on #ECEAE6)
-       dark   ink 13.2  ink-soft 7.0  ink-muted 4.7  cha 4.7   (on #212125) */
+     AAA: every text grey clears 7:1 on all four surfaces, measured against
+     the highest one text can land on (kinu), because a card on a card is
+     where contrast actually fails. Ratios on parchment / paper / sumi / kinu:
+       light  ink-soft  8.86 / 9.26 / 8.35 / 7.71
+              ink-muted 8.08 / 8.45 / 7.61 / 7.03   cha the same
+       dark   ink-soft  9.40 / 8.96 / 8.42 / 7.62
+              ink-muted 8.68 / 8.28 / 7.77 / 7.04   cha 8.73 / 8.32 / 7.82 / 7.08
+     ink-soft stays a step above muted so the hierarchy survives. */
   --color-ink: #16181D;
-  --color-ink-soft: #4A4D55;
-  --color-ink-muted: #62656D;
-  --color-cha: #64666E;
+  --color-ink-soft: #45474F;
+  --color-ink-muted: #4B4D53;
+  --color-cha: #4B4D53;
+  /* Placeholder text sits on a field's tinted fill, not on a bare surface,
+     so it gets its own value that clears 7:1 there. */
+  --color-placeholder: #4A4B51;
 
   --color-label: var(--color-ink);
   --color-label-2: var(--color-ink-soft);
@@ -57,12 +85,16 @@
   --color-border-strong: #D6D3CC;
   --color-separator: var(--color-border);
   --color-hairline: var(--color-border-strong);
+  /* The edge of something you type into or switch: inputs, the segmented
+     control's track. Hairlines are 1.3:1 and vanish; this clears 3:1
+     (WCAG 1.4.11) against every surface. */
+  --color-control-border: #89867E;
 
   /* ─── Accent and semantics ───
      Saffron leads and is used sparingly: the accent word, a selected state,
-     a live dot. It is not a button fill; primary buttons are ink.
-     Each light value is deepened until it clears 4.5:1 as small text on
-     every light surface, since these also colour captions and errors. */
+     a live dot, the one primary button (see --color-saffron-fill).
+     These values are for fills, borders and decoration and clear 3:1 as
+     non-text; text in an accent colour uses the -text shades below. */
   --color-saffron: #A34C07;
   --color-saffron-light: #FBF1E6;
   --color-vermillion: #B53620;
@@ -74,7 +106,28 @@
   --color-wisteria: #6A48B0;
   --color-wisteria-light: #F0EBF8;
 
+  /* Accent as TEXT. The hues above are fills and decoration (dots, bars,
+     borders, the focus ring) and clear 3:1; anything drawn in an accent
+     colour as words uses these deeper (light) / lighter (dark) shades, which
+     clear 7:1 on every surface, on their own 12% tint and on their -light
+     ramp. Use `text-saffron-text`, never `text-saffron`. */
+  --color-saffron-text: #743605;
+  --color-vermillion-text: #812717;
+  --color-matcha-text: #0F5237;
+  --color-indigo-text: #22448D;
+  --color-wisteria-text: #523787;
+
+  /* Saffron as a FILL that carries text (the primary button, the live
+     banner, the meeting pill, count badges). The brand's bright saffron,
+     the same in both themes, with dark ink on it at 7.2:1. */
+  --color-saffron-fill: #E8913A;
+  --color-saffron-fill-hover: #EA9C4E;
+  --color-on-saffron: #16181D;
+
   --color-accent: var(--color-saffron);
+  --color-accent-text: var(--color-saffron-text);
+  --color-success-text: var(--color-matcha-text);
+  --color-danger-text: var(--color-vermillion-text);
   --color-accent-tint: color-mix(in srgb, var(--color-saffron) 12%, transparent);
   --color-success: var(--color-matcha);
   --color-success-tint: color-mix(in srgb, var(--color-matcha) 12%, transparent);
@@ -111,11 +164,18 @@
   --color-fill: rgba(160, 160, 168, 0.14);
   --color-fill-strong: rgba(160, 160, 168, 0.24);
   --color-ink: #EDE8E1;
-  --color-ink-soft: #B0AAA3;
-  --color-ink-muted: #918981;
-  --color-cha: #8F889C;
+  --color-ink-soft: #B7B2AC;
+  --color-ink-muted: #B0ABA5;
+  --color-cha: #AFAAB8;
+  --color-placeholder: #BCB7B2;
   --color-border: #222226;
   --color-border-strong: #33333A;
+  --color-control-border: #6B6B74;
+  --color-saffron-text: #ECA55F;
+  --color-vermillion-text: #F4968A;
+  --color-matcha-text: #55C79C;
+  --color-indigo-text: #8FB1F4;
+  --color-wisteria-text: #BCA7E2;
   --color-saffron: #E8913A;
   --color-saffron-light: #1A1208;
   --color-vermillion: #EE5A48;
@@ -271,7 +331,7 @@ body {
       actually read rather than scan. */
 :is(.text-body, .type-body) {
   font-size: 0.9375rem;    /* 15 */
-  line-height: 1.375rem;   /* 22 */
+  line-height: 1.4375rem;  /* 23: 1.5x, WCAG 1.4.8 */
   letter-spacing: -0.006em;
   font-weight: 400;
 }
@@ -281,15 +341,15 @@ body {
       name silently fights it. */
 :is(.text-footnote, .text-callout) {
   font-size: 0.8125rem;    /* 13 */
-  line-height: 1.125rem;   /* 18 */
+  line-height: 1.25rem;    /* 20: 1.5x, WCAG 1.4.8 */
   letter-spacing: 0;
   font-weight: 500;
 }
-/* 6. Meta. The floor. Positive tracking and extra weight are what keep it
-      legible at this size and over translucent chrome. */
+/* 6. Meta. The floor: 12px, nothing smaller carries words. Positive tracking
+      and extra weight are what keep it legible over translucent chrome. */
 :is(.text-meta, .text-caption, .type-caption) {
-  font-size: 0.6875rem;    /* 11 */
-  line-height: 0.875rem;   /* 14 */
+  font-size: 0.75rem;      /* 12 */
+  line-height: 1.125rem;   /* 18: 1.5x */
   letter-spacing: 0.02em;
   font-weight: 500;
 }
@@ -304,6 +364,12 @@ body {
   font-weight: 400;
   font-size: 1.08em;
   letter-spacing: -0.01em;
+  color: var(--color-saffron-text);
+}
+/* On a page title (38px) the word is large text, where 4.5:1 is the AAA
+   bar, so it keeps the brand saffron itself. */
+:is(.text-display, .text-title-1, .type-display) .accent-word,
+.accent-word:is(.text-display, .text-title-1, .type-display) {
   color: var(--color-saffron);
 }
 
@@ -311,9 +377,9 @@ body {
    "GUILDBOARD BY SKILLREV · MONTHLY ENGINEERING GUILD". */
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  line-height: 1rem;
-  letter-spacing: 0.16em;
+  font-size: 0.75rem;      /* 12: the floor for words */
+  line-height: 1.125rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-cha);
 }
@@ -379,12 +445,47 @@ body {
    `focus:outline-none` could never win, and text fields that show focus on
    their container instead got a second, orange ring drawn inside it. */
 @layer base {
-  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  :where(a, button, input, textarea, select, summary, [tabindex], [role='button'], [contenteditable]):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
     border-radius: var(--radius-control);
   }
+
+  /* Anything scrolled or tabbed into view clears the sticky header, and on
+     a phone the bottom nav, instead of landing underneath it (WCAG 2.4.11). */
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+  @media (max-width: 767px) {
+    html { scroll-padding-bottom: 5.5rem; }
+  }
+
+  /* Placeholders are text and need the same contrast as text. */
+  ::placeholder {
+    color: var(--color-placeholder);
+    opacity: 1;
+  }
 }
+
+/* Target size (WCAG 2.5.5, AAA): a control keeps its 32px look but its hit
+   area reaches 44x44. An invisible pseudo-element, centred on the control,
+   is at least 44px in each direction and never narrower or shorter than the
+   control itself, so a wide button only grows vertically and neighbours in
+   a row with an 8px gap overlap by at most a few pixels.
+   The element must be positioned (`relative`, or already `absolute`); the
+   utility does not set it so it never overrides an `absolute`. */
+@utility hit-area {
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
 
 /* ═══════════════════════════════════════════════════════
    Press feedback
@@ -408,7 +509,11 @@ body {
   50% { opacity: 0.6; }
 }
 .animate-fade-up { animation: fadeUp 0.4s ease-out both; }
-.animate-pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
+/* Two beats, then still: anything that blinks for more than five seconds
+   needs a way to stop it (WCAG 2.2.2), so it simply does not. */
+.animate-pulse-soft { animation: pulse-soft 2s ease-in-out 2; }
+/* Tailwind's live-dot ping loops forever; three rings say "live" and stop. */
+[class*='animate-ping'] { animation-iteration-count: 3; }
 
 /* Scroll reveal for the landing page, in CSS alone. A section fades up as it
    enters the viewport, driven by scroll position rather than a timer, so it
@@ -417,7 +522,7 @@ body {
    simply there. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .reveal {
+    :root:not(.reduce-motion) .reveal {
       animation: fadeUp linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 35%;
@@ -444,6 +549,8 @@ body {
   color: var(--color-ink-soft);
   font-size: 14px;
   line-height: 1.7;
+  /* A readable line (WCAG 1.4.8): about 70 characters, never wider. */
+  max-width: 70ch;
 }
 .prose-guild h1, .prose-guild h2, .prose-guild h3 {
   color: var(--color-ink);
@@ -456,7 +563,7 @@ body {
 .prose-guild h3 { font-size: 1.05em; }
 .prose-guild p { margin-bottom: 0.75em; }
 .prose-guild a {
-  color: var(--color-saffron);
+  color: var(--color-saffron-text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -601,6 +708,32 @@ body {
    and color changes that aid comprehension are kept.
    ═══════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
+  /* Drop travel and overshoot; keep the fade so arrival is still legible. */
+  .animate-fade-up,
+  .stagger-children > * {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .animate-pulse-soft,
+  .animate-vote-pop,
+  .animate-spark-flash,
+  .animate-spark-particle {
+    animation: none;
+  }
+  .press:active,
+  .press-sm:active { transform: none; }
+  .press { transition: opacity 120ms ease; }
+  .press:active { opacity: 0.7; }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root.reduce-motion {
   /* Drop travel and overshoot; keep the fade so arrival is still legible. */
   .animate-fade-up,
   .stagger-children > * {
@@ -866,6 +999,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .gb-sticker-pop, .gb-mood-cloud, .gb-mood-cloud * { animation: none; }
 }
+:root.reduce-motion {
+  .gb-sticker-pop, .gb-mood-cloud, .gb-mood-cloud * { animation: none; }
+}
 
 /* Blinks now and then. */
 [data-eye] { transform-origin: 50% 50%; animation: gb-blink 5.2s infinite; }
@@ -999,6 +1135,24 @@ body {
   .gb-scene [data-part='note'], .gb-fumes [data-fume], .gb-hearts [data-heart] { animation: none; opacity: 0.8; }
   .gb-scene[data-knock] [data-part='exclaim'] { animation: none; opacity: 1; }
 }
+:root.reduce-motion {
+  /* No rattling, travel, loops or hops: things fade and change colour only. */
+  .gb-scene [data-part='sparkle'],
+  [data-eye],
+  .gb-scene [data-hand],
+  .gb-scene [data-part='code'] > *,
+  .gb-scene [data-part='float'],
+  .gb-scene[data-knock] [data-part='bot'],
+  .gb-bot-head [data-part],
+  .gb-status [data-dot],
+  .gb-scene [data-part='sip'], .gb-scene [data-part='chopsticks'], .gb-scene [data-part='book'],
+  .gb-scene [data-part='groove'], .gb-scene [data-part='path'],
+  .gb-figure [data-limb], .gb-figure .gb-body, .gb-sweat [data-drop],
+  .gb-scene[data-trick='dance'] [data-part='bot'],
+  .gb-hop { animation: none; }
+  .gb-scene [data-part='note'], .gb-fumes [data-fume], .gb-hearts [data-heart] { animation: none; opacity: 0.8; }
+  .gb-scene[data-knock] [data-part='exclaim'] { animation: none; opacity: 1; }
+}
 @keyframes gb-flicker-calm {
   0%, 100% { opacity: 0; }
   40% { opacity: 0.5; }
@@ -1019,6 +1173,9 @@ body {
 .gb-building .gb-zz + .gb-zz { animation-delay: 1.4s; }
 .gb-hours { transition: background 700ms ease; }
 @media (prefers-reduced-motion: reduce) {
+  .gb-building .gb-stars circle, .gb-building .gb-beacon, .gb-building .gb-chai-steam, .gb-building .gb-zz { animation: none; opacity: 1; }
+}
+:root.reduce-motion {
   .gb-building .gb-stars circle, .gb-building .gb-beacon, .gb-building .gb-chai-steam, .gb-building .gb-zz { animation: none; opacity: 1; }
 }
 
@@ -1132,12 +1289,18 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .gb-kers *, .gb-kers .gb-kers-body { animation: none !important; }
 }
+:root.reduce-motion {
+  .gb-kers *, .gb-kers .gb-kers-body { animation: none !important; }
+}
 
 .gb-scene .gb-rain [data-drop] { animation: gb-rainfall 900ms linear infinite; }
 @keyframes gb-rainfall { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(8px); opacity: 0; } }
 .gb-scene [data-part='strum'] { transform-box: fill-box; transform-origin: 50% 50%; animation: gb-strum 300ms ease-in-out infinite alternate; }
 @keyframes gb-strum { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) {
+  .gb-scene .gb-rain *, .gb-scene [data-part='strum'] { animation: none !important; }
+}
+:root.reduce-motion {
   .gb-scene .gb-rain *, .gb-scene [data-part='strum'] { animation: none !important; }
 }
 
@@ -1180,6 +1343,10 @@ body {
   .gb-word-land, .gb-verdict { animation: none; }
   .gb-confetti { display: none; }
 }
+:root.reduce-motion {
+  .gb-word-land, .gb-verdict { animation: none; }
+  .gb-confetti { display: none; }
+}
 
 /* Meeting mode: a phone swapping between the segment's cards and an open activity. */
 @keyframes gb-swap-in {
@@ -1188,6 +1355,9 @@ body {
 }
 .gb-swap-in { animation: gb-swap-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
+  .gb-swap-in { animation: gb-fade-only 200ms ease-out both; }
+}
+:root.reduce-motion {
   .gb-swap-in { animation: gb-fade-only 200ms ease-out both; }
 }
 @keyframes gb-fade-only { from { opacity: 0; } to { opacity: 1; } }
@@ -1228,5 +1398,8 @@ body {
 .gb-drum > :nth-child(3) { animation-delay: 240ms; }
 .gb-lock { animation: gb-lock 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @media (prefers-reduced-motion: reduce) {
+  .gb-meme-in, .gb-rise, .gb-fade-late, .gb-pop, .gb-drum > *, .gb-lock { animation: none; }
+}
+:root.reduce-motion {
   .gb-meme-in, .gb-rise, .gb-fade-late, .gb-pop, .gb-drum > *, .gb-lock { animation: none; }
 }

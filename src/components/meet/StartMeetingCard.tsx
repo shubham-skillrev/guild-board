@@ -144,7 +144,9 @@ function StartSheet({ s, now, initial, busy, onClose, onGo }: { s: MeetingState;
   return (
     <Modal title="Start the meeting" subtitle={`${s.cycle.label} guild meeting`} onClose={onClose} className="max-w-md">
       <div className="space-y-4 p-5">
-        <div role="radiogroup" aria-label="How to start" className="space-y-2">
+        {/* Native radios in a fieldset: the group's name comes from the legend. */}
+        <fieldset className="space-y-2">
+          <legend className="sr-only">How to start</legend>
           {options.map(o => {
             const on = mode === o.value
             return (
@@ -172,8 +174,8 @@ function StartSheet({ s, now, initial, busy, onClose, onGo }: { s: MeetingState;
               </label>
             )
           })}
-        </div>
-        {warning && <p role="status" className="text-footnote leading-relaxed text-vermillion">{warning}</p>}
+        </fieldset>
+        {warning && <p role="status" className="text-footnote leading-relaxed text-vermillion-text">{warning}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Not yet</Button>
           <Button icon={Play} disabled={busy || (mode === 'rehearse' && noRehearsal)} onClick={() => onGo(mode)}>
@@ -201,8 +203,8 @@ export function StartMeetingCardView({ s, now, busy, onStart, onReopen }: { s: M
   const notable = meeting.agenda.filter(x => x.slide !== 'meme')
   const prepped = notable.filter(x => x.prep && (x.prep.points.length || x.prep.opener)).length
 
-  const button = 'press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85 disabled:opacity-40 pointer-coarse:h-10'
-  const quiet = 'press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink pointer-coarse:h-10'
+  const button = 'press hit-area relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85 disabled:opacity-40 pointer-coarse:h-10'
+  const quiet = 'press hit-area relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink pointer-coarse:h-10'
   const preview = <Link href="/meet/present?rehearse=1" className={quiet} title="Step through the slides alone, with sample answers">Preview slides</Link>
 
   let title: string

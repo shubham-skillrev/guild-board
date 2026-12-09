@@ -81,11 +81,11 @@ export function UsernameSetupModal() {
                 setError(validate(e.target.value.toLowerCase()))
               }}
               placeholder="e.g. dev_wizard or code_ninja"
-              className="w-full px-3 py-2 bg-sumi border border-border rounded-(--radius-control) text-footnote text-ink focus:outline-none focus:border-saffron/50 placeholder:text-ink-muted transition-colors"
+              className="w-full px-3 py-2 bg-sumi border border-control-border rounded-(--radius-control) text-footnote text-ink placeholder:text-placeholder transition-colors"
               autoFocus
               autoComplete="off"
             />
-            {error && <p className="text-vermillion text-[13px] mt-1">{error}</p>}
+            {error && <p className="text-vermillion-text text-[13px] mt-1">{error}</p>}
           </div>
           <button
             type="submit"

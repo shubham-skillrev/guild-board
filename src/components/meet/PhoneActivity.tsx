@@ -125,7 +125,9 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
       {quiz && <StageEyebrow>Predict the output</StageEyebrow>}
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       {quiz && <CodeBlock code={code} size="phone" className="mt-4" />}
-      <div role="radiogroup" aria-label={activity.prompt} aria-readonly={locked || undefined} className={cn(quiz ? 'mt-4' : 'mt-6', 'grid gap-2.5', long ? 'grid-cols-1' : 'grid-cols-2')}>
+      {/* Buttons that press, not radios: one tap locks the vote, so there is
+          no moving between options with arrow keys to offer. */}
+      <div role="group" aria-label={activity.prompt} className={cn(quiz ? 'mt-4' : 'mt-6', 'grid gap-2.5', long ? 'grid-cols-1' : 'grid-cols-2')}>
         {activity.options.map((o, i) => {
           const on = chosen === i
           const tile = tileFor(i)
@@ -133,8 +135,7 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code }: Kin
             <button
               key={i}
               type="button"
-              role="radio"
-              aria-checked={on}
+              aria-pressed={on}
               aria-disabled={locked && !on ? true : undefined}
               onClick={() => vote(i)}
               className={cn(
@@ -382,21 +383,22 @@ function PhoneWatch({ activity, mine, onMine, post, toast, countdown, onCode }: 
       <StageEyebrow>Write it</StageEyebrow>
       <Prompt countdown={countdown}>Laptops are coding</Prompt>
       <p className="mt-2 text-footnote leading-relaxed text-ink-soft">This round is for keyboards. Watch the screen, and cheer them on.</p>
-      <p className="mt-6 font-mono text-[15px] tabular text-ink" aria-live="polite">
+      {/* Running counts, so not live: they would talk over the room. */}
+      <p className="mt-6 font-mono text-[15px] tabular text-ink">
         <span className="text-[24px] font-semibold tracking-[-0.02em]">{coding}</span> coding
         <span aria-hidden className="mx-2 text-ink-muted">·</span>
-        <span className="text-[24px] font-semibold tracking-[-0.02em] text-matcha">{passed}</span> passed
+        <span className="text-[24px] font-semibold tracking-[-0.02em] text-matcha-text">{passed}</span> passed
       </p>
       <div className="mt-6 flex items-center gap-3">
         <Button variant="tinted" icon={HandsClapping} onClick={cheer} disabled={cool || done} className="h-11! px-5!">
           Cheer
         </Button>
-        <p className="text-footnote text-ink-muted tabular" aria-live="polite">
+        <p className="text-footnote text-ink-muted tabular">
           {cheers > 0 ? `${cheers} ${cheers === 1 ? 'cheer' : 'cheers'} on the screen` : 'Be the first to cheer.'}
           {mineCheers > 0 && ` · ${mineCheers} yours`}
         </p>
       </div>
-      <button type="button" onClick={onCode} className="mt-8 text-footnote text-ink-muted underline underline-offset-2 hover:text-ink">
+      <button type="button" onClick={onCode} className="hit-area relative mt-8 text-footnote text-ink-muted underline underline-offset-2 hover:text-ink">
         On a tablet with a keyboard? Code here anyway
       </button>
     </div>
@@ -536,21 +538,21 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
         </p>
       </div>
 
-      {fatal && <p role="alert" className="mt-4 break-words rounded-(--radius-control) bg-vermillion-light px-3 py-2 font-mono text-footnote text-vermillion">{fatal}</p>}
+      {fatal && <p role="alert" className="mt-4 break-words rounded-(--radius-control) bg-vermillion-light px-3 py-2 font-mono text-footnote text-vermillion-text">{fatal}</p>}
 
       <ol aria-label="Tests" className="mt-5 divide-y divide-border border-y border-border">
         {problem.cases.map((c, i) => {
           const r = fatal ? undefined : results?.[i]
           return (
             <li key={i} className="flex gap-2.5 py-2.5 font-mono text-[12px] leading-relaxed">
-              <span className={cn('mt-0.5 shrink-0', !r ? 'text-ink-muted' : r.ok ? 'text-matcha' : 'text-vermillion')}>
+              <span className={cn('mt-0.5 shrink-0', !r ? 'text-ink-muted' : r.ok ? 'text-matcha-text' : 'text-vermillion-text')}>
                 {r ? <Icon icon={r.ok ? Check : X} size="sm" weight="bold" /> : <span aria-hidden className="inline-block size-4 text-center">·</span>}
                 <span className="sr-only">{!r ? 'Not run' : r.ok ? 'Passed' : 'Failed'}</span>
               </span>
               <div className="min-w-0 flex-1 break-words">
                 <p className="text-ink">{callText(problem, c)} <span className="text-ink-muted">→ {showValue(c.expected)}</span></p>
                 {r && !r.ok && (
-                  <p className="text-vermillion">{r.error ?? `got ${r.got}`}</p>
+                  <p className="text-vermillion-text">{r.error ?? `got ${r.got}`}</p>
                 )}
               </div>
             </li>

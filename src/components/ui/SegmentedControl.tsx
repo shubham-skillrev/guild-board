@@ -37,7 +37,9 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('inline-flex items-center h-8 p-0.5 rounded-full bg-fill border border-border', className)}
+      // The track's edge is the control border (3:1), so the group reads as one
+      // control and not as loose words.
+      className={cn('inline-flex items-center h-8 p-0.5 rounded-full bg-fill border border-control-border', className)}
     >
       {options.map((o, i) => {
         const selected = o.key === value
@@ -55,7 +57,8 @@ export function SegmentedControl<T extends string>({
               if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(i, -1) }
             }}
             className={cn(
-              'press-sm h-full px-3 rounded-full text-footnote whitespace-nowrap transition-colors',
+              // hit-area: each option reaches 44px tall without the track growing.
+              'press-sm hit-area relative h-full px-3 rounded-full text-footnote whitespace-nowrap transition-colors',
               'pointer-coarse:px-4',
               selected ? 'bg-paper text-ink shadow-sm' : 'text-ink-muted hover:text-ink',
             )}

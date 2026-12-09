@@ -82,7 +82,7 @@ export function BytesTeaser() {
                   {b.source_title}
                 </span>
                 {b.interest_count > 0 && (
-                  <span className="text-meta text-saffron shrink-0 tabular pt-0.5">
+                  <span className="text-meta text-saffron-text shrink-0 tabular pt-0.5">
                     {b.interest_count}
                   </span>
                 )}

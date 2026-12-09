@@ -1,10 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { CaretDown, Sparkle, X } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
-import { Input } from '@/components/ui/Input'
+import { Input, Label } from '@/components/ui/Input'
 import { cn } from '@/lib/utils/cn'
 import { LIMITS, type Prep, type Segment } from '@/lib/meeting'
 
@@ -43,6 +43,7 @@ export function PrepEditor({
   redrafting: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const id = useId()
   const prep = segment.prep ?? null
   const points = [...(prep?.points ?? [])]
   while (points.length < LIMITS.points) points.push('')
@@ -84,7 +85,7 @@ export function PrepEditor({
                   type="button"
                   aria-label="Unlink post"
                   onClick={() => onChange({ topicIds: linked.filter(x => x !== id) })}
-                  className="press-sm rounded-full p-1 text-ink-muted hover:text-ink"
+                  className="press-sm hit-area relative rounded-full p-1 text-ink-muted hover:text-ink"
                 >
                   <Icon icon={X} size="sm" />
                 </button>
@@ -95,7 +96,7 @@ export function PrepEditor({
                 aria-label="Link a board post"
                 value=""
                 onChange={e => e.target.value && onChange({ topicIds: [...linked, e.target.value] })}
-                className="h-8 max-w-[16rem] rounded-full border border-border bg-paper px-3 text-footnote text-ink-muted"
+                className="h-8 max-w-[16rem] rounded-full border border-control-border bg-paper px-3 text-footnote text-ink-muted"
               >
                 <option value="">Link a board post…</option>
                 {posts.filter(p => !linked.includes(p.id)).map(p => (
@@ -105,10 +106,18 @@ export function PrepEditor({
             )}
           </div>
 
-          <Input aria-label="Opener" placeholder="Opener: one line or question to start with" maxLength={LIMITS.opener} value={prep?.opener ?? ''} onChange={e => edit({ opener: e.target.value })} />
-          {points.map((p, i) => (
-            <Input key={i} aria-label={`Talking point ${i + 1}`} placeholder={`Talking point ${i + 1}`} maxLength={LIMITS.point} value={p} onChange={e => setPoint(i, e.target.value)} />
-          ))}
+          {/* Visible labels: the placeholders that named these vanished as soon
+              as there was text in them. */}
+          <div>
+            <Label htmlFor={`${id}-opener`} className="mb-1 text-meta">Opener</Label>
+            <Input id={`${id}-opener`} placeholder="One line or question to start with" maxLength={LIMITS.opener} value={prep?.opener ?? ''} onChange={e => edit({ opener: e.target.value })} />
+          </div>
+          <fieldset className="space-y-1.5">
+            <legend className="mb-1 text-meta text-ink-soft">Talking points</legend>
+            {points.map((p, i) => (
+              <Input key={i} aria-label={`Talking point ${i + 1}`} maxLength={LIMITS.point} value={p} onChange={e => setPoint(i, e.target.value)} />
+            ))}
+          </fieldset>
 
           <div className="flex items-center gap-2">
             <Button variant="secondary" icon={Sparkle} disabled={redraftDisabled || redrafting} onClick={onRedraft}>

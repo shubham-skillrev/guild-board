@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { Broadcast } from "@phosphor-icons/react";
 import { ByteCard, type Byte } from "@/components/bytes/ByteCard";
 import { FormatFilter, type Format } from "@/components/bytes/FormatFilter";
@@ -29,7 +29,7 @@ function matches(byte: Byte, filter: Format): boolean {
 }
 
 export default function BytesPage() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionConfig();
   const { markSeen } = useUnseenDigest();
   const [digest, setDigest] = useState<Digest | null>(null);
   const [top, setTop] = useState<Byte[]>([]);

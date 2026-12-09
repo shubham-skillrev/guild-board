@@ -87,7 +87,7 @@ export function HoursPage({ initialSlug }: { initialSlug: string | null }) {
                   <span className="tabular-nums">{s.clock}</span>
                   <span className="whitespace-nowrap">
                     {s.name}
-                    {now === s.slug && <span className="ml-1 rounded-sm bg-[#E8913A] px-1 text-[9px] font-bold text-[#1F1A14]">now</span>}
+                    {now === s.slug && <span className="ml-1 rounded-sm bg-[#E8913A] px-1 text-[12px] font-bold text-[#1F1A14]">now</span>}
                   </span>
                 </button>
               </li>

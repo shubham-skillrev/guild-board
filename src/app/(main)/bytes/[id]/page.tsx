@@ -88,7 +88,9 @@ export default function ByteReaderPage({ params }: { params: Promise<{ id: strin
       </Link>
 
       {loading ? (
-        <div aria-busy="true" aria-label="Loading" className="animate-pulse-soft">
+        // A status with real text: an aria-label on a plain div is not read.
+        <div role="status" aria-busy="true" className="motion-safe:animate-pulse-soft">
+          <span className="sr-only">Loading…</span>
           <div className="h-3 w-40 bg-fill rounded mb-4" />
           <div className="h-7 w-full bg-fill-strong rounded mb-2" />
           <div className="h-7 w-2/3 bg-fill-strong rounded mb-8" />
@@ -101,7 +103,7 @@ export default function ByteReaderPage({ params }: { params: Promise<{ id: strin
       ) : missing || !byte ? (
         <p className="text-callout text-ink-muted py-10">
           That story is not in a live digest.{' '}
-          <Link href="/bytes" className="text-saffron hover:underline">
+          <Link href="/bytes" className="text-saffron-text hover:underline">
             Back to Bytes
           </Link>
           .
@@ -144,7 +146,7 @@ export default function ByteReaderPage({ params }: { params: Promise<{ id: strin
             href={byte.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="press mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-full bg-saffron text-parchment text-footnote font-medium hover:bg-saffron/90 transition-colors pointer-coarse:h-11"
+            className="press mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-full bg-saffron-fill text-on-saffron text-footnote font-medium hover:bg-saffron-fill-hover transition-colors pointer-coarse:h-11"
           >
             {byte.source === 'video' ? 'Watch' : 'Read'} on {publisher}
             <Icon icon={ArrowSquareOut} size="sm" />
@@ -179,7 +181,7 @@ export default function ByteReaderPage({ params }: { params: Promise<{ id: strin
               <ol className="mt-3 space-y-2.5">
                 {byte.actions.map((action, i) => (
                   <li key={i} className="flex gap-3 text-footnote leading-relaxed text-ink-soft">
-                    <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-kinu font-mono text-[10px] text-ink-muted">
+                    <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-kinu font-mono text-[12px] text-ink-muted">
                       {i + 1}
                     </span>
                     {action}
@@ -202,7 +204,7 @@ export default function ByteReaderPage({ params }: { params: Promise<{ id: strin
                     className="press group flex items-center gap-3 py-3 hover:bg-kinu/30 transition-colors"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-footnote text-ink group-hover:text-saffron transition-colors">
+                      <span className="block truncate text-footnote text-ink group-hover:text-saffron-text transition-colors">
                         {r.original ? `The original on ${publisher}` : r.title}
                       </span>
                       <span className="block truncate text-meta text-ink-muted">{hostOf(r.url)}</span>
@@ -224,7 +226,7 @@ export default function ByteReaderPage({ params }: { params: Promise<{ id: strin
             {byte.seeded_topic_id && (
               <Link
                 href={`/board/${byte.seeded_topic_id}`}
-                className="text-caption text-saffron hover:underline ml-auto"
+                className="text-caption text-saffron-text hover:underline ml-auto"
               >
                 On the board
               </Link>

@@ -475,7 +475,7 @@ export function PresenterView({
           ) : (
             <Button variant="secondary" disabled={!!busy} onClick={rehearseLive}>{busy === 'rehearse_start' ? 'Starting…' : 'Rehearse live (with phones)'}</Button>
           )}
-          <Link href="/meet/present?rehearse=1" className="press inline-flex h-8 items-center rounded-full bg-kinu/70 px-3 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
+          <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-3 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
           <p className="ml-3 text-footnote text-ink-muted">The room opens on everyone’s phone when you start.</p>
         </div>
       </TitleStage>
@@ -509,7 +509,9 @@ export function PresenterView({
         {ended && <span className="inline-flex h-7 items-center rounded-full bg-fill px-3 text-footnote text-ink-soft">Ended</span>}
         <div className="ml-auto flex items-center gap-6">
           {live && <RoomPresence count={participants} />}
-          <div className={cn('flex items-center gap-1.5', presenting && 'opacity-40 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100')}>
+          {/* Quiet through the ghost buttons' muted ink, not through opacity: dimmed
+              controls fell to 1.8:1 and could not be read from the stage. */}
+          <div className="flex items-center gap-1.5">
             {live && !local && !presenting && (
               <>
                 <span className="mr-1.5 text-footnote text-ink-muted">
@@ -539,7 +541,7 @@ export function PresenterView({
             ) : null}
             {presenting && !rehearsing && !last && <Button variant="ghost" icon={Stop} disabled={!!busy} onClick={end}>{dress ? 'End rehearsal' : 'End'}</Button>}
             <Button variant="ghost" icon={isFull ? ArrowsIn : ArrowsOut} onClick={fullscreen} aria-label={isFull ? 'Leave full screen' : 'Full screen'} />
-            <Link href="/admin/run/meeting" className="press inline-flex h-8 items-center rounded-full px-3 text-footnote text-ink-muted hover:bg-kinu/60 hover:text-ink">
+            <Link href="/admin/run/meeting" className="press hit-area relative inline-flex h-8 items-center rounded-full px-3 text-footnote text-ink-muted hover:bg-kinu/60 hover:text-ink">
               Esc
             </Link>
           </div>
@@ -549,7 +551,12 @@ export function PresenterView({
       {dress && meeting.rehearsalCode && <RehearsalBar code={meeting.rehearsalCode} />}
 
       {/* ─── Stage: one slide ─── */}
-      <main aria-live="polite" className={cn('mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col px-14 pb-4 pt-6', sidePad)}>
+      {/* Not a live region: the whole stage re-announcing on every tick was
+          noise. One line says where the deck is when the slide changes. */}
+      <main className={cn('mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col px-14 pb-4 pt-6', sidePad)}>
+        <p role="status" className="sr-only">
+          {ended ? 'Meeting ended' : `Slide ${idx + 1} of ${agenda.length}${seg?.title ? `: ${seg.title}` : ''}`}
+        </p>
         {stage}
 
         {prep && (prep.opener || prep.points.length > 0) && (
@@ -664,7 +671,7 @@ function RehearsalBar({ code }: { code: string }) {
 function RoomPresence({ count }: { count: number }) {
   const shown = Math.min(count, 6)
   return (
-    <div className="flex items-center gap-3" aria-label={`${count} in the room`}>
+    <div className="flex items-center gap-3">
       {shown > 0 && (
         <span aria-hidden className="flex">
           {Array.from({ length: shown }, (_, i) => (
@@ -687,7 +694,8 @@ function NavArrow({ label, icon, disabled, onClick }: { label: string; icon: typ
       title={`${label} (${label === 'Back' ? '←' : '→'})`}
       disabled={disabled}
       onClick={onClick}
-      className="press-sm inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted opacity-50 transition-[opacity,background-color,color] duration-200 hover:bg-kinu/70 hover:text-ink hover:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-15"
+      // Muted ink at full strength (7:1), not half opacity; 44px to the hand.
+      className="press-sm hit-area relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-[background-color,color] duration-200 hover:bg-kinu/70 hover:text-ink disabled:pointer-events-none disabled:opacity-25"
     >
       <Icon icon={icon} size="sm" weight="bold" />
     </button>

@@ -12,6 +12,7 @@ import {
 } from '@/components/landing/Sections'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { MotionToggle } from '@/components/ui/MotionToggle'
 import { createClient } from '@/lib/supabase/server'
 import { getGuildStatus, getLatestBytes } from '@/lib/landing/guildStatus'
 import { enterGuestMode } from '@/app/actions/guest'
@@ -44,6 +45,7 @@ export default async function LandingPage() {
             <a href="#how" className="hidden sm:inline text-ink-soft hover:text-ink transition-colors">
               How it works
             </a>
+            <MotionToggle />
             <ThemeToggle />
             <Link
               href={isAuthed ? '/board' : '/login'}
@@ -82,7 +84,7 @@ export default async function LandingPage() {
             >
               <span className="text-ink">Where SkillRev <Marker><Accent>talks</Accent></Marker> tech.</span>
               <br />
-              <span className="text-ink-muted/70">Once a month, out loud.</span>
+              <span className="text-ink-muted">Once a month, out loud.</span>
             </h1>
 
             <p className="mt-7 mx-auto max-w-[36rem] text-[18px] leading-[1.6] text-ink-soft">

@@ -63,7 +63,10 @@ export function RecapPanel({ initial, meetingAt }: { initial: Meeting; meetingAt
       </Button>
       <div>
         <Label htmlFor="run-recap-text">Recap</Label>
-        <Textarea id="run-recap-text" rows={7} maxLength={LIMITS.recap} value={recap} onChange={e => setRecap(e.target.value)} className="font-sans text-footnote" placeholder="Thanks, who presented, decisions and owners, what's next." />
+        {/* The guidance stays on screen and is read with the field, instead of
+            living in a placeholder that disappears once Kers drafts. */}
+        <p id="run-recap-hint" className="-mt-0.5 mb-1.5 text-meta text-ink-muted">Thanks, who presented, decisions and owners, what’s next.</p>
+        <Textarea id="run-recap-text" aria-describedby="run-recap-hint" rows={7} maxLength={LIMITS.recap} value={recap} onChange={e => setRecap(e.target.value)} className="font-sans text-footnote" />
         {recap.length > LIMITS.recap * 0.8 && <p className="mt-1 text-right text-meta text-ink-muted tabular">{recap.length}/{LIMITS.recap}</p>}
       </div>
       <div>

@@ -71,7 +71,7 @@ export function SectionHeader({
         {href && (
           <Link
             href={href}
-            className="press ml-auto shrink-0 inline-flex items-center gap-1 text-caption text-accent hover:underline"
+            className="press ml-auto shrink-0 inline-flex items-center gap-1 text-caption text-accent-text hover:underline"
           >
             {hrefLabel}
             <Icon icon={ArrowRight} size="sm" />
@@ -109,7 +109,7 @@ export function StatTile({
       <div
         className={cn(
           'flex items-center gap-1.5',
-          tone === 'active' ? 'text-accent' : 'text-ink-muted',
+          tone === 'active' ? 'text-accent-text' : 'text-ink-muted',
         )}
       >
         {icon && <Icon icon={icon} size="sm" />}
@@ -118,7 +118,7 @@ export function StatTile({
       <div
         className={cn(
           'font-sans font-semibold tabular leading-none mt-2 text-[26px] tracking-tight',
-          tone === 'active' && 'text-accent',
+          tone === 'active' && 'text-accent-text',
           tone === 'spent' && 'text-ink-muted',
           tone === 'default' && 'text-ink',
         )}
@@ -203,7 +203,7 @@ export function StatChip({
     <span
       className={cn(
         'inline-flex items-center gap-1.5 h-7 px-2 rounded-(--radius-control) text-[12px]',
-        tone === 'spent' ? 'bg-saffron/12 text-saffron' : 'bg-kinu/50 text-ink-soft',
+        tone === 'spent' ? 'bg-saffron/12 text-saffron-text' : 'bg-kinu/50 text-ink-soft',
       )}
     >
       {icon && (
@@ -237,7 +237,7 @@ export function EmptyState({
     <div className="text-center py-14">
       {/* Saffron, and duotone. An empty state is an invitation, and a grey
           outline glyph reads as an error illustration instead. */}
-      <div className="flex justify-center text-saffron mb-3">
+      <div className="flex justify-center text-saffron-text mb-3">
         <Icon icon={icon} size="lg" weight="duotone" className="size-8" />
       </div>
       <p className="text-title-3 text-label-2">{title}</p>

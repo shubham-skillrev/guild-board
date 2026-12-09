@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
 import { TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '@/lib/constants'
 import { KINDS, composeDescription, type Kind } from '@/lib/kinds'
 import { defaultKind } from '@/lib/themes'
@@ -33,7 +33,7 @@ interface SubmitModalProps {
  * asked for, anonymity is one switch beside Post, and Cmd/Ctrl+Enter posts.
  */
 export function SubmitModal({ cycle, onClose, onSubmitted }: SubmitModalProps) {
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const [kindValue, setKindValue] = useState<Kind>(defaultKind(cycle.theme))
   const kind = KINDS.find(k => k.value === kindValue) ?? KINDS[0]
 
@@ -87,9 +87,9 @@ export function SubmitModal({ cycle, onClose, onSubmitted }: SubmitModalProps) {
     }
   }
 
-  const field = 'w-full px-3.5 bg-sumi border border-transparent rounded-(--radius-control) text-ink placeholder:text-cha focus:outline-none focus:border-border-strong focus:bg-paper transition-colors'
+  const field = 'w-full px-3.5 bg-sumi border border-control-border rounded-(--radius-control) text-ink placeholder:text-placeholder focus:bg-paper transition-colors'
   const label = 'block text-[13px] font-medium text-ink'
-  const extra = 'press-sm inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-3 text-[13px] text-ink-soft hover:border-ink/40 hover:text-ink transition-colors pointer-coarse:h-10'
+  const extra = 'press-sm hit-area relative inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-3 text-[13px] text-ink-soft hover:border-ink/40 hover:text-ink transition-colors pointer-coarse:h-10'
 
   /* The question labels swap when the kind changes. A short crossfade makes
      the change legible without moving anything. */
@@ -153,7 +153,7 @@ export function SubmitModal({ cycle, onClose, onSubmitted }: SubmitModalProps) {
             <div>
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <label htmlFor="composer-context" className={label}>More context</label>
-                <button type="button" onClick={() => { setShowContext(false); setContext('') }} className="text-[12px] text-cha hover:text-vermillion transition-colors">Remove</button>
+                <button type="button" onClick={() => { setShowContext(false); setContext('') }} className="hit-area relative text-[12px] text-cha hover:text-vermillion-text transition-colors">Remove</button>
               </div>
               <textarea
                 id="composer-context"
@@ -187,7 +187,7 @@ export function SubmitModal({ cycle, onClose, onSubmitted }: SubmitModalProps) {
           )}
 
           {error && (
-            <p role="alert" className="px-3 py-2.5 rounded-(--radius-control) bg-vermillion-light text-[13px] text-vermillion">
+            <p role="alert" className="px-3 py-2.5 rounded-(--radius-control) bg-vermillion-light text-[13px] text-vermillion-text">
               {error}
             </p>
           )}
@@ -261,7 +261,7 @@ function KindPicker({ value, onChange, featured }: { value: Kind; onChange: (k: 
               <Icon className="size-4" weight={value === k.value ? 'fill' : 'regular'} aria-hidden />
               <span className="text-[12px] font-medium leading-tight">{k.label}</span>
               {k.value === featured && (
-                <span className="-mt-0.5 font-mono text-[9px] tracking-wide text-saffron group-has-checked:text-parchment/70">this month</span>
+                <span className="-mt-0.5 font-mono text-[12px] tracking-wide text-saffron-text group-has-checked:text-parchment">this month</span>
               )}
             </label>
           )

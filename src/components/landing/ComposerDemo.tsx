@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
 import { KINDS } from '@/lib/kinds'
 import { KindChips } from '@/components/topics/KindChips'
 
@@ -19,7 +19,7 @@ import { KindChips } from '@/components/topics/KindChips'
 const INTERVAL_MS = 3400
 
 export function ComposerDemo() {
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const kind = KINDS[index]
@@ -70,7 +70,7 @@ export function ComposerDemo() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={kind.value}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-saffron-light text-saffron text-[12px] font-medium"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-saffron-light text-saffron-text text-[12px] font-medium"
               {...fade}
             >
               <span className="font-mono tabular-nums">{6 - (index % 3)}</span> · {kind.reaction.idle}

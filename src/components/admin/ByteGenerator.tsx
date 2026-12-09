@@ -141,7 +141,7 @@ export function ByteGenerator() {
           </Button>
           {/* Curating story by story is the Bytes page's job; this panel keeps
               only the state and the controls. */}
-          <a href="/bytes" className="text-caption text-saffron hover:underline">Edit stories</a>
+          <a href="/bytes" className="text-caption text-saffron-text hover:underline">Edit stories</a>
         </div>
         <p className="text-caption text-cha">Fetching notifies the guild.</p>
       </div>

@@ -120,7 +120,7 @@ export function ThemeEditor({
                 <span className="mt-1.5 block text-[14px] font-semibold text-ink leading-snug">{o.name}</span>
                 <span className="mt-0.5 block text-[13px] text-ink-soft">{o.title}</span>
                 <span className="mt-1.5 block text-[12px] text-cha leading-relaxed line-clamp-4">{o.blurb}</span>
-                <span className="mt-2 block text-[12px] font-medium text-saffron">
+                <span className="mt-2 block text-[12px] font-medium text-saffron-text">
                   {value?.name === o.name ? 'Using this' : 'Use this'}
                 </span>
               </button>
@@ -163,7 +163,7 @@ export function ThemeEditor({
                 id="theme-kind"
                 value={value.featured_kind}
                 onChange={e => onChange({ ...value, featured_kind: e.target.value as Kind })}
-                className="w-full px-3 py-2 bg-sumi border border-border rounded-(--radius-control) text-footnote text-ink focus:outline-none focus:border-saffron/50"
+                className="w-full px-3 py-2 bg-sumi border border-control-border rounded-(--radius-control) text-footnote text-ink"
               >
                 {KINDS.map(k => (
                   <option key={k.value} value={k.value}>{k.label}</option>

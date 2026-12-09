@@ -94,7 +94,7 @@ export function PollResultTiles({
               <span className="min-w-0 flex-1">
                 <span className={cn('block font-medium leading-snug text-ink text-balance', screen ? 'text-[clamp(21px,1.35vw,26px)] tracking-[-0.015em]' : 'text-[15px]')}>{t.label}</span>
                 {(t.mine || (ring && quiz)) && (
-                  <span className={cn('mt-0.5 block font-mono uppercase tracking-[0.14em] text-ink-muted', screen ? 'text-[12px]' : 'text-[10.5px]')}>
+                  <span className={cn('mt-0.5 block font-mono uppercase tracking-[0.14em] text-ink-muted', screen ? 'text-[12px]' : 'text-[12px]')}>
                     {[ring && quiz ? 'right answer' : '', t.mine ? 'you picked' : ''].filter(Boolean).join(' · ')}
                   </span>
                 )}

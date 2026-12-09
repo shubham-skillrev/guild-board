@@ -11,7 +11,7 @@ export default function NotFound() {
         title="Page not found"
         body={botSays('ui.not_found', 'not-found', 'ui') ?? "There's nothing at this address."}
         action={
-          <Link href="/board" className="text-callout text-saffron hover:underline">
+          <Link href="/board" className="text-callout text-saffron-text hover:underline">
             Back to the board
           </Link>
         }

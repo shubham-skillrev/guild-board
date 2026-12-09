@@ -227,8 +227,8 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       <Notice kers="sleepy" title="No meeting on right now." text={isAdmin ? 'This is the room people join on their phones. It opens when you start meeting mode from the presenter screen.' : 'When the guild meets, the room opens here.'}>
         {isAdmin ? (
           <div className="mt-6 flex justify-center gap-2">
-            <Link href="/meet/present?rehearse=1" className="press inline-flex h-8 items-center rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
-            <Link href="/meet/present" className="press inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85">Presenter screen</Link>
+            <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
+            <Link href="/meet/present" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85">Presenter screen</Link>
           </div>
         ) : (
           <Link href="/board" className="mt-6 inline-block text-footnote text-ink underline underline-offset-2">Back to the board</Link>
@@ -243,7 +243,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         {!joining && (
           <Button className="mt-6" onClick={() => join()}>Join the room</Button>
         )}
-        {joinError && <p role="alert" className="mt-3 text-footnote text-vermillion">{joinError}</p>}
+        {joinError && <p role="alert" className="mt-3 text-footnote text-vermillion-text">{joinError}</p>}
       </Notice>
     ) : (
       <GuestJoin busy={joining} error={joinError} onJoin={join} />
@@ -464,7 +464,7 @@ function GuestJoin({ busy, error, onJoin }: { busy: boolean; error: string | nul
         />
         <Button type="submit" disabled={busy || !name.trim()}>{busy ? 'Joining…' : 'Join'}</Button>
       </div>
-      {error && <p role="alert" className="mt-3 text-footnote text-vermillion">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-footnote text-vermillion-text">{error}</p>}
       <Link href="/login" className="mt-6 text-footnote text-ink-muted underline underline-offset-2 hover:text-ink">Have an account? Sign in</Link>
     </form>
   )

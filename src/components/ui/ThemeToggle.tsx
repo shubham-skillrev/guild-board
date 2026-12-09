@@ -29,13 +29,13 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label="Toggle dark mode"
       title="Toggle dark mode"
       className={cn(
-        'press inline-flex items-center justify-center w-9 h-9 rounded-full border border-border text-ink-soft',
+        'press hit-area relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-border text-ink-soft',
         'hover:text-ink hover:bg-kinu/60 transition-colors',
         className,
       )}
     >
-      <Moon className="w-4 h-4 dark:hidden" />
-      <Sun className="w-4 h-4 hidden dark:block" />
+      <Moon aria-hidden className="w-4 h-4 dark:hidden" />
+      <Sun aria-hidden className="w-4 h-4 hidden dark:block" />
     </button>
   )
 }

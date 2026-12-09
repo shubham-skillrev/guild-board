@@ -280,7 +280,7 @@ export default function TopicDetailPage({
   if (loading) {
     return (
       <div className="px-5 md:px-10 py-12 w-full max-w-6xl mx-auto">
-        <div className="text-center text-cha text-sm animate-pulse-soft py-20">Loading topic...</div>
+        <div className="text-center text-cha text-sm motion-safe:animate-pulse-soft py-20" role="status">Loading topic...</div>
       </div>
     )
   }
@@ -289,7 +289,7 @@ export default function TopicDetailPage({
     return (
       <div className="px-5 md:px-10 py-24 w-full max-w-6xl mx-auto text-center">
         <p className="text-ink-soft text-base mb-4">{error || 'Post not found'}</p>
-        <Link href="/board" className="text-saffron text-sm hover:underline">← Back to board</Link>
+        <Link href="/board" className="text-saffron-text text-sm hover:underline">← Back to board</Link>
       </div>
     )
   }
@@ -321,7 +321,7 @@ export default function TopicDetailPage({
                 value={editTitle}
                 onChange={e => setEditTitle(e.target.value)}
                 maxLength={80}
-                className="w-full bg-kinu/30 border border-border rounded-(--radius-control) px-4 py-2.5 text-xl font-bold text-ink focus:outline-none focus:border-saffron/40 transition-colors"
+                className="w-full bg-kinu/30 border border-control-border rounded-(--radius-control) px-4 py-2.5 text-xl font-bold text-ink transition-colors"
                 autoFocus
               />
               <textarea
@@ -329,7 +329,7 @@ export default function TopicDetailPage({
                 onChange={e => setEditDesc(e.target.value)}
                 maxLength={DESCRIPTION_MAX_LENGTH}
                 rows={10}
-                className="w-full bg-kinu/30 border border-border rounded-(--radius-control) px-4 py-3 text-[14px] text-ink font-mono focus:outline-none focus:border-saffron/40 resize-y transition-colors"
+                className="w-full bg-kinu/30 border border-control-border rounded-(--radius-control) px-4 py-3 text-[14px] text-ink font-mono resize-y transition-colors"
                 placeholder="Supports **markdown** formatting"
               />
               <p className="text-[11px] text-cha text-right tabular-nums">{editDesc.length}/{DESCRIPTION_MAX_LENGTH}</p>
@@ -339,7 +339,7 @@ export default function TopicDetailPage({
                 <PollEditor
                   value={editPoll}
                   onChange={setEditPoll}
-                  fieldClassName="w-full px-3.5 bg-kinu/30 border border-border rounded-(--radius-control) text-ink placeholder:text-cha focus:outline-none focus:border-saffron/40 transition-colors"
+                  fieldClassName="w-full px-3.5 bg-kinu/30 border border-control-border rounded-(--radius-control) text-ink placeholder:text-placeholder transition-colors"
                 />
               )}
               <div className="flex items-center gap-2">
@@ -373,11 +373,13 @@ export default function TopicDetailPage({
               {/* Delete confirmation */}
               {confirmDelete && (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4 px-(--pad-card) py-3 bg-vermillion/10 rounded-(--radius-card) text-footnote">
-                  <span className="text-vermillion sm:mr-2">Permanently delete this post?</span>
+                  <span className="text-vermillion-text sm:mr-2">Permanently delete this post?</span>
                   <div className="flex items-center gap-1">
                     <Button
                       size="sm"
-                      className="bg-vermillion hover:bg-vermillion/90"
+                      // The text shade as the fill, with the surface colour on it:
+                      // 9.4:1 light, 8.6:1 dark (white on vermillion was 3.4 in dark).
+                      className="bg-vermillion-text text-paper hover:bg-vermillion-text"
                       onClick={handleDelete}
                       disabled={deletePending}
                     >
@@ -390,7 +392,7 @@ export default function TopicDetailPage({
                 </div>
               )}
               {deleteError && (
-                <div className="mb-4 px-(--pad-card) py-3 bg-vermillion/10 rounded-(--radius-card) text-[12px] text-vermillion">
+                <div className="mb-4 px-(--pad-card) py-3 bg-vermillion/10 rounded-(--radius-card) text-[12px] text-vermillion-text">
                   {deleteError}
                 </div>
               )}
@@ -452,9 +454,9 @@ export default function TopicDetailPage({
                 className={cn(
                   'inline-flex items-center gap-2 h-9 px-3 rounded-(--radius-control) border text-footnote font-medium transition-colors',
                   topic.user_has_voted
-                    ? 'bg-saffron/12 border-saffron/35 text-saffron'
+                    ? 'bg-saffron/12 border-saffron/35 text-saffron-text'
                     : canVote
-                      ? 'border-border text-ink-soft hover:border-saffron/30 hover:text-saffron'
+                      ? 'border-border text-ink-soft hover:border-saffron/30 hover:text-saffron-text'
                       : 'border-border text-ink-muted opacity-50',
                   votePending ? 'opacity-60 cursor-wait' : canVote ? 'cursor-pointer' : 'cursor-not-allowed',
                 )}
@@ -501,7 +503,7 @@ export default function TopicDetailPage({
             {botTyping && (
               <p role="status" className="mt-3 inline-flex items-center gap-1.5 text-[12px] text-cha">
                 <GuildBotMark size={16} className="text-ink-soft" />
-                GuildBot is typing<span className="animate-pulse">…</span>
+                GuildBot is typing<span className="motion-safe:animate-pulse">…</span>
               </p>
             )}
           </div>
@@ -523,7 +525,7 @@ export default function TopicDetailPage({
               </div>
               <div className="flex items-center justify-between text-[12px]">
                 <span className="text-cha">Score</span>
-                <span className="text-saffron font-medium tabular-nums">{topic.score.toFixed(1)}</span>
+                <span className="text-saffron-text font-medium tabular-nums">{topic.score.toFixed(1)}</span>
               </div>
             </div>
 
@@ -532,12 +534,12 @@ export default function TopicDetailPage({
               <div className="mt-4 bg-paper/50 border border-saffron/20 rounded-(--radius-card) p-(--pad-card)">
                 <h3 className="text-[11px] font-semibold text-cha uppercase tracking-wider mb-2">Spark</h3>
                 {sparkWindow.sparkedUserId ? (
-                  <p className="text-[12px] text-saffron font-medium">
+                  <p className="text-[12px] text-saffron-text font-medium">
                     ⚡ You&apos;ve used your spark this cycle
                   </p>
                 ) : (
                   <p className="text-[12px] text-ink-soft">
-                    ⚡ <span className="text-saffron font-medium">1 spark</span> available - give it to a builder who inspired you
+                    ⚡ <span className="text-saffron-text font-medium">1 spark</span> available - give it to a builder who inspired you
                   </p>
                 )}
               </div>

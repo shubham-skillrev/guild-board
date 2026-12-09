@@ -128,7 +128,7 @@ export function BankIdeaModal({ onClose, onSaved }: BankIdeaModalProps) {
             )}
           </span>
           <span className="min-w-0">
-            <span className={`block text-[13px] ${isOpen ? 'text-matcha' : 'text-ink-soft'}`}>
+            <span className={`block text-[13px] ${isOpen ? 'text-matcha-text' : 'text-ink-soft'}`}>
               🙌 Offer it to the guild
             </span>
             <span className="block text-[11px] text-cha mt-0.5 leading-relaxed">
@@ -155,7 +155,7 @@ export function BankIdeaModal({ onClose, onSaved }: BankIdeaModalProps) {
             )}
           </span>
           <span className="min-w-0">
-            <span className={`block text-[13px] ${isAnonymous ? 'text-wisteria' : 'text-ink-soft'}`}>
+            <span className={`block text-[13px] ${isAnonymous ? 'text-wisteria-text' : 'text-ink-soft'}`}>
               👻 Keep my name off it
             </span>
             <span className="block text-[11px] text-cha mt-0.5 leading-relaxed">
@@ -165,7 +165,7 @@ export function BankIdeaModal({ onClose, onSaved }: BankIdeaModalProps) {
         </button>
 
         {error && (
-          <div className="p-3 bg-vermillion-light border border-vermillion/20 rounded-(--radius-control) text-xs text-vermillion">
+          <div className="p-3 bg-vermillion-light border border-vermillion/20 rounded-(--radius-control) text-xs text-vermillion-text">
             {error}
           </div>
         )}

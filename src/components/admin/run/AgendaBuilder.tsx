@@ -13,6 +13,9 @@ import { useMeeting } from '@/components/admin/run/useMeeting'
 import { PrepEditor, type BoardPost } from '@/components/admin/run/PrepEditor'
 import { LIMITS, MEETING_MINUTES, totalMinutes, type Meeting, type Segment } from '@/lib/meeting'
 
+// Move up / down / Remove: quiet icons, 32px boxes, 44px to the hand.
+const rowTool = 'press-sm hit-area relative inline-flex size-8 items-center justify-center rounded-full text-ink-muted hover:bg-kinu/60 hover:text-ink disabled:opacity-30'
+
 /**
  * The meeting's agenda: built from what the guild already lined up (Radar,
  * top topic, clinic, Boss Round, wrap), edited here, and posted to Slack.
@@ -85,7 +88,7 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
             />
           ))}
         </div>
-        <p className={cn('mt-1.5 text-meta', total > MEETING_MINUTES ? 'text-vermillion' : 'text-ink-muted')}>
+        <p className={cn('mt-1.5 text-meta', total > MEETING_MINUTES ? 'text-vermillion-text' : 'text-ink-muted')}>
           {total} of {MEETING_MINUTES} minutes{total > MEETING_MINUTES ? `: ${total - MEETING_MINUTES} over` : ''}
         </p>
       </div>
@@ -129,14 +132,20 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
                   </div>
                   )}
                   {(!s.slide || s.detail) && <Textarea aria-label="Details" rows={2} maxLength={LIMITS.detail} value={s.detail} onChange={e => update(s.id, { detail: e.target.value })} className="font-sans text-footnote" />}
-                  {s.slide !== 'meme' && <Input
-                    aria-label="Cue on the shared screen"
-                    placeholder="Cue on the shared screen, one line (e.g. Vote first, then we read them.)"
-                    value={s.cue ?? ''}
-                    maxLength={LIMITS.cue}
-                    onChange={e => update(s.id, { cue: e.target.value })}
-                    className="text-footnote"
-                  />}
+                  {/* A visible label: a placeholder vanishes the moment you type. */}
+                  {s.slide !== 'meme' && (
+                    <div>
+                      <Label htmlFor={`cue-${s.id}`} className="mb-1 text-meta">Cue on the shared screen</Label>
+                      <Input
+                        id={`cue-${s.id}`}
+                        placeholder="One line, e.g. Vote first, then we read them."
+                        value={s.cue ?? ''}
+                        maxLength={LIMITS.cue}
+                        onChange={e => update(s.id, { cue: e.target.value })}
+                        className="text-footnote"
+                      />
+                    </div>
+                  )}
                   {s.cards?.length ? <p className="text-footnote text-ink-muted">{s.cards.length} {s.cards.length === 1 ? 'card' : 'cards'} on screen (edit them in the agenda file, docs/07)</p> : null}
                   {s.slide !== 'meme' && <PrepEditor
                     segment={s}
@@ -147,10 +156,12 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
                     redrafting={busy === 'draft_prep'}
                   />}
                 </div>
-                <div className="flex shrink-0 flex-col gap-1">
-                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up" className="press-sm rounded p-1 text-ink-muted hover:text-ink disabled:opacity-30"><Icon icon={ArrowUp} size="sm" /></button>
-                  <button type="button" disabled={i === agenda.length - 1} onClick={() => move(i, 1)} aria-label="Move down" className="press-sm rounded p-1 text-ink-muted hover:text-ink disabled:opacity-30"><Icon icon={ArrowDown} size="sm" /></button>
-                  <button type="button" onClick={() => setAgenda(a => a.filter(x => x.id !== s.id))} aria-label="Remove" className="press-sm rounded p-1 text-ink-muted hover:text-vermillion"><Icon icon={Trash} size="sm" /></button>
+                {/* 32px buttons 12px apart: each 44px hit area meets the next
+                    without overlapping, so a tap near an edge never hits its neighbour. */}
+                <div className="flex shrink-0 flex-col gap-3">
+                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up" className={rowTool}><Icon icon={ArrowUp} size="sm" /></button>
+                  <button type="button" disabled={i === agenda.length - 1} onClick={() => move(i, 1)} aria-label="Move down" className={rowTool}><Icon icon={ArrowDown} size="sm" /></button>
+                  <button type="button" onClick={() => setAgenda(a => a.filter(x => x.id !== s.id))} aria-label="Remove" className={cn(rowTool, 'hover:text-vermillion-text')}><Icon icon={Trash} size="sm" /></button>
                 </div>
               </div>
             </li>
@@ -161,7 +172,7 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
       <button
         type="button"
         onClick={() => setAgenda(a => [...a, slides ? { id: `custom-${Date.now()}`, kind: 'custom', slide: 'text', section: 'Extra', title: 'New slide', detail: '', minutes: 0 } : { id: `custom-${Date.now()}`, kind: 'custom', title: 'New segment', detail: '', minutes: 5 }])}
-        className="press-sm mt-2.5 inline-flex items-center gap-1.5 text-footnote text-ink-muted hover:text-ink"
+        className="press-sm hit-area relative mt-2.5 inline-flex items-center gap-1.5 text-footnote text-ink-muted hover:text-ink"
       >
         <Icon icon={Plus} size="sm" /> {slides ? 'Add a slide' : 'Add a segment'}
       </button>
@@ -187,13 +198,13 @@ export function AgendaBuilder({ initial, posts = [] }: { initial: Meeting; posts
           <Link
             href="/meet/present?rehearse=1&edit=1"
             title="Add, reorder and edit the slides, with a live preview. Nothing goes live."
-            className="press ml-auto inline-flex h-8 items-center gap-1.5 rounded-(--radius-control) bg-kinu/70 px-3 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink pointer-coarse:h-11"
+            className="press hit-area relative ml-auto inline-flex h-8 items-center gap-1.5 rounded-(--radius-control) bg-kinu/70 px-3 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink pointer-coarse:h-11"
           >
             Edit slides
           </Link>
           <Link
             href="/admin/run/meeting"
-            className="press inline-flex h-8 items-center gap-1.5 rounded-(--radius-control) bg-ink px-3 text-footnote font-medium text-parchment hover:bg-ink/85 pointer-coarse:h-11"
+            className="press hit-area relative inline-flex h-8 items-center gap-1.5 rounded-(--radius-control) bg-ink px-3 text-footnote font-medium text-parchment hover:bg-ink/85 pointer-coarse:h-11"
           >
             <Icon icon={Play} size="sm" weight="fill" /> Meeting mode
           </Link>

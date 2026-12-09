@@ -144,7 +144,7 @@ export function QuizScore({ activity: a, size }: { activity: PublicActivity; siz
     <div className={cn('flex items-center', screen ? 'gap-8' : 'gap-4')}>
       <p className={cn('num shrink-0 tracking-[-0.04em] text-ink', screen ? 'text-[clamp(64px,5vw,96px)] leading-[0.95]' : 'text-[26px] font-semibold')}>
         {answered ? `${pct}%` : '–'}
-        <span className={cn('block font-mono font-normal uppercase tracking-[0.14em] text-ink-muted', screen ? 'mt-2 text-[13px]' : 'text-[10.5px]')}>
+        <span className={cn('block font-mono font-normal uppercase tracking-[0.14em] text-ink-muted', screen ? 'mt-2 text-[13px]' : 'text-[12px]')}>
           got it right · <span className="tabular">{correct} of {answered}</span>
         </span>
       </p>

@@ -133,9 +133,9 @@ export function SurveyDashboard({
           {/* ─── Headline: the count, then what people actually said ─── */}
           <section aria-label="Headline" className="mb-10 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] break-inside-avoid">
             <div className="flex flex-col justify-between rounded-[20px] bg-ink px-6 py-5 text-parchment">
-              <p className="text-footnote text-parchment/70">Answers{role === 'all' ? '' : ` from ${roleLabel.toLowerCase()}`}</p>
+              <p className="text-footnote text-parchment/85">Answers{role === 'all' ? '' : ` from ${roleLabel.toLowerCase()}`}</p>
               <p className="mt-2 text-[72px] leading-none font-semibold tracking-[-0.05em]">{stats.total}</p>
-              <p className="mt-3 text-footnote text-parchment/70">
+              <p className="mt-3 text-footnote text-parchment/85">
                 {stats.newVoices} without an account · {stats.signedIn} signed in
               </p>
             </div>

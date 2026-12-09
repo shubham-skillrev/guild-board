@@ -115,10 +115,10 @@ export function MeetingPill({ cycle, phase }: MeetingPillProps) {
       <button
         onClick={() => setCollapsed(false)}
         aria-label="Show meeting countdown"
-        className="fixed bottom-[calc(10.25rem+var(--gb-bubble-h,0px))] right-4 md:bottom-[calc(6.5rem+var(--gb-bubble-h,0px))] md:right-6 z-(--z-overlay) w-9 h-9 rounded-full bg-paper/95 border border-saffron/40 shadow-lg shadow-black/30 backdrop-blur-sm flex items-center justify-center transition-[transform,bottom] duration-300 hover:scale-110"
+        className="fixed bottom-[calc(10.25rem+var(--gb-bubble-h,0px))] right-4 md:bottom-[calc(6.5rem+var(--gb-bubble-h,0px))] md:right-6 z-(--z-overlay) hit-area w-9 h-9 rounded-full bg-paper/95 border border-saffron/40 shadow-lg shadow-black/30 backdrop-blur-sm flex items-center justify-center transition-[transform,bottom] duration-300 hover:scale-110"
       >
         <span className="relative flex h-3 w-3">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-saffron opacity-50" />
+          <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-saffron opacity-50" />
           <span className="relative inline-flex rounded-full h-3 w-3 bg-saffron" />
         </span>
       </button>,
@@ -128,45 +128,48 @@ export function MeetingPill({ cycle, phase }: MeetingPillProps) {
 
   /* ── Expanded pill - click anywhere to collapse ── */
   return createPortal(
+    // Named by what it shows ("Today 1h 02m"), plus what a press does, so a
+    // voice user can say the words on it (WCAG 2.5.3).
     <button
       onClick={() => setCollapsed(true)}
-      aria-label="Collapse meeting countdown"
       className={[
-        'fixed bottom-[calc(10.25rem+var(--gb-bubble-h,0px))] right-4 md:bottom-[calc(6.5rem+var(--gb-bubble-h,0px))] md:right-6 z-(--z-overlay)',
+        'hit-area fixed bottom-[calc(10.25rem+var(--gb-bubble-h,0px))] right-4 md:bottom-[calc(6.5rem+var(--gb-bubble-h,0px))] md:right-6 z-(--z-overlay)',
         'flex items-center gap-2.5 px-3 py-2 rounded-(--radius-card) border',
         'shadow-lg backdrop-blur-sm transition-all active:scale-95',
         isToday
-          ? 'bg-saffron border-saffron shadow-saffron/20 text-parchment'
+          ? 'bg-saffron-fill border-saffron-fill shadow-saffron/20 text-on-saffron'
           : 'bg-paper/95 border-saffron/30 shadow-black/20',
       ].join(' ')}
     >
       {/* Pulsing dot */}
-      <span className="relative flex h-2 w-2 shrink-0">
+      <span aria-hidden className="relative flex h-2 w-2 shrink-0">
         <span className={[
-          'animate-ping absolute inline-flex h-full w-full rounded-full opacity-50',
-          isToday ? 'bg-parchment' : 'bg-saffron',
+          'motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full opacity-50',
+          isToday ? 'bg-on-saffron' : 'bg-saffron',
         ].join(' ')} />
         <span className={[
           'relative inline-flex rounded-full h-2 w-2',
-          isToday ? 'bg-parchment' : 'bg-saffron',
+          isToday ? 'bg-on-saffron' : 'bg-saffron',
         ].join(' ')} />
       </span>
 
       {/* Label + timer */}
       <div className="flex flex-col items-start leading-none gap-0.75">
         <span className={[
-          'text-[9px] font-semibold uppercase tracking-widest',
-          isToday ? 'opacity-70' : 'text-cha',
+          // 12px at full strength: the 9px label at 70% was 3.6:1.
+          'text-[12px] font-semibold uppercase tracking-[0.08em]',
+          isToday ? '' : 'text-cha',
         ].join(' ')}>
           {isToday ? 'Today' : 'Meeting in'}
         </span>
         <span className={[
           'text-[15px] font-bold tabular-nums',
-          isToday ? '' : 'text-saffron',
+          isToday ? '' : 'text-saffron-text',
         ].join(' ')}>
           {timerText}
         </span>
       </div>
+      <span className="sr-only">, hide the countdown</span>
     </button>,
     document.body
   )

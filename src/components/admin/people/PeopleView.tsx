@@ -62,7 +62,7 @@ export function PeopleView({
                   )}
                 >
                   {s.label}
-                  <span className={cn('tabular', on ? 'text-parchment/70' : 'text-ink-muted')}>{n}</span>
+                  <span className={cn('tabular', on ? 'text-parchment/85' : 'text-ink-muted')}>{n}</span>
                 </button>
               )
             })}

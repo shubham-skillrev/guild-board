@@ -9,6 +9,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { MotionToggle } from '@/components/ui/MotionToggle'
 import { SurveyForm, type SurveyViewer } from '@/components/survey/SurveyForm'
 import { VisitBeacon } from '@/components/layout/VisitBeacon'
 import { createClient } from '@/lib/supabase/server'
@@ -88,7 +89,10 @@ export default async function SurveyPage() {
           <Link href="/" aria-label="GuildBoard by SkillRev, home">
             <Wordmark />
           </Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <MotionToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

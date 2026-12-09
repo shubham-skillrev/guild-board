@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotionConfig } from 'framer-motion'
 import { ArrowFatUp } from '@phosphor-icons/react/dist/ssr'
 import { cn } from '@/lib/utils/cn'
 import { useToast } from '@/hooks/useToast'
@@ -28,7 +28,7 @@ export function InterestButton({
   /** `stacked` for a list row, `wide` for the reader, where it is the CTA. */
   layout?: 'stacked' | 'wide'
 }) {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotionConfig()
   const [interested, setInterested] = useState(initialInterested)
   const [count, setCount] = useState(initialCount)
   const [busy, setBusy] = useState(false)
@@ -66,10 +66,10 @@ export function InterestButton({
      is a control nobody notices. Warm before you have tapped when someone else
      already has, because that is a signal worth carrying colour. */
   const tone = interested
-    ? 'border-saffron/50 bg-saffron/15 text-saffron'
+    ? 'border-saffron/50 bg-saffron/15 text-saffron-text'
     : count > 0
-      ? 'border-saffron/25 text-saffron hover:bg-saffron/12'
-      : 'border-border text-ink-muted hover:border-saffron/45 hover:text-saffron hover:bg-saffron/10'
+      ? 'border-saffron/25 text-saffron-text hover:bg-saffron/12'
+      : 'border-border text-ink-muted hover:border-saffron/45 hover:text-saffron-text hover:bg-saffron/10'
 
   return (
     <motion.button

@@ -9,8 +9,11 @@ import { cn } from '@/lib/utils/cn'
 
 const FIELD = [
   'w-full rounded-(--radius-control) bg-fill px-3 text-body text-label',
-  'border border-transparent placeholder:text-label-4',
-  'focus:outline-none focus:border-accent/50 focus:bg-fill-strong',
+  // A border that clears 3:1 (WCAG 1.4.11) so an empty field is findable; the
+  // placeholder colour comes from globals.css and clears 7:1 on this fill.
+  // Focus is the global 2px outline, not a half-strength border.
+  'border border-control-border',
+  'aria-invalid:border-vermillion',
   'transition-colors',
 ].join(' ')
 
@@ -25,12 +28,28 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
   )
 }
 
+/**
+ * Pass `aria-invalid` and `aria-describedby` (pointing at a `FieldHint` or
+ * `FieldError`) and the field announces its error and draws a red edge.
+ */
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(FIELD, 'h-(--control-h)', className)} {...props} />
 }
 
 export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea className={cn(FIELD, 'py-2.5 resize-y leading-relaxed', className)} {...props} />
+}
+
+/** Guidance under a field. Give it an id and point the field's
+ *  `aria-describedby` at it, so it is read along with the label. */
+export function FieldHint({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <p className={cn('mt-1 text-meta text-label-3', className)} {...props} />
+}
+
+/** An error under a field. Same wiring as FieldHint, plus `aria-invalid` on
+ *  the field. Rendered as an alert so it is announced when it appears. */
+export function FieldError({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <p role="alert" className={cn('mt-1 text-meta text-danger-text', className)} {...props} />
 }
 
 /**
@@ -43,7 +62,7 @@ export function CharCount({ value, max }: { value: string; max: number }) {
     <p
       className={cn(
         'text-caption mt-1 text-right tabular transition-colors',
-        near ? 'text-accent' : 'text-label-4',
+        near ? 'text-accent-text' : 'text-label-4',
       )}
     >
       {value.length}/{max}

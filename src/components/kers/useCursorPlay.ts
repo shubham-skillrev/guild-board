@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 
 /** What Kers is doing about your cursor: pointing at what you hover, leaning in at a still pointer, or flinching when you hover him. */
 export type CursorPlay = 'point' | 'lean' | 'flinch' | null
@@ -32,7 +33,7 @@ export function useCursorPlay(anchor: RefObject<HTMLElement | null>, enabled: bo
   useEffect(() => {
     if (!enabled) return
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (prefersReducedMotion()) return
     const set = (next: CursorPlay, ms?: number) => {
       clearTimeout(timer.current)
       setPlay(next)

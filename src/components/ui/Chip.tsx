@@ -15,9 +15,9 @@ type Tone = 'neutral' | 'accent' | 'success' | 'danger'
 
 const TONES: Record<Tone, string> = {
   neutral: 'bg-fill text-label-2',
-  accent: 'bg-accent-tint text-accent',
-  success: 'bg-success-tint text-success',
-  danger: 'bg-danger-tint text-danger',
+  accent: 'bg-accent-tint text-accent-text',
+  success: 'bg-success-tint text-success-text',
+  danger: 'bg-danger-tint text-danger-text',
 }
 
 interface ChipProps extends React.HTMLAttributes<HTMLSpanElement> {

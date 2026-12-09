@@ -30,7 +30,7 @@ export function ReportButton({ cycleId, label, className }: { cycleId: string; l
       <a
         href={src}
         download={file}
-        className="press inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink"
+        className="press hit-area relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-kinu/70 px-3.5 text-footnote font-medium text-ink-soft hover:bg-kinu hover:text-ink"
       >
         <Icon icon={DownloadSimple} size="sm" />
         Download report image

@@ -24,7 +24,7 @@ export function SparkButton({ toUserId, cycleId, alreadyGiven, isDisabled, onSpa
 
   if (given) {
     return (
-      <span className="relative inline-flex items-center gap-1 text-saffron text-[12px] font-medium">
+      <span className="relative inline-flex items-center gap-1 text-saffron-text text-[12px] font-medium">
         <Icon icon={Lightning} size="sm" weight="fill" />
         Sparked
         {showCelebration && <SparkCelebration onDone={() => setShowCelebration(false)} />}
@@ -78,12 +78,12 @@ export function SparkButton({ toUserId, cycleId, alreadyGiven, isDisabled, onSpa
             className="relative elev-3 rounded-(--radius-card) p-6 max-w-sm w-[90vw] text-center"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex justify-center text-saffron mb-3">
+            <div className="flex justify-center text-saffron-text mb-3">
               <Icon icon={Lightning} size="lg" weight="duotone" className="size-7" />
             </div>
             <h3 className="text-title-2 text-ink mb-1">Choose wisely.</h3>
             <p className="text-[13px] text-ink-soft mb-5 leading-relaxed">
-              You only get <span className="text-saffron font-semibold">one spark per cycle</span>. Once given, it&apos;s gone. Make it count - who truly inspired the guild this month?
+              You only get <span className="text-saffron-text font-semibold">one spark per cycle</span>. Once given, it&apos;s gone. Make it count - who truly inspired the guild this month?
             </p>
             <div className="flex gap-2 justify-center">
               <Button variant="ghost" onClick={() => setConfirming(false)}>

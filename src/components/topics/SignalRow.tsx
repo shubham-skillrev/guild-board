@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useId, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
 import { Eyes, HandWaving, Question, SmileyWink, Wrench } from '@phosphor-icons/react/dist/ssr'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { SIGNAL_KINDS, SIGNAL_LABELS, type SignalKind } from '@/lib/constants'
@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/utils/cn'
 import { useToast } from '@/hooks/useToast'
 import { useGuestGate } from '@/components/auth/GuestGate'
+import { usePopoverDismiss } from '@/components/ui/useModalDialog'
 
 /**
  * Duotone, so each glyph carries two tones of its own hue rather than needing a
@@ -132,14 +133,16 @@ export function SignalRow({ topicId, compact = false, initialCounts, initialMine
    navigating. */
 
 /* Solid for the small stacked discs (the "what the room said" summary, same
-   as the landing wall); tinted in the tray, filling to solid on hover. */
+   as the landing wall); tinted in the tray, filling to solid on hover.
+   The glyph on a solid disc is white in light and near-black in dark: the
+   dark theme's bright hues put a white glyph under 3:1 (WCAG 1.4.11). */
 /* Every class written out in full: Tailwind finds classes by scanning source
    text, so a `hover:${...}` built at runtime would never be generated. */
 const TONE: Record<SignalKind, { solid: string; tray: string }> = {
-  curious: { solid: 'bg-indigo-jp', tray: 'bg-indigo-light text-indigo-jp hover:bg-indigo-jp hover:text-white' },
-  would_attend: { solid: 'bg-matcha', tray: 'bg-matcha-light text-matcha hover:bg-matcha hover:text-white' },
-  explain_more: { solid: 'bg-wisteria', tray: 'bg-wisteria-light text-wisteria hover:bg-wisteria hover:text-white' },
-  done_this: { solid: 'bg-saffron', tray: 'bg-saffron-light text-saffron hover:bg-saffron hover:text-white' },
+  curious: { solid: 'bg-indigo-jp', tray: 'bg-indigo-light text-indigo-text hover:bg-indigo-jp hover:text-white dark:hover:text-parchment' },
+  would_attend: { solid: 'bg-matcha', tray: 'bg-matcha-light text-matcha-text hover:bg-matcha hover:text-white dark:hover:text-parchment' },
+  explain_more: { solid: 'bg-wisteria', tray: 'bg-wisteria-light text-wisteria-text hover:bg-wisteria hover:text-white dark:hover:text-parchment' },
+  done_this: { solid: 'bg-saffron', tray: 'bg-saffron-light text-saffron-text hover:bg-saffron hover:text-white dark:hover:text-parchment' },
 }
 
 function Disc({ signal }: { signal: SignalKind }) {
@@ -147,7 +150,7 @@ function Disc({ signal }: { signal: SignalKind }) {
   // glyph, below the icon scale's floor.
   const Glyph = SIGNAL_ICONS[signal]
   return (
-    <span className={cn('inline-flex items-center justify-center w-5 h-5 rounded-full text-white ring-2 ring-paper', TONE[signal].solid)}>
+    <span className={cn('inline-flex items-center justify-center w-5 h-5 rounded-full text-white dark:text-parchment ring-2 ring-paper', TONE[signal].solid)}>
       <Glyph size={11} weight="fill" aria-hidden />
     </span>
   )
@@ -166,12 +169,15 @@ function ReactionPicker({
   compact: boolean
   onToggle: (signal: SignalKind) => void
 }) {
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const [open, setOpen] = useState(false)
   // One label for the whole tray, naming whichever reaction is under the
   // pointer or focus. Four permanent labels crowded the tray and overlapped.
   const [hovered, setHovered] = useState<SignalKind | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const trayRef = useRef<HTMLDivElement>(null)
+  const trayId = useId()
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -179,20 +185,17 @@ function ReactionPicker({
   const total = present.reduce((n, s) => n + (counts[s] ?? 0), 0)
   const myFirst = SIGNAL_KINDS.find(s => mine.has(s))
 
-  // Close on outside tap and on Escape. Listeners exist only while open.
+  // Close on outside tap. Listeners exist only while open.
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
+  // Escape closes it and returns focus to the trigger.
+  usePopoverDismiss(open, () => setOpen(false), triggerRef, trayRef)
 
   useEffect(() => () => { clearTimeout(closeTimer.current); clearTimeout(openTimer.current) }, [])
 
@@ -211,15 +214,19 @@ function ReactionPicker({
 
   return (
     <div ref={rootRef} className="relative inline-flex" onPointerEnter={onEnter} onPointerLeave={onLeave}>
+      {/* A disclosure: the trigger shows a group of toggle buttons reached
+          with Tab. Not an ARIA menu, which promises arrow keys and typeahead. */}
       <button
+        ref={triggerRef}
         type="button"
-        aria-haspopup="true"
         aria-expanded={open}
+        aria-controls={open ? trayId : undefined}
         aria-label={total ? `Reactions: ${total}. React` : 'React'}
         onClick={e => { stop(e); setOpen(o => !o) }}
         className={cn(
-          'press inline-flex items-center gap-1.5 rounded-full transition-colors outline-none',
-          'focus-visible:ring-2 focus-visible:ring-saffron/40',
+          'press hit-area relative inline-flex items-center gap-1.5 rounded-full transition-colors outline-none',
+          // Full-strength accent: the /40 ring was under 3:1.
+          'focus-visible:ring-2 focus-visible:ring-accent',
           compact ? 'h-8 px-2 pointer-coarse:h-10' : 'h-9 px-3 border border-border',
           open ? 'bg-kinu/70 text-ink' : myFirst ? 'text-ink hover:bg-kinu/50' : 'text-cha hover:text-ink hover:bg-kinu/50',
         )}
@@ -247,7 +254,9 @@ function ReactionPicker({
       <AnimatePresence>
         {open && (
           <motion.div
-            role="menu"
+            ref={trayRef}
+            id={trayId}
+            role="group"
             aria-label="Pick a reaction"
             onClick={stop}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.96 }}
@@ -262,7 +271,7 @@ function ReactionPicker({
               {hovered && (
                 <span className="rounded-full bg-ink px-2.5 py-1 text-[11px] font-medium text-parchment whitespace-nowrap">
                   {SIGNAL_LABELS[hovered]}
-                  {(counts[hovered] ?? 0) > 0 && <span className="opacity-60"> · {counts[hovered]}</span>}
+                  {(counts[hovered] ?? 0) > 0 && <span className="font-normal"> · {counts[hovered]}</span>}
                 </span>
               )}
             </div>
@@ -275,8 +284,7 @@ function ReactionPicker({
                   <motion.button
                     key={s}
                     type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={active}
+                    aria-pressed={active}
                     aria-label={SIGNAL_LABELS[s]}
                     disabled={pending !== null}
                     onClick={e => { stop(e); onToggle(s) }}
@@ -287,8 +295,8 @@ function ReactionPicker({
                     transition={{ type: 'spring', bounce: 0.35, duration: 0.25 }}
                     className={cn(
                       'relative inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors outline-none disabled:opacity-60',
-                      'focus-visible:ring-2 focus-visible:ring-saffron/40',
-                      active ? cn(tone.solid, 'text-white') : tone.tray,
+                      'focus-visible:ring-2 focus-visible:ring-accent',
+                      active ? cn(tone.solid, 'text-white dark:text-parchment') : tone.tray,
                     )}
                   >
                     <Glyph size={18} weight="fill" aria-hidden />

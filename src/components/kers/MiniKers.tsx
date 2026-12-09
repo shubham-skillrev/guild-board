@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import { cn } from '@/lib/utils/cn'
 import { mix, useLookAt } from '@/components/kers/look'
 import type { Point } from '@/components/kers/poses'
+import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 
 /**
  * Kers's body and face (after grokbots.ai, but his own): one soft shape in a
@@ -233,7 +234,7 @@ function EyeCut({ eye, blink }: { eye: Eye; blink: boolean }) {
 function useBlinks(): boolean {
   const [shut, setShut] = useState(false)
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (prefersReducedMotion()) return
     let t: ReturnType<typeof setTimeout>
     const next = () => {
       t = setTimeout(() => {

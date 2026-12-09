@@ -25,7 +25,7 @@ type Tone = 'indigo' | 'neutral'
 
 /** Tint, edge and ink per tone: pastel on paper, the token's own hue for the eyebrow. */
 const TONES: Record<Tone, { card: string; ink: string; chip: string }> = {
-  indigo: { card: 'bg-indigo-jp/[0.07] border-indigo-jp/20 dark:bg-indigo-jp/[0.1]', ink: 'text-indigo-jp', chip: 'bg-indigo-jp/12 text-indigo-jp' },
+  indigo: { card: 'bg-indigo-jp/[0.07] border-indigo-jp/20 dark:bg-indigo-jp/[0.1]', ink: 'text-indigo-text', chip: 'bg-indigo-jp/12 text-indigo-text' },
   neutral: { card: 'bg-paper border-border', ink: 'text-ink-muted', chip: 'bg-fill text-ink-muted' },
 }
 

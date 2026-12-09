@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getGuildSnapshot } from '@/lib/guild/snapshot'
 import { Wordmark } from '@/components/ui/Wordmark'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { MotionToggle } from '@/components/ui/MotionToggle'
 import { Kers } from '@/components/kers/Kers'
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn'
 import { GuildWelcome } from '@/components/welcome/GuildWelcome'
@@ -50,7 +51,10 @@ export default async function JoinPage({ searchParams }: Props) {
       <header className="sticky top-0 z-(--z-chrome) material-chrome border-b border-border">
         <div className="flex items-center justify-between h-16 px-(--pad-page-x) max-w-(--measure-wide) mx-auto">
           <Link href="/about" aria-label="About GuildBoard"><Wordmark /></Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <MotionToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

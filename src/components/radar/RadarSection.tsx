@@ -89,7 +89,7 @@ export function RadarRow({
         <a
           href={item.href}
           {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          className="group inline-flex max-w-full items-center gap-1 text-footnote text-ink hover:text-saffron transition-colors"
+          className="group inline-flex max-w-full items-center gap-1 text-footnote text-ink hover:text-saffron-text transition-colors"
         >
           <span className="truncate">{item.title}</span>
           {external && <Icon icon={ArrowSquareOut} size="sm" className="shrink-0 text-ink-muted" />}
@@ -101,7 +101,7 @@ export function RadarRow({
         </p>
       </div>
       {onRemove && !compact && (
-        <button type="button" onClick={onRemove} aria-label="Take it down" className="press p-1.5 text-ink-muted hover:text-vermillion">
+        <button type="button" onClick={onRemove} aria-label="Take it down" className="press p-1.5 text-ink-muted hover:text-vermillion-text">
           <Icon icon={Trash} size="sm" />
         </button>
       )}

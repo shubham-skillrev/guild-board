@@ -86,8 +86,8 @@ export const SIGNAL_LABELS: Record<SignalKind, string> = {
  * as a question, saffron as something already done.
  */
 export const SIGNAL_TONES: Record<SignalKind, string> = {
-  curious: 'text-indigo-jp',
-  would_attend: 'text-matcha',
-  explain_more: 'text-wisteria',
-  done_this: 'text-saffron',
+  curious: 'text-indigo-text',
+  would_attend: 'text-matcha-text',
+  explain_more: 'text-wisteria-text',
+  done_this: 'text-saffron-text',
 }

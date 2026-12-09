@@ -33,7 +33,7 @@ export function AuthorMark({
           <GuildBotMark size={Math.round(size * 0.78)} />
         </span>
         <span className="font-medium text-ink-soft truncate">{SYSTEM_DISPLAY_NAME}</span>
-        <span className="shrink-0 rounded-full border border-border px-1.5 text-[10px] leading-4 text-cha">{tag}</span>
+        <span className="shrink-0 rounded-full border border-border px-1.5 text-[12px] leading-4 text-cha">{tag}</span>
       </span>
     )
   }

@@ -125,7 +125,7 @@ export default async function ProfilePage() {
                         {topic.cycles?.label}
                       </span>
                       {topic.is_selected && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-(--radius-control) bg-saffron/12 text-saffron">
+                        <span className="text-[12px] font-medium px-1.5 py-0.5 rounded-(--radius-control) bg-saffron/12 text-saffron-text">
                           ★ Selected
                         </span>
                       )}

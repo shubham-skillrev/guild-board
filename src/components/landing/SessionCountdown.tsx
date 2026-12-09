@@ -62,7 +62,7 @@ export function SessionCountdown({
       )}
     >
       <span className="relative flex w-2 h-2" aria-hidden>
-        <span className={cn('absolute inset-0 rounded-full bg-matcha', live && 'animate-ping opacity-60')} />
+        <span className={cn('absolute inset-0 rounded-full bg-matcha', live && 'motion-safe:animate-ping opacity-60')} />
         <span className="relative w-2 h-2 rounded-full bg-matcha" />
       </span>
       {/* Announced once, not every tick. */}

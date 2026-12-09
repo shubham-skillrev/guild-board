@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
 import { X } from '@phosphor-icons/react/dist/ssr'
 import { Kers } from '@/components/kers/Kers'
 import { useGuestGate } from '@/components/auth/GuestGate'
@@ -41,7 +41,7 @@ function snooze(kind: StepKind) {
  * pile of banners.
  */
 export function KersSlot() {
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const { blockGuest } = useGuestGate()
   const [steps, setSteps] = useState<Step[] | null>(null)
   const [modal, setModal] = useState<'radar' | null>(null)
@@ -61,7 +61,7 @@ export function KersSlot() {
   const step = steps?.[0]
 
   let card: React.ReactNode = null
-  const primary = 'press inline-flex h-8 shrink-0 items-center rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85 pointer-coarse:h-10'
+  const primary = 'press hit-area relative inline-flex h-8 shrink-0 items-center rounded-full bg-ink px-3.5 text-footnote font-medium text-parchment hover:bg-ink/85 pointer-coarse:h-10'
   if (step?.kind === 'note') card = <NudgeCard onDone={advance} />
   else if (step?.kind === 'getting_started') card = <GettingStarted onDone={advance} />
   else if (step?.kind === 'survey') {
@@ -126,9 +126,10 @@ function Ask({ title, body, action, onHide }: { title: string; body: string; act
         onClick={onHide}
         aria-label="Hide this for a week"
         title="Hide for a week"
-        className="press-sm absolute right-2 top-2 grid size-8 place-items-center rounded-full text-ink-muted hover:bg-kinu/60 hover:text-ink"
+        // 32px to the eye, 44px to the finger (hit-area).
+        className="press-sm hit-area absolute right-2 top-2 grid size-8 place-items-center rounded-full text-ink-muted hover:bg-kinu/60 hover:text-ink"
       >
-        <X className="size-4" />
+        <X aria-hidden className="size-4" />
       </button>
     </section>
   )

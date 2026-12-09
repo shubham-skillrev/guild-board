@@ -105,7 +105,7 @@ export function ByteCard({ byte }: ByteCardProps) {
 
         <Link
           href={briefHref}
-          className="mt-1 block text-body text-ink hover:text-saffron transition-colors"
+          className="mt-1 block text-body text-ink hover:text-saffron-text transition-colors"
         >
           {byte.source_title}
         </Link>
@@ -124,7 +124,7 @@ export function ByteCard({ byte }: ByteCardProps) {
         {byte.seeded_topic_id && (
           <Link
             href={`/board/${byte.seeded_topic_id}`}
-            className="mt-1.5 inline-block text-meta text-saffron hover:underline"
+            className="mt-1.5 inline-block text-meta text-saffron-text hover:underline"
           >
             On the board
           </Link>

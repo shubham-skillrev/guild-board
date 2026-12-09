@@ -94,7 +94,7 @@ function SignupChart({ buckets, grain, onGrain }: { buckets: Bucket[]; grain: Gr
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex gap-[2px] text-[10px] text-ink-muted">
+      <div className="mt-1.5 flex gap-[2px] text-[11px] text-ink-muted">
         {buckets.map((b, i) => <span key={b.start} className="min-w-0 flex-1 truncate">{i % every === 0 ? b.label : ''}</span>)}
       </div>
 

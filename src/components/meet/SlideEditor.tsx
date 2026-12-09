@@ -251,7 +251,7 @@ export function SlideEditor({ cycleId, label, meeting, stored, posts, board, ser
         <Wordmark />
         <span aria-hidden className="h-5 w-px bg-border-strong" />
         <p className="eyebrow text-[13px]!">{label} slides</p>
-        <p aria-live="polite" className={cn('inline-flex items-center gap-1.5 text-footnote', save.error ? 'text-vermillion' : 'text-ink-muted')}>
+        <p aria-live="polite" className={cn('inline-flex items-center gap-1.5 text-footnote', save.error ? 'text-vermillion-text' : 'text-ink-muted')}>
           {locked && <Icon icon={LockSimple} size="sm" />}
           {status}
         </p>
@@ -358,7 +358,7 @@ function Rail({
               onDrop={e => { e.preventDefault(); if (over !== null) drop(over) }}
               className="relative"
             >
-              {sec && <p className="mb-1 mt-2 truncate px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted first:mt-0">{sec.title}</p>}
+              {sec && <p className="mb-1 mt-2 truncate px-1 font-mono text-[12px] uppercase tracking-[0.14em] text-ink-muted first:mt-0">{sec.title}</p>}
               {over === i && drag !== null && drag !== i && drag !== i - 1 && <span aria-hidden className="absolute -top-0.5 left-0 right-0 h-0.5 rounded-full bg-ink/60" />}
               {over === i + 1 && i === agenda.length - 1 && drag !== null && drag !== i && <span aria-hidden className="absolute -bottom-0.5 left-0 right-0 h-0.5 rounded-full bg-ink/60" />}
               <div className={cn('group flex items-stretch gap-1 rounded-(--radius-control) border transition-colors', on ? 'border-ink/30 bg-paper' : 'border-transparent hover:bg-kinu/40', drag === i && 'opacity-40')}>
@@ -401,6 +401,22 @@ function AddMenu({ onAdd, board, cycleId, memeUploads, full }: { onAdd: (kind: A
   const [open, setOpen] = useState<null | 'menu' | 'topic' | 'meme'>(null)
   const toast = useToast()
   const [uploading, setUploading] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  const listId = useId()
+  // A disclosure, not an ARIA menu: Tab moves through it. Escape closes it and
+  // returns focus to Add, ahead of (and instead of) the screen's own Escape.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      setOpen(null)
+      wrap.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [open])
   const pick = (kind: AddKind, extra?: { post?: MeetPost; meme?: Meme }) => {
     onAdd(kind, extra)
     setOpen(null)
@@ -413,12 +429,12 @@ function AddMenu({ onAdd, board, cycleId, memeUploads, full }: { onAdd: (kind: A
     if (src) pick('meme', { meme: { src, alt: '' } })
   }
   return (
-    <div className="relative shrink-0 border-t border-border p-3">
-      <Button variant="secondary" icon={Plus} disabled={full} onClick={() => setOpen(o => (o ? null : 'menu'))} aria-expanded={!!open} className="w-full justify-center" title={full ? `Up to ${LIMITS.segments} slides` : undefined}>
+    <div ref={wrap} className="relative shrink-0 border-t border-border p-3">
+      <Button variant="secondary" icon={Plus} disabled={full} onClick={() => setOpen(o => (o ? null : 'menu'))} aria-expanded={!!open} aria-controls={open ? listId : undefined} className="w-full justify-center" title={full ? `Up to ${LIMITS.segments} slides` : undefined}>
         Add
       </Button>
       {open && (
-        <div role="menu" className="absolute bottom-14 left-3 z-10 w-[300px] rounded-(--radius-card) border border-border bg-parchment p-1.5 shadow-lg">
+        <div id={listId} className="absolute bottom-14 left-3 z-10 w-[300px] rounded-(--radius-card) border border-border bg-parchment p-1.5 shadow-lg">
           {open === 'menu' && (
             <>
               {(['poll', 'cloud'] as const).map(k => (
@@ -448,12 +464,12 @@ function AddMenu({ onAdd, board, cycleId, memeUploads, full }: { onAdd: (kind: A
                 {MEME_FACES.map(face => (
                   <button key={face} type="button" title={face} onClick={() => pick('meme', { meme: { panels: [{ label: 'Me', text: 'A quick one, I promise.', face }] } })} className="press-sm flex flex-col items-center rounded-(--radius-control) py-1 hover:bg-kinu/60">
                     <Kers size={34} expression={face} motion="idle" />
-                    <span className="mt-0.5 text-[10px] text-ink-muted">{face}</span>
+                    <span className="mt-0.5 text-[12px] text-ink-muted">{face}</span>
                   </button>
                 ))}
               </div>
               {memeUploads ? (
-                <label className={cn('press flex h-8 cursor-pointer items-center gap-2 rounded-(--radius-control) px-2.5 text-footnote text-ink-soft hover:bg-kinu/60', uploading && 'pointer-events-none opacity-60')}>
+                <label className={cn('press hit-area relative flex h-8 cursor-pointer items-center gap-2 rounded-(--radius-control) px-2.5 text-footnote text-ink-soft hover:bg-kinu/60', uploading && 'pointer-events-none opacity-60')}>
                   <Icon icon={UploadSimple} size="sm" />
                   {uploading ? 'Uploading…' : 'Upload an image'}
                   <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => upload(e.target.files?.[0])} />
@@ -471,7 +487,7 @@ function AddMenu({ onAdd, board, cycleId, memeUploads, full }: { onAdd: (kind: A
 
 function MenuItem({ children, hint, onClick }: { children: React.ReactNode; hint?: string; onClick: () => void }) {
   return (
-    <button type="button" role="menuitem" onClick={onClick} className="press-sm flex w-full items-baseline gap-2 rounded-(--radius-control) px-2.5 py-1.5 text-left text-footnote text-ink hover:bg-kinu/60">
+    <button type="button" onClick={onClick} className="press-sm flex w-full items-baseline gap-2 rounded-(--radius-control) px-2.5 py-1.5 text-left text-footnote text-ink hover:bg-kinu/60">
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {hint && <span className="shrink-0 text-[11px] text-ink-muted">{hint}</span>}
     </button>
@@ -726,7 +742,7 @@ function ActivityFields({ seg, set }: { seg: Segment; set: (p: Partial<Segment>,
       <Field label="Question" hint="On every phone, and big on the screen.">
         <Input value={a.prompt} maxLength={LIMITS.prompt} onChange={e => put({ prompt: e.target.value }, 'prompt')} className="h-8 py-0" />
       </Field>
-      {!a.prompt.trim() && <p className="-mt-2 text-[11px] text-vermillion">Write the question: it isn’t saved to the room until it has one.</p>}
+      {!a.prompt.trim() && <p className="-mt-2 text-[11px] text-vermillion-text">Write the question: it isn’t saved to the room until it has one.</p>}
       {a.kind === 'poll' && (
         <div>
           <Label className="mb-1">Options</Label>
@@ -747,7 +763,7 @@ function ActivityFields({ seg, set }: { seg: Segment; set: (p: Partial<Segment>,
           {options.length < LIMITS.options && (
             <Button variant="ghost" size="sm" icon={Plus} onClick={() => put({ options: [...options, ''] }, 'options')} className="mt-1.5">Option</Button>
           )}
-          {filled < 2 && <p className="mt-1 text-[11px] text-vermillion">A poll needs at least two options.</p>}
+          {filled < 2 && <p className="mt-1 text-[11px] text-vermillion-text">A poll needs at least two options.</p>}
         </div>
       )}
       {(a.kind === 'predict' || a.kind === 'fill') && <StageFields a={a} put={put} />}
@@ -813,7 +829,7 @@ function StageFields({ a, put }: { a: SlideActivity; put: (p: Partial<SlideActiv
           </ol>
           {options.length < LIMITS.options && <Button variant="ghost" size="sm" icon={Plus} onClick={() => put({ options: [...options, ''] }, 'options')} className="mt-1.5">Answer</Button>}
         </div>
-        {problem && <p className="text-[11px] text-vermillion">{problem} It isn’t saved to the room until then.</p>}
+        {problem && <p className="text-[11px] text-vermillion-text">{problem} It isn’t saved to the room until then.</p>}
       </div>
     )
   }
@@ -838,7 +854,7 @@ function StageFields({ a, put }: { a: SlideActivity; put: (p: Partial<SlideActiv
       <Field label="Decoy chips" hint={`Wrong tokens beside the right ones, comma separated. Up to ${MAX_CHIPS} chips in all; phones see them shuffled.`}>
         <DecoyInput key={f.decoys.join(',')} value={f.decoys} onChange={decoys => setConfig({ decoys }, 'decoys')} />
       </Field>
-      {problem && <p className="text-[11px] text-vermillion">{problem} It isn’t saved to the room until then.</p>}
+      {problem && <p className="text-[11px] text-vermillion-text">{problem} It isn’t saved to the room until then.</p>}
     </div>
   )
 }
@@ -936,13 +952,13 @@ function MemeFields({ seg, set, cycleId, uploads }: { seg: Segment; set: (p: Par
               </div>
               <Input aria-label="Label" placeholder="Label" value={p.label} maxLength={LIMITS.label} onChange={e => put({ panels: panels.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) }, `label${i}`)} className="h-8 py-0" />
               <Input aria-label="Line" placeholder="Line" value={p.text} maxLength={LIMITS.memeText} onChange={e => put({ panels: panels.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) }, `text${i}`)} className="h-8 py-0" />
-              <div role="radiogroup" aria-label="Kers’ face" className="grid grid-cols-5 gap-1">
+              {/* Pressed buttons, not radios: radios promise arrow keys. */}
+              <div role="group" aria-label="Kers’ face" className="grid grid-cols-5 gap-1">
                 {MEME_FACES.map(face => (
                   <button
                     key={face}
                     type="button"
-                    role="radio"
-                    aria-checked={p.face === face}
+                    aria-pressed={p.face === face}
                     title={face}
                     onClick={() => put({ panels: panels.map((x, j) => (j === i ? { ...x, face } : x)) })}
                     className={cn('flex justify-center rounded-(--radius-control) py-1', p.face === face ? 'bg-kinu ring-1 ring-ink/30' : 'hover:bg-kinu/60')}
@@ -956,7 +972,7 @@ function MemeFields({ seg, set, cycleId, uploads }: { seg: Segment; set: (p: Par
           {panels.length < 2 && <Button variant="ghost" size="sm" icon={Plus} onClick={() => put({ panels: [...panels, { label: '', text: '', face: 'dramatic' }] })}>Panel</Button>}
           <MemeLink onPick={src => put({ src, alt: meme.alt ?? '', panels: undefined })} />
           {uploads && (
-            <label className={cn('press inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] text-ink-muted hover:bg-kinu/60 hover:text-ink', uploading && 'pointer-events-none opacity-60')}>
+            <label className={cn('press hit-area relative inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] text-ink-muted hover:bg-kinu/60 hover:text-ink', uploading && 'pointer-events-none opacity-60')}>
               <Icon icon={UploadSimple} size="sm" />
               {uploading ? 'Uploading…' : 'Use an image instead'}
               <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => upload(e.target.files?.[0])} />

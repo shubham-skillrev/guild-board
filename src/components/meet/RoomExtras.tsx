@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Input } from '@/components/ui/Input'
 import { cn } from '@/lib/utils/cn'
+import { useReduceMotionSetting } from '@/lib/a11y/motionPreference'
 import { openCount, QUESTION_MAX, type PublicQuestion } from '@/lib/meet/questions'
 import { REACT_GAP_MS, REACTION_EMOJI, REACTION_LABEL, REACTIONS, reactionBursts, type Reaction, type ReactionTotals } from '@/lib/meet/reactions'
 
@@ -22,11 +23,13 @@ import { REACT_GAP_MS, REACTION_EMOJI, REACTION_LABEL, REACTIONS, reactionBursts
  *               hidden words, to bring back)
  */
 
+/** The OS setting or the in-app Reduce motion switch. */
 function useReducedMotion(): boolean {
-  const [reduce, setReduce] = useState(false)
+  const setting = useReduceMotionSetting()
+  const [os, setOs] = useState(false)
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const on = () => setReduce(mq.matches)
+    const on = () => setOs(mq.matches)
     const first = setTimeout(on, 0)
     mq.addEventListener('change', on)
     return () => {
@@ -34,7 +37,7 @@ function useReducedMotion(): boolean {
       mq.removeEventListener('change', on)
     }
   }, [])
-  return reduce
+  return os || setting
 }
 
 // ─── Reactions ─────────────────────────────────────────────────────────────
@@ -67,7 +70,8 @@ export function ReactionFloats({ totals, className }: { totals: ReactionTotals |
     const any = totals && REACTIONS.some(r => totals[r] > 0)
     if (!any) return null
     return (
-      <p className={cn('pointer-events-none flex items-center gap-3 text-footnote text-ink-muted', className)} aria-label="Reactions">
+      <p className={cn('pointer-events-none flex items-center gap-3 text-footnote text-ink-muted', className)}>
+        <span className="sr-only">Reactions:</span>
         {REACTIONS.map(r => (
           <span key={r} className="tabular">
             <span aria-hidden>{REACTION_EMOJI[r]}</span> {totals![r]}
@@ -122,7 +126,8 @@ export function ReactionBar({ onReact }: { onReact: (r: Reaction) => void }) {
     timer.current = setTimeout(() => setCool(false), REACT_GAP_MS)
   }
   return (
-    <div role="group" aria-label="React" className="flex items-center gap-2">
+    // gap-3: each button's 44px hit area clears its neighbour's.
+    <div role="group" aria-label="React" className="flex items-center gap-3">
       <span className="mr-1 text-footnote text-ink-muted">React</span>
       {REACTIONS.map(r => (
         <button
@@ -131,7 +136,7 @@ export function ReactionBar({ onReact }: { onReact: (r: Reaction) => void }) {
           aria-label={REACTION_LABEL[r]}
           onClick={() => tap(r)}
           aria-disabled={cool}
-          className={cn('press-sm inline-flex size-8 items-center justify-center rounded-full bg-kinu/70 text-[16px] transition-opacity hover:bg-kinu pointer-coarse:size-10', cool && 'opacity-50')}
+          className={cn('press-sm hit-area relative inline-flex size-8 items-center justify-center rounded-full bg-kinu/70 text-[16px] transition-opacity hover:bg-kinu pointer-coarse:size-10', cool && 'opacity-50')}
         >
           <span aria-hidden>{REACTION_EMOJI[r]}</span>
         </button>
@@ -197,19 +202,20 @@ export function AskAnything({
               {questions.map(q => {
                 const mine = voted.includes(q.id)
                 return (
-                  <li key={q.id} className={cn('flex items-start gap-3 py-1', q.answered && 'opacity-55')}>
+                  // Answered reads as muted ink, not faded opacity (which fell under 3:1).
+                  <li key={q.id} className="flex items-start gap-3 py-1">
                     <button
                       type="button"
                       onClick={() => onVote(q.id, !mine)}
                       disabled={q.answered && !mine}
                       aria-pressed={mine}
                       aria-label={`${mine ? 'Take back your upvote' : 'Upvote'} (${q.votes})`}
-                      className={cn('press-sm inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[12px] tabular', mine ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu')}
+                      className={cn('press-sm hit-area relative inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[12px] tabular', mine ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu')}
                     >
                       <Icon icon={CaretUp} size="sm" weight="bold" />
                       {q.votes}
                     </button>
-                    <p className="min-w-0 flex-1 pt-1.5 text-[14px] leading-snug text-ink text-pretty">
+                    <p className={cn('min-w-0 flex-1 pt-1.5 text-[14px] leading-snug text-pretty', q.answered ? 'text-ink-muted' : 'text-ink')}>
                       {q.text}
                       {q.answered && <span className="ml-1.5 text-footnote text-ink-muted">· answered</span>}
                     </p>
@@ -267,8 +273,8 @@ export function QuestionQueue({
         ) : (
           <ul className="space-y-3">
             {questions.map(q => (
-              <li key={q.id} className={cn('rounded-(--radius-control) px-2 py-1.5', q.id === shownId && 'bg-fill', q.answered && 'opacity-55')}>
-                <p className="text-[13px] leading-snug text-ink text-pretty">{q.text}</p>
+              <li key={q.id} className={cn('rounded-(--radius-control) px-2 py-1.5', q.id === shownId && 'bg-fill')}>
+                <p className={cn('text-[13px] leading-snug text-pretty', q.answered ? 'text-ink-muted' : 'text-ink')}>{q.text}</p>
                 <div className="mt-1 flex items-center gap-1">
                   <span className="mr-auto inline-flex items-center gap-1 text-footnote tabular text-ink-muted">
                     <Icon icon={CaretUp} size="sm" weight="bold" />
@@ -316,13 +322,13 @@ export function HiddenWords({ words, onUnhide, busy }: { words: string[]; onUnhi
     <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2 text-footnote text-ink-muted">
       <span>Tap a word to hide it.</span>
       {words.length > 0 && (
-        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="press-sm inline-flex h-8 items-center rounded-full px-2 underline-offset-2 hover:text-ink hover:underline">
+        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="press-sm hit-area relative inline-flex h-8 items-center rounded-full px-2 underline-offset-2 hover:text-ink hover:underline">
           Hidden ({words.length})
         </button>
       )}
       {open &&
         words.map(w => (
-          <button key={w} type="button" disabled={busy} onClick={() => onUnhide(w)} title="Show it again" className="press-sm inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-ink-soft line-through decoration-ink-muted/60 hover:text-ink hover:no-underline">
+          <button key={w} type="button" disabled={busy} onClick={() => onUnhide(w)} title="Show it again" className="press-sm hit-area relative inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-ink-soft line-through decoration-ink-muted/60 hover:text-ink hover:no-underline">
             {w}
           </button>
         ))}

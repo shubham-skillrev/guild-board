@@ -31,21 +31,20 @@ type Variant = 'primary' | 'tinted' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md'
 
 const VARIANTS: Record<Variant, string> = {
-  /* Saffron, the brand: the one action a screen is for. Parchment text reads
-     on both themes from the same tokens: near-white on the deep light-theme
-     saffron, near-black on the bright dark-theme one. One per screen keeps it
-     a signal rather than a colour scheme. No glow or shadow. */
-  primary: 'bg-saffron text-parchment hover:bg-saffron/90',
+  /* Saffron, the brand: the one action a screen is for. The bright brand
+     saffron with dark ink on it in both themes (7.2:1, AAA). One per screen
+     keeps it a signal rather than a colour scheme. No glow or shadow. */
+  primary: 'bg-saffron-fill text-on-saffron hover:bg-saffron-fill-hover',
   /* Accent colour, no fill weight. This is what most "primary" actions in the
      product actually want: the row still reads as text with one warm word in
      it, rather than as a stack of orange blocks. */
-  tinted: 'bg-saffron/12 text-saffron hover:bg-saffron/20',
+  tinted: 'bg-saffron/12 text-saffron-text hover:bg-saffron/16',
   /* A fill, not an outline. At 28-32px a hairline box reads as a second filled
      button sitting next to the first; a barely-lifted surface recedes. */
   secondary: 'bg-kinu/70 text-ink-soft hover:bg-kinu hover:text-ink',
   /* No chrome at rest. Tertiary actions like Delete earn their box on hover. */
   ghost: 'text-ink-muted hover:text-ink hover:bg-kinu/60',
-  danger: 'text-vermillion hover:bg-vermillion-light',
+  danger: 'text-vermillion-text hover:bg-vermillion-light',
 }
 
 /* Two heights on a pointer, one on a thumb.
@@ -78,7 +77,8 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'press inline-flex items-center justify-center gap-1.5 rounded-full',
+        // hit-area: 44px to the finger and the cursor, 32px to the eye.
+        'press hit-area relative inline-flex items-center justify-center gap-1.5 rounded-full',
         'font-medium whitespace-nowrap',
         'transition-colors disabled:opacity-40 disabled:pointer-events-none',
         SIZES[size],

@@ -56,7 +56,7 @@ function LoginPageContent() {
       <div className="w-full max-w-sm space-y-6 p-8">
         {/* Logo */}
         <div className="text-center space-y-3">
-          <div className="text-saffron text-2xl">◈</div>
+          <div className="text-saffron-text text-2xl">◈</div>
           <h1 className="font-serif text-[2.25rem] font-normal leading-tight text-ink tracking-[-0.012em]">
             Welcome back
           </h1>
@@ -82,7 +82,7 @@ function LoginPageContent() {
                 Sign in with Google
               </button>
               {oauthErrorMessage && (
-                <div className="p-3 bg-vermillion-light border border-vermillion/20 rounded-(--radius-control) text-xs text-vermillion">
+                <div className="p-3 bg-vermillion-light border border-vermillion/20 rounded-(--radius-control) text-xs text-vermillion-text">
                   {oauthErrorMessage}
                 </div>
               )}

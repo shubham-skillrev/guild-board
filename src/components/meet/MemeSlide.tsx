@@ -41,7 +41,7 @@ export function MemeSlide({ meme, size }: { meme: Meme; size: 'screen' | 'phone'
               className={cn('gb-meme-in flex flex-col items-center rounded-(--radius-card) border text-center', PANEL[i % 2], screen ? 'px-10 pb-10 pt-8' : 'px-3 pb-4 pt-3')}
               style={{ animationDelay: `${i * 450}ms` }}
             >
-              {p.label && <p className={cn('font-mono uppercase tracking-[0.16em] text-ink-muted', screen ? 'text-[15px]' : 'text-[10px]')}>{p.label}</p>}
+              {p.label && <p className={cn('font-mono uppercase tracking-[0.16em] text-ink-muted', screen ? 'text-[15px]' : 'text-[12px]')}>{p.label}</p>}
               <Kers size={screen ? 190 : 72} expression={p.face} colour={COLOUR[p.face] ?? 'smug'} motion={i === panels.length - 1 ? 'hop' : 'idle'} className={screen ? 'mt-6' : 'mt-2'} />
               <p className={cn('font-semibold tracking-[-0.025em] text-ink text-balance', screen ? 'mt-7 text-[clamp(28px,2.1vw,40px)] leading-[1.15]' : 'mt-2.5 text-[15px] leading-snug')}>{p.text}</p>
             </div>

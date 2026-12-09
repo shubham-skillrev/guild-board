@@ -96,7 +96,7 @@ export function GettingStarted({ onDone }: { onDone?: () => void } = {}) {
       <button
         type="button"
         onClick={() => { try { localStorage.setItem(HIDE_KEY, '1') } catch {}; setHidden(true); onDone?.() }}
-        className="mt-3 text-meta text-ink-muted hover:text-ink"
+        className="hit-area relative mt-3 text-meta text-ink-muted hover:text-ink"
       >
         Hide this
       </button>

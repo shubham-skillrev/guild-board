@@ -78,7 +78,7 @@ export function OutcomesRecap() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Link
                     href={`/board/${o.id}`}
-                    className="text-[13px] text-ink hover:text-saffron transition-colors"
+                    className="text-[13px] text-ink hover:text-saffron-text transition-colors"
                   >
                     {o.title}
                   </Link>

@@ -212,14 +212,14 @@ export function AdminControls({ cycles, activeCycle, topics, show }: AdminContro
   const isLoading = (key: string) => loading === key
   const anyLoading = !!loading
 
-  const field = 'w-full h-9 px-3 bg-sumi border border-border rounded-(--radius-control) text-footnote text-ink focus:outline-none focus:border-saffron/50'
+  const field = 'w-full h-9 px-3 bg-sumi border border-control-border rounded-(--radius-control) text-footnote text-ink'
   const fieldLabel = 'block text-footnote text-ink-soft mb-1.5'
   const selectedCount = localTopics.filter((t: any) => t.is_selected).length
 
   return (
     <div className="space-y-(--gap-section)">
       {error && (
-        <div role="alert" className="px-(--pad-card) py-3 bg-vermillion/10 rounded-(--radius-card) text-footnote text-vermillion">
+        <div role="alert" className="px-(--pad-card) py-3 bg-vermillion/10 rounded-(--radius-card) text-footnote text-vermillion-text">
           {error}
         </div>
       )}

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { useToast } from '@/hooks/useToast'
 import { useGuestGate } from '@/components/auth/GuestGate'
 import { Markdown } from '@/components/ui/Markdown'
+import { useModalDialog } from '@/components/ui/useModalDialog'
 import type { Comment } from '@/types'
 
 interface CommentThreadProps {
@@ -47,6 +48,9 @@ function sortComments(list: Comment[], by: SortKey): Comment[] {
 }
 
 export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline, isGhostOp = false, refreshKey = 0 }: CommentThreadProps) {
+  // Modal mode only (the ref is attached there): focus in, Tab trapped,
+  // Escape closes, focus restored.
+  const dialogRef = useModalDialog(onClose)
   const [comments, setComments] = useState<Comment[]>([])
   const [loading, setLoading] = useState(false)
   const [newComment, setNewComment] = useState('')
@@ -270,7 +274,7 @@ export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline,
               key={o.key}
               onClick={() => setSort(o.key)}
               className={cn(
-                'press inline-flex items-center h-6.5 px-2 pointer-coarse:h-9 pointer-coarse:px-2.5 rounded-(--radius-control) text-[11px] font-medium transition-colors',
+                'press hit-area relative inline-flex items-center h-6.5 px-2 pointer-coarse:h-9 pointer-coarse:px-2.5 rounded-(--radius-control) text-[12px] font-medium transition-colors',
                 sort === o.key
                   ? 'bg-fill text-ink'
                   : 'text-ink-muted hover:text-ink hover:bg-kinu/60',
@@ -309,12 +313,13 @@ export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline,
         <div className="flex items-center gap-2 text-[12px] text-cha">
           <ArrowBendUpRight className="w-3.5 h-3.5" />
           <span>Replying to <span className="text-ink-soft">@{replyTo.username}</span></span>
-          <button onClick={() => setReplyTo(null)} className="text-ink-muted hover:text-ink ml-1">&times;</button>
+          <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="hit-area relative ml-1 grid size-6 place-items-center rounded-full text-ink-muted hover:text-ink"><span aria-hidden>&times;</span></button>
         </div>
       )}
       {/* One box: the text, the member list when an @ is being typed, then a
           footer with the @ button, the hint and Send. */}
-      <div className="rounded-(--radius-card) border border-border bg-paper focus-within:border-border-strong transition-colors">
+      {/* The box shows the text field's focus: a 2px accent outline. */}
+      <div className="rounded-(--radius-card) border border-control-border bg-paper transition-colors has-[textarea:focus]:outline-2 has-[textarea:focus]:outline-offset-2 has-[textarea:focus]:outline-accent">
         <textarea
           ref={textareaRef}
           value={newComment}
@@ -344,7 +349,7 @@ export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline,
           placeholder={replyTo ? `Reply to @${replyTo.username}…` : 'Add to the discussion… type @ to bring someone in'}
           aria-label="Write a reply"
           aria-autocomplete="list"
-          className="block w-full bg-transparent px-4 pt-3.5 pb-2 text-[14px] leading-relaxed text-ink placeholder:text-cha focus:outline-none resize-none overflow-y-auto"
+          className="block w-full bg-transparent px-4 pt-3.5 pb-2 text-[14px] leading-relaxed text-ink placeholder:text-placeholder focus:outline-none resize-none overflow-y-auto"
           style={{ maxHeight: '200px' }}
           maxLength={2000}
         />
@@ -381,7 +386,7 @@ export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline,
             onClick={startMention}
             aria-label="Mention someone"
             title="Mention someone"
-            className="press inline-flex items-center justify-center w-8 h-8 rounded-full text-[15px] text-ink-soft hover:text-ink hover:bg-kinu/60 transition-colors"
+            className="press hit-area relative inline-flex items-center justify-center w-8 h-8 rounded-full text-[15px] text-ink-soft hover:text-ink hover:bg-kinu/60 transition-colors"
           >
             @
           </button>
@@ -442,7 +447,7 @@ export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline,
               <UserAvatar username={a.username} size={18} />
               @{a.username}
               {a.can_withdraw && (
-                <button type="button" onClick={() => withdrawAsk(a)} aria-label={`Withdraw ask to ${a.username}`} className="text-cha hover:text-vermillion">×</button>
+                <button type="button" onClick={() => withdrawAsk(a)} aria-label={`Withdraw ask to ${a.username}`} className="hit-area relative grid size-5 place-items-center rounded-full text-cha hover:text-vermillion-text"><span aria-hidden>×</span></button>
               )}
             </span>
           ))}
@@ -465,10 +470,10 @@ export function CommentThread({ topicId, currentUserId, isOpen, onClose, inline,
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh]">
       <div className="absolute inset-0 bg-parchment/80 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-2xl max-h-[75vh] flex flex-col bg-paper border border-border rounded-(--radius-card) shadow-2xl animate-fade-up">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="comment-thread-title" className="relative w-full max-w-2xl max-h-[75vh] flex flex-col bg-paper border border-border rounded-(--radius-card) shadow-2xl animate-fade-up">
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <h3 className="text-sm font-semibold text-ink">Discussion</h3>
-          <button onClick={onClose} className="text-cha hover:text-ink transition-colors text-lg leading-none">&times;</button>
+          <h3 id="comment-thread-title" className="text-sm font-semibold text-ink">Discussion</h3>
+          <button type="button" onClick={onClose} aria-label="Close" data-dialog-close className="hit-area relative grid size-7 place-items-center rounded-full text-cha hover:text-ink transition-colors text-lg leading-none"><span aria-hidden>&times;</span></button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{commentsList}</div>
         <div className="border-t border-border px-5 py-3">{composeArea}</div>
@@ -558,7 +563,7 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
             </>
           )}
           {comment.is_op && (
-            <span className="rounded-full border border-border px-1.5 text-[10px] leading-4 text-cha" title="Wrote this topic">OP</span>
+            <span className="rounded-full border border-border px-1.5 text-[12px] leading-4 text-cha" title="Wrote this topic">OP</span>
           )}
           <span className="text-cha">{timeAgo}</span>
           {comment.updated_at !== comment.created_at && (
@@ -583,7 +588,7 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSaveEdit() }
                 if (e.key === 'Escape') setEditing(false)
               }}
-              className="w-full bg-kinu/30 border border-border rounded-(--radius-control) px-2.5 py-1.5 text-[13px] text-ink focus:outline-none focus:border-saffron/40 resize-none overflow-y-auto"
+              className="w-full bg-kinu/30 border border-control-border rounded-(--radius-control) px-2.5 py-1.5 text-[13px] text-ink resize-none overflow-y-auto"
               style={{ maxHeight: '200px' }}
               autoFocus
               onFocus={e => {
@@ -593,8 +598,8 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
               }}
             />
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setEditing(false)} className="text-[11px] text-cha hover:text-ink-soft">Cancel</button>
-              <button onClick={handleSaveEdit} className="text-[11px] text-saffron hover:text-saffron/80 font-medium">Save</button>
+              <button type="button" onClick={() => setEditing(false)} className="hit-area relative text-[12px] text-cha hover:text-ink-soft">Cancel</button>
+              <button type="button" onClick={handleSaveEdit} className="hit-area relative text-[12px] text-saffron-text hover:text-saffron-text font-medium">Save</button>
             </div>
           </div>
         ) : (
@@ -611,13 +616,17 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
               quiet members quiet. Existing rows are kept, just not shown. */}
           {currentUserId && (
             <button
+              type="button"
               onClick={() => handleReaction(1)}
               disabled={reactionPending}
+              // An icon and a number: name it, or it is read as just "3".
+              aria-label={likeCount > 0 ? `Like, ${likeCount}` : 'Like'}
+              aria-pressed={comment.user_reaction === 1}
               className={cn(
-                'inline-flex items-center gap-1 text-[11px] transition-colors cursor-pointer',
+                'hit-area relative inline-flex items-center gap-1 text-[12px] transition-colors cursor-pointer',
                 comment.user_reaction === 1
-                  ? 'text-matcha'
-                  : 'text-cha hover:text-matcha',
+                  ? 'text-matcha-text'
+                  : 'text-cha hover:text-matcha-text',
                 reactionPending && 'opacity-50 cursor-wait',
               )}
             >
@@ -629,7 +638,7 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
           {depth < maxDepth && (
             <button
               onClick={() => onReply(comment.id, comment.author_username ?? 'user')}
-              className="inline-flex items-center gap-1 text-[11px] text-cha hover:text-ink-soft transition-colors cursor-pointer"
+              className="hit-area relative inline-flex items-center gap-1 text-[12px] text-cha hover:text-ink-soft transition-colors cursor-pointer"
             >
               <ArrowBendUpRight className="w-3 h-3" />
               Reply
@@ -638,7 +647,7 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
           {isOwner && !editing && (
             <button
               onClick={() => { setEditBody(comment.body); setEditing(true) }}
-              className="inline-flex items-center gap-1 text-[11px] text-cha hover:text-ink-soft transition-colors cursor-pointer"
+              className="hit-area relative inline-flex items-center gap-1 text-[12px] text-cha hover:text-ink-soft transition-colors cursor-pointer"
             >
               <PencilSimple className="w-3 h-3" />
               Edit
@@ -652,7 +661,8 @@ function CommentNode({ comment, currentUserId, depth, onReply, onDelete, onEdit,
                 if (!isOwner && !window.confirm('Hide this comment from everyone?')) return
                 onDelete(comment.id)
               }}
-              className="inline-flex items-center gap-1 text-[11px] text-red-400/70 hover:text-red-400 transition-colors cursor-pointer"
+              // The vermillion text shade: red-400 at 70% was about 2.5:1.
+              className="hit-area relative inline-flex items-center gap-1 text-[12px] text-vermillion-text transition-colors cursor-pointer"
             >
               <Trash className="w-3 h-3" />
               {isOwner ? 'Delete' : 'Hide'}

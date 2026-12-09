@@ -14,12 +14,12 @@ type Tone = 'neutral' | 'saffron' | 'matcha' | 'indigo' | 'wisteria' | 'vermilli
  * correctly on a card, on a row and on a sheet without three variants.
  */
 const TONES: Record<Tone, string> = {
-  neutral: 'bg-fill text-ink-muted',
-  saffron: 'bg-saffron/12 text-saffron',
-  matcha: 'bg-matcha/12 text-matcha',
-  indigo: 'bg-indigo-jp/12 text-indigo-jp',
-  wisteria: 'bg-wisteria/12 text-wisteria',
-  vermillion: 'bg-vermillion/12 text-vermillion',
+  neutral: 'bg-fill text-ink-soft',
+  saffron: 'bg-saffron/12 text-saffron-text',
+  matcha: 'bg-matcha/12 text-matcha-text',
+  indigo: 'bg-indigo-jp/12 text-indigo-text',
+  wisteria: 'bg-wisteria/12 text-wisteria-text',
+  vermillion: 'bg-vermillion/12 text-vermillion-text',
 }
 
 const DOTS: Record<Tone, string> = {
@@ -42,13 +42,13 @@ export function Badge({ tone = 'neutral', dot = false, className, children, ...p
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap',
         TONES[tone],
         className,
       )}
       {...props}
     >
-      {dot && <span className={cn('w-1.5 h-1.5 rounded-full', DOTS[tone])} />}
+      {dot && <span aria-hidden className={cn('w-1.5 h-1.5 rounded-full', DOTS[tone])} />}
       {children}
     </span>
   )

@@ -15,6 +15,7 @@ import { EXTEND_S } from '@/lib/meet/timer'
 import { isQuiz } from '@/lib/meet/bossStages'
 import { StageQuestion, StageReveal } from '@/components/meet/BossStages'
 import { HiddenWords } from '@/components/meet/RoomExtras'
+import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 
 export const KIND_NAME: Record<ActivityKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank' }
 const KIND_ICON: Record<ActivityKind, PhosphorIcon> = { poll: ChartBar, cloud: CloudSun, boss: Code, predict: Eye, fill: PuzzlePiece }
@@ -76,7 +77,7 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null }: 
         {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="phone" mine={mineValue} /> : <p className="text-footnote text-ink-muted">The answer shows when time’s up.</p>)}
         {a.kind === 'boss' && (
           <div className="flex items-center gap-4">
-            <p className="num shrink-0 text-[26px] font-semibold tracking-[-0.03em] text-matcha">{trying ? `${pct}%` : '–'}</p>
+            <p className="num shrink-0 text-[26px] font-semibold tracking-[-0.03em] text-matcha-text">{trying ? `${pct}%` : '–'}</p>
             <p className="rounded-2xl rounded-bl-md border border-border bg-sumi px-3.5 py-2 text-[13px] leading-snug text-ink text-pretty">
               <span className="sr-only">Kers’ verdict: </span>{bossVerdict(pct, trying)}
             </p>
@@ -146,8 +147,9 @@ export function ActivityHero({
     <section aria-label={KIND_NAME[a.kind]} className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-11 items-center gap-4">
         {countdown && <CountdownRing countdown={countdown} size="screen" />}
+        {/* Only the state is live (open / closed), never the running count:
+            a counter announcing every answer drowns out the room. */}
         <p
-          aria-live="polite"
           className={cn(
             'inline-flex h-11 items-center gap-3 rounded-full px-5 font-mono text-[16px] tabular',
             open ? 'bg-matcha/[0.1] text-ink dark:bg-matcha/[0.16]' : 'bg-fill text-ink-soft',
@@ -159,7 +161,7 @@ export function ActivityHero({
               <span className="relative size-2.5 rounded-full bg-matcha" />
             </span>
           )}
-          <span>{ready ? `${KIND_NAME[a.kind]} · not open yet` : `${verb} ${open ? 'open' : 'closed'}`}</span>
+          <span role="status">{ready ? `${KIND_NAME[a.kind]} · not open yet` : `${verb} ${open ? 'open' : 'closed'}`}</span>
           {!ready && (
             <>
               <span aria-hidden className="text-ink-muted">·</span>
@@ -254,7 +256,7 @@ function ScreenPoll({ activity, at }: { activity: PublicActivity; at: number }) 
     <div className="max-w-[88rem]">
       <PollResultTiles activity={activity} size="screen" shown={shown} />
       {activity.status === 'open' && !shown && (
-        <p className="mt-5 font-mono text-[16px] tabular text-ink-muted" aria-live="polite">
+        <p className="mt-5 font-mono text-[16px] tabular text-ink-muted">
           {total} {total === 1 ? 'vote' : 'votes'} in · the counts show in a moment
         </p>
       )}
@@ -369,7 +371,7 @@ function Tween({ value }: { value: number }) {
   useEffect(() => {
     const start = from.current
     if (start === value) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce = prefersReducedMotion()
     if (reduce) {
       from.current = value
       const id = setTimeout(() => setShown(value), 0)

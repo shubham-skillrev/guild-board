@@ -163,7 +163,7 @@ export function PipelineBoard({ topics: initial, readOnly = false }: { topics: P
                       <span className="inline-flex items-center gap-1" title="Votes"><Icon icon={ArrowFatUp} size="sm" />{t.votes}</span>
                       <span className="inline-flex items-center gap-1" title="Comments"><Icon icon={ChatCircle} size="sm" />{t.comments}</span>
                       {t.signals > 0 && <span title="Signals">+{t.signals}</span>}
-                      {!readOnly && <button type="button" onClick={() => hide(t)} aria-label={`Hide ${t.title}`} className="ml-auto rounded p-0.5 text-ink-muted hover:text-vermillion">
+                      {!readOnly && <button type="button" onClick={() => hide(t)} aria-label={`Hide ${t.title}`} className="ml-auto rounded p-0.5 text-ink-muted hover:text-vermillion-text">
                         <Icon icon={EyeSlash} size="sm" />
                       </button>}
                     </div>

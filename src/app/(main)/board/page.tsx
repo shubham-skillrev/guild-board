@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useCallback, useState, useEffect } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotionConfig } from 'framer-motion'
 import { SquaresFour, Lightbulb, Plus } from '@phosphor-icons/react/dist/ssr'
 import { useCurrentCycle } from '@/hooks/useCurrentCycle'
 import { useTopics } from '@/hooks/useTopics'
@@ -36,7 +36,7 @@ const MONTHS_SHORT = [
 ]
 
 export default function BoardPage() {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotionConfig()
   const { user, isLoading: authLoading } = useAuth()
   const { cycle, phase, isLoading: cycleLoading } = useCurrentCycle()
   const { topics, isLoading: topicsLoading, mutate, optimisticVote } = useTopics(cycle?.id)
@@ -228,9 +228,9 @@ export default function BoardPage() {
                          "where is now" never needs hunting for. */
                       className={`press shrink-0 inline-flex items-center h-9 px-3.5 rounded-full text-footnote font-medium transition-colors ${
                         isActive
-                          ? 'bg-sumi text-saffron border border-border-strong'
+                          ? 'bg-sumi text-saffron-text border border-border-strong'
                           : 'border border-transparent text-cha hover:text-ink hover:bg-kinu/50'
-                      } ${isCurrent && !isActive ? 'text-saffron/60' : ''}`}
+                      } ${isCurrent && !isActive ? 'text-saffron-text' : ''}`}
                     >
                       {MONTHS_SHORT[c.month - 1]} {c.year}
                     </button>

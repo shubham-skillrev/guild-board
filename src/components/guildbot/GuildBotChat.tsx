@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { motion, useDragControls, useReducedMotion } from 'framer-motion'
+import { motion, useDragControls, useReducedMotionConfig } from 'framer-motion'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowUp, ChartBar, ChatsCircle, Newspaper, PencilSimpleLine, Trash, X } from '@phosphor-icons/react/dist/ssr'
@@ -125,6 +125,7 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
   const welcome = useWelcome(pathname === '/board' && !open, signedIn)
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const toast = useToast()
   const life = useGuildBotLife()
   const { mood, moodLine } = life
@@ -149,20 +150,32 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
     return () => { document.documentElement.style.removeProperty('--gb-drawer-w') }
   }, [open, docked])
   const keyboard = useKeyboardInset(open && !desktop)
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const drag = useDragControls()
 
-  // Esc closes; phones lock the page behind the sheet, desktop does not.
+  // Esc closes (unless something inside already handled it); phones lock the
+  // page behind the sheet, desktop does not. Focus goes into the panel on
+  // open (the field on desktop, the sheet itself on a phone so the keyboard
+  // does not jump up) and back to whatever opened it on close.
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      setOpen(false)
+    }
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     if (!desktop) document.body.style.overflow = 'hidden'
     if (desktop) inputRef.current?.focus()
+    else panelRef.current?.focus({ preventScroll: true })
+    const panel = panelRef.current
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
+      const inside = !document.activeElement || document.activeElement === document.body || panel?.contains(document.activeElement)
+      if (inside && opener?.isConnected) opener.focus({ preventScroll: true })
     }
   }, [open, desktop])
 
@@ -379,6 +392,8 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
           {/* Phones only: dim the sliver of page above the sheet; tap it to close. */}
           {!desktop && <div aria-hidden className="fixed inset-0 z-50 bg-black/40" onClick={() => setOpen(false)} />}
           <motion.section
+            ref={panelRef}
+            tabIndex={-1}
             role="dialog"
             aria-label="Chat with GuildBot"
             aria-modal={!desktop}
@@ -395,7 +410,7 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
             className={cn(
               // Its own surface: a raised panel with a firm edge and a cast
               // shadow, so it never reads as part of the page beside it.
-              'fixed z-50 flex flex-col overflow-hidden bg-paper border-border-strong',
+              'fixed z-50 flex flex-col overflow-hidden bg-paper border-border-strong outline-none',
               desktop
                 ? 'top-0 right-0 bottom-0 w-[400px] border-l shadow-[-20px_0_48px_-16px_rgba(0,0,0,0.45)]'
                 : 'inset-x-0 rounded-t-2xl border-t shadow-[0_-12px_40px_-8px_rgba(0,0,0,0.4)]',
@@ -430,25 +445,27 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
                 <h2 className="text-footnote font-semibold text-ink">
                   Kers <span className="font-normal text-cha">· GuildBot</span>
                   {signedIn && asks && (
-                    <span className={cn('ml-2 font-normal text-caption tabular-nums', genie ? 'text-indigo-jp' : 'text-cha')}>
+                    <span className={cn('ml-2 font-normal text-caption tabular-nums', genie ? 'text-indigo-text' : 'text-cha')}>
                       {genie ? `${asks.left} ${asks.left === 1 ? 'wish' : 'wishes'} left` : `${asks.left} ${asks.left === 1 ? 'ask' : 'asks'} left`}
                     </span>
                   )}
                   {thinking && <span className="ml-2 font-normal text-caption text-cha" role="status">{PHASE_LABEL[phase]}</span>}
                 </h2>
-                <div className="ml-auto flex items-center gap-1">
+                {/* gap-2 and hit-area: each 32px button is 44px to the finger,
+                    and neighbours overlap by no more than a few pixels. */}
+                <div className="ml-auto flex items-center gap-2">
                   {life.hidden && (
-                    <button type="button" onClick={() => life.setHidden(false)} className="px-2 h-8 rounded-full text-caption text-cha hover:text-ink hover:bg-kinu/60">
+                    <button type="button" onClick={() => life.setHidden(false)} className="hit-area relative px-2 h-8 rounded-full text-caption text-cha hover:text-ink hover:bg-kinu/60">
                       Bring back antics
                     </button>
                   )}
                   {signedIn && messages.length > 0 && (
-                    <button type="button" onClick={clear} aria-label="Clear chat" title="Clear chat" className="p-2 rounded-full text-cha hover:text-ink hover:bg-kinu/60">
-                      <Trash className="w-4 h-4" />
+                    <button type="button" onClick={clear} aria-label="Clear chat" title="Clear chat" className="hit-area relative p-2 rounded-full text-cha hover:text-ink hover:bg-kinu/60">
+                      <Trash aria-hidden className="w-4 h-4" />
                     </button>
                   )}
-                  <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="p-2 rounded-full text-cha hover:text-ink hover:bg-kinu/60">
-                    <X className="w-4 h-4" />
+                  <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="hit-area relative p-2 rounded-full text-cha hover:text-ink hover:bg-kinu/60">
+                    <X aria-hidden className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -465,7 +482,7 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
             {!signedIn ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
                 <p className="text-footnote text-ink-soft">Sign in to chat with Kers.</p>
-                <Link href="/login" className="text-footnote text-saffron hover:underline">Sign in</Link>
+                <Link href="/login" className="text-footnote text-saffron-text hover:underline">Sign in</Link>
               </div>
             ) : (
               <>
@@ -486,7 +503,7 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
                             key={q}
                             type="button"
                             onClick={() => send(q)}
-                            className="press rounded-full border border-border bg-paper px-3 h-8 text-footnote text-ink-soft hover:border-border-strong hover:text-ink"
+                            className="press hit-area relative rounded-full border border-border bg-paper px-3 h-8 text-footnote text-ink-soft hover:border-border-strong hover:text-ink"
                           >
                             {q}
                           </button>
@@ -525,7 +542,9 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
                   {/* The text line is exactly the button's 32px, so on one line
                       they share a centre; as the text grows the button stays on
                       the last line (items-end). */}
-                  <div className="flex items-end gap-2 rounded-2xl border border-border bg-sumi pl-3.5 pr-1.5 py-1.5 transition-colors focus-within:border-border-strong focus-within:bg-paper">
+                  {/* The box shows the text field's focus (a 2px accent outline), since the
+                      field itself has no edge of its own. */}
+                  <div className="flex items-end gap-2 rounded-2xl border border-control-border bg-sumi pl-3.5 pr-1.5 py-1.5 transition-colors focus-within:bg-paper has-[textarea:focus]:outline-2 has-[textarea:focus]:outline-offset-2 has-[textarea:focus]:outline-accent">
                     <textarea
                       ref={inputRef}
                       disabled={outOfAsks}
@@ -542,20 +561,22 @@ export function GuildBotChat({ signedIn }: { signedIn: boolean }) {
                       placeholder={outOfAsks ? `Out of asks. Back ${asks?.nextAt ? whenBack(asks.nextAt) : 'next week'}.` : genie ? 'Make a wish…' : 'Ask Kers…'}
                       aria-label="Message Kers (GuildBot)"
                       // 16px on phones: smaller text makes iOS zoom the page on focus.
-                      className="flex-1 min-w-0 resize-none bg-transparent py-1 min-h-8 text-[16px] leading-6 md:text-[14px] text-ink placeholder:text-cha focus:outline-none"
+                      className="flex-1 min-w-0 resize-none bg-transparent py-1 min-h-8 text-[16px] leading-6 md:text-[14px] text-ink placeholder:text-placeholder focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={!input.trim() || thinking}
                       aria-label="Send"
                       className={cn(
-                        'press shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors',
+                        'press hit-area relative shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors',
+                        // Bright saffron with dark ink; the genie's indigo uses its
+                        // text shade as the fill with the surface on it. Both 7:1+.
                         input.trim() && !thinking
-                          ? genie ? 'bg-indigo-jp text-white hover:bg-indigo-jp/90' : 'bg-saffron text-parchment hover:bg-saffron/90'
+                          ? genie ? 'bg-indigo-text text-paper' : 'bg-saffron-fill text-on-saffron hover:bg-saffron-fill-hover'
                           : 'bg-fill text-cha',
                       )}
                     >
-                      <ArrowUp className="w-4 h-4" weight="bold" />
+                      <ArrowUp aria-hidden className="w-4 h-4" weight="bold" />
                     </button>
                   </div>
                   <p className="hidden md:block mt-1.5 px-1 text-caption text-cha">Enter to send · Shift + Enter for a new line · try &ldquo;dance&rdquo;</p>
@@ -630,7 +651,7 @@ function ChatBubble({ message, sticker, mood, onPosted }: { message: Message; st
               href={c.type === 'topic' ? `/board/${c.id}` : `/bytes/${c.id}`}
               className={cn('gb-clip block max-w-[16rem] px-3 pt-2 pb-2.5 hover:-translate-y-0.5 transition-transform', i % 2 ? 'rotate-[0.8deg]' : '-rotate-[0.8deg]')}
             >
-              <span className="flex items-center gap-1 text-[10px] uppercase tracking-[0.12em] text-cha">
+              <span className="flex items-center gap-1 text-[12px] uppercase tracking-[0.12em] text-cha">
                 {c.type === 'byte' ? <Newspaper className="w-3 h-3" /> : <ChatsCircle className="w-3 h-3" />}
                 {c.type === 'byte' ? 'From Bytes' : 'On the board'}
               </span>
@@ -729,7 +750,7 @@ function DraftCard({ draft, posted, onPosted }: { draft: Draft; posted: boolean;
 
       <div className="flex items-center gap-2 px-3.5 pt-1 pb-3">
         {posted || topicId ? (
-          <p className="text-caption text-matcha">
+          <p className="text-caption text-matcha-text">
             Pinned.{topicId && <> <Link href={`/board/${topicId}`} className="underline">Open it</Link></>}
           </p>
         ) : (
@@ -841,7 +862,7 @@ function WelcomeCard({ text, onOpen, onDismiss }: { text: string; onOpen: () => 
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss"
-          className="absolute top-2 right-2 p-1 rounded-full text-cha hover:text-ink hover:bg-kinu/60"
+          className="hit-area absolute top-2 right-2 p-1 rounded-full text-cha hover:text-ink hover:bg-kinu/60"
         >
           <X className="w-3 h-3" />
         </button>

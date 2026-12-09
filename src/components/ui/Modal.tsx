@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useId } from 'react'
+import { motion, useReducedMotionConfig } from 'framer-motion'
 import { cn } from '@/lib/utils/cn'
 import { BodyPortal } from '@/components/ui/BodyPortal'
+import { useModalDialog } from '@/components/ui/useModalDialog'
 
 interface ModalProps {
   title: string
@@ -15,23 +16,22 @@ interface ModalProps {
 }
 
 /**
- * Dialog shell extracted from SubmitModal, plus the two things that version
- * lacks: Escape-to-close and a body scroll lock while open.
+ * Dialog shell extracted from SubmitModal. Focus moves in, Tab is trapped,
+ * the page behind is inert, Escape closes and focus goes back where it came
+ * from (useModalDialog); the body scroll is locked while open.
  */
 export function Modal({ title, subtitle, onClose, children, className }: ModalProps) {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotionConfig()
+  const dialogRef = useModalDialog(onClose)
+  const titleId = useId()
+  const subtitleId = useId()
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
     }
-  }, [onClose])
+  }, [])
 
   return (
     // Portalled: inside the page's animated wrapper, `fixed inset-0` sized
@@ -49,9 +49,11 @@ export function Modal({ title, subtitle, onClose, children, className }: ModalPr
       transition={{ duration: 0.2 }}
     >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
+        aria-describedby={subtitle ? subtitleId : undefined}
         className={cn(
           'material-raised border border-border-strong rounded-(--radius-card) w-full max-w-lg mx-4',
           // dvh, not vh: on phones vh includes the area under the browser bars,
@@ -70,14 +72,16 @@ export function Modal({ title, subtitle, onClose, children, className }: ModalPr
       >
         <div className="flex items-center justify-between p-5 border-b border-border">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-ink">{title}</h2>
-            {subtitle && <p className="text-[11px] text-cha mt-0.5">{subtitle}</p>}
+            <h2 id={titleId} className="text-base font-semibold text-ink focus:outline-none">{title}</h2>
+            {subtitle && <p id={subtitleId} className="text-meta text-cha mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="text-cha hover:text-ink transition-colors p-1 rounded-(--radius-control) hover:bg-kinu shrink-0"
+            data-dialog-close
+            // 24px to the eye, 44px to the finger.
+            className="hit-area relative text-cha hover:text-ink transition-colors p-1 rounded-(--radius-control) hover:bg-kinu shrink-0"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />

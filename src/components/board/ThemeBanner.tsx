@@ -12,7 +12,7 @@ import type { CycleTheme } from '@/lib/themes'
 export function ThemeBanner({ theme }: { theme: CycleTheme }) {
   return (
     <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-saffron/25 bg-saffron-light py-1 pl-2.5 pr-3.5">
-      <span className="eyebrow text-saffron! shrink-0">Theme</span>
+      <span className="eyebrow text-saffron-text! shrink-0">Theme</span>
       <span aria-hidden className="h-3 w-px shrink-0 bg-saffron/30" />
       <span className="truncate text-footnote font-semibold text-label">
         <AccentTitle title={theme.title} accent={theme.accent} />

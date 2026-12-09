@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, DeviceMobile } from '@phosphor-icons/react/dist/ssr'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotionConfig } from 'framer-motion'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { cn } from '@/lib/utils/cn'
 import type { ActivityLevel } from '@/lib/people'
@@ -66,7 +66,7 @@ function fit(n: number) {
  * public guild hall.
  */
 export function CircleHall({ items }: { items: CircleItem[] }) {
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const outer = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(MAX_W)
   useEffect(() => {

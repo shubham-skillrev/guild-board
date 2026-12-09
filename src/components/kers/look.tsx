@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Expression, Mood } from '@guildboard/guildbot'
+import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 
 /**
  * Kers's look, shared by everything that draws him: his mood colours (in
@@ -103,7 +104,7 @@ export function useLookAt(on: boolean): { x: number; y: number } {
   useEffect(() => {
     if (!on) return
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (prefersReducedMotion()) return
     const move = (e: PointerEvent) => {
       cancelAnimationFrame(frame.current)
       frame.current = requestAnimationFrame(() => {

@@ -7,6 +7,7 @@ import { DesktopNavLinks, MobileBottomNav } from "@/components/layout/NavLinks";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { UsernameSetupModal } from "@/components/auth/UsernameSetupModal";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { MotionToggle } from "@/components/ui/MotionToggle";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { GuestBanner } from "@/components/layout/GuestBanner";
@@ -49,6 +50,14 @@ export default async function MainLayout({
       {/* --gb-drawer-w is set while the GuildBot drawer is docked (>=1280px),
           so the page narrows beside it instead of hiding under it. */}
       <div className="min-h-screen bg-parchment flex flex-col overflow-x-hidden xl:pr-[var(--gb-drawer-w,0px)] transition-[padding] duration-300">
+        {/* Skip link (WCAG 2.4.1): the first thing Tab reaches, hidden until
+            then. Lands on <main>, past the banners and the header's nav. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-(--z-toast) focus:inline-flex focus:h-8 focus:items-center focus:rounded-full focus:bg-ink focus:px-3.5 focus:text-footnote focus:font-medium focus:text-parchment"
+        >
+          Skip to content
+        </a>
         <Suspense fallback={null}>
           <UsernameSetupModal />
         </Suspense>
@@ -93,11 +102,12 @@ export default async function MainLayout({
                 </Link>
               )}
               {profile && <NotificationBell />}
+              <MotionToggle />
               <ThemeToggle />
               {isGuest ? (
                 <Link
                   href="/login"
-                  className="press inline-flex items-center h-8 px-3.5 rounded-full bg-ink text-parchment text-[13px] font-medium whitespace-nowrap hover:bg-ink/85 transition-colors"
+                  className="press hit-area relative inline-flex items-center h-8 px-3.5 rounded-full bg-ink text-parchment text-[13px] font-medium whitespace-nowrap hover:bg-ink/85 transition-colors"
                 >
                   Sign in
                 </Link>
@@ -109,7 +119,7 @@ export default async function MainLayout({
         </header>
 
         {/* ─── Main content ─── */}
-        <main className="flex-1 min-w-0 w-full pb-24 md:pb-0">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 min-w-0 w-full pb-24 md:pb-0 focus:outline-none">{children}</main>
 
         {/* ─── Footer ─── */}
         <SiteFooter className="hidden md:block" />

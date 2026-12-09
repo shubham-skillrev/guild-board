@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useId } from 'react'
+import { motion, useReducedMotionConfig } from 'framer-motion'
 import { X } from '@phosphor-icons/react/dist/ssr'
 import { Icon } from '@/components/ui/Icon'
+import { BodyPortal } from '@/components/ui/BodyPortal'
+import { useModalDialog } from '@/components/ui/useModalDialog'
 import { cn } from '@/lib/utils/cn'
 
 /**
@@ -27,22 +29,24 @@ interface SheetProps {
 }
 
 export function Sheet({ title, subtitle, onClose, children, className }: SheetProps) {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotionConfig()
+  // Focus in, Tab trapped, page inert, Escape closes, focus restored.
+  const dialogRef = useModalDialog(onClose)
+  const titleId = useId()
+  const subtitleId = useId()
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
     }
-  }, [onClose])
+  }, [])
 
   return (
+    // Portalled like Modal: a transformed page wrapper would otherwise turn
+    // `fixed` into "fixed to the page", and the page behind can go inert.
+    <BodyPortal>
     <motion.div
       // A blocking task, so it gets a scrim that pushes the page back.
       className="fixed inset-0 z-(--z-scrim) flex items-end sm:items-center justify-center bg-black/35 dark:bg-black/60"
@@ -53,9 +57,11 @@ export function Sheet({ title, subtitle, onClose, children, className }: SheetPr
       transition={{ duration: 0.2 }}
     >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
+        aria-describedby={subtitle ? subtitleId : undefined}
         onClick={e => e.stopPropagation()}
         className={cn(
           'material-raised w-full sm:max-w-lg max-h-[92vh] overflow-y-auto',
@@ -78,14 +84,15 @@ export function Sheet({ title, subtitle, onClose, children, className }: SheetPr
 
         <div className="flex items-start justify-between gap-3 px-(--pad-card) py-3.5 border-b border-separator">
           <div className="min-w-0">
-            <h2 className="text-title-3 text-label">{title}</h2>
-            {subtitle && <p className="text-footnote text-label-3 mt-0.5">{subtitle}</p>}
+            <h2 id={titleId} className="text-title-3 text-label focus:outline-none">{title}</h2>
+            {subtitle && <p id={subtitleId} className="text-footnote text-label-3 mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="press-sm shrink-0 rounded-(--radius-control) p-1.5 text-label-3 hover:text-label hover:bg-fill transition-colors"
+            data-dialog-close
+            className="press-sm hit-area relative shrink-0 rounded-(--radius-control) p-1.5 text-label-3 hover:text-label hover:bg-fill transition-colors"
           >
             <Icon icon={X} size="lg" />
           </button>
@@ -94,5 +101,6 @@ export function Sheet({ title, subtitle, onClose, children, className }: SheetPr
         {children}
       </motion.div>
     </motion.div>
+    </BodyPortal>
   )
 }

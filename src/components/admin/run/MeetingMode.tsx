@@ -105,20 +105,24 @@ export function MeetingMode({ initial }: { initial: MeetingState }) {
       <section aria-labelledby="running-order">
         <h2 id="running-order" className="mb-2 text-footnote font-medium text-ink">Running order <span className="font-normal text-ink-muted">· {agenda.length} slides</span></h2>
         <ol className="grid grid-cols-1 gap-x-6 rounded-(--radius-card) border border-border bg-paper p-2 sm:grid-cols-2 xl:grid-cols-3">
-          {agenda.map((s, i) => (
+          {agenda.map((s, i) => {
+            const on = i === current && (live || rehearsing)
+            // Secondary bits in muted ink rather than at 75% opacity.
+            return (
             <li
               key={s.id}
-              aria-current={i === current && (live || rehearsing) ? 'step' : undefined}
+              aria-current={on ? 'step' : undefined}
               className={cn(
                 'flex items-baseline gap-3 rounded-(--radius-control) px-3 py-2 text-footnote',
-                i === current && (live || rehearsing) ? 'bg-ink text-parchment' : 'text-ink',
+                on ? 'bg-ink text-parchment' : 'text-ink',
               )}
             >
-              <span className="font-mono text-[12px] tabular opacity-75">{String(i + 1).padStart(2, '0')}</span>
+              <span className={cn('font-mono text-[12px] tabular', !on && 'text-ink-muted')}>{String(i + 1).padStart(2, '0')}</span>
               <span className="min-w-0 flex-1 truncate">{slideLabel(s)}</span>
-              <span className="shrink-0 text-[12px] opacity-75">{slideTag(s)}</span>
+              <span className={cn('shrink-0 text-[12px]', !on && 'text-ink-muted')}>{slideTag(s)}</span>
             </li>
-          ))}
+            )
+          })}
         </ol>
       </section>
     </div>
@@ -160,7 +164,7 @@ function Block({ icon, title, text, href, onClick, disabled, primary, pressed }:
   )
   const body = (
     <>
-      <span className={cn('inline-flex size-10 items-center justify-center rounded-full', primary ? 'bg-saffron text-parchment' : 'bg-kinu text-ink')}>
+      <span className={cn('inline-flex size-10 items-center justify-center rounded-full', primary ? 'bg-saffron-fill text-on-saffron' : 'bg-kinu text-ink')}>
         <Icon icon={icon} size="md" weight={primary ? 'fill' : 'regular'} />
       </span>
       <span>
@@ -222,7 +226,7 @@ function NoteList({ state, call }: { state: MeetingState; call: Call }) {
               {n.owner && <span className="text-ink-soft"> · {n.owner}</span>}
               {seg && <span className="block text-meta text-ink-soft">{slideLabel(seg)}</span>}
             </p>
-            <button type="button" aria-label={`Delete note: ${n.text}`} onClick={() => call('delete_note', { id: n.id })} className="press-sm inline-flex size-8 items-center justify-center rounded-full text-ink-soft hover:text-vermillion">
+            <button type="button" aria-label={`Delete note: ${n.text}`} onClick={() => call('delete_note', { id: n.id })} className="press-sm inline-flex size-8 items-center justify-center rounded-full text-ink-soft hover:text-vermillion-text">
               <Icon icon={Trash} size="sm" />
             </button>
           </li>

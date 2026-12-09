@@ -105,9 +105,9 @@ export function TopicCard({
             className={cn(
               pill,
               hasVoted
-                ? 'bg-saffron-light border-saffron/40 text-saffron'
+                ? 'bg-saffron-light border-saffron/40 text-saffron-text'
                 : canVote && !voteDisabled
-                  ? 'border-border text-ink-soft hover:border-saffron/40 hover:text-saffron'
+                  ? 'border-border text-ink-soft hover:border-saffron/40 hover:text-saffron-text'
                   : 'border-border text-ink-muted',
               votePending && 'opacity-60 cursor-wait',
             )}
@@ -170,7 +170,7 @@ export function TopicCardHead({ topic, rank }: { topic: TopicFace; rank?: number
           )}
         </div>
         {!FOCUS_FORMAT && rank !== undefined && (
-          <span className={cn('font-mono text-[12px] tabular-nums pt-0.5', rank <= 3 ? 'text-saffron' : 'text-cha')}>
+          <span className={cn('font-mono text-[12px] tabular-nums pt-0.5', rank <= 3 ? 'text-saffron-text' : 'text-cha')}>
             #{rank}
           </span>
         )}

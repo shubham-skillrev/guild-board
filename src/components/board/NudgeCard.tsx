@@ -50,7 +50,8 @@ export function NudgeCard({ onDone }: { onDone?: () => void } = {}) {
         <p className="mt-1.5 text-footnote leading-relaxed text-ink">{note.body}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => close(note.id)}>Thanks</Button>
-          <button type="button" onClick={() => close(note.id, true)} className="text-meta text-ink-muted hover:text-ink">
+          {/* hit-area: a 44px target around a one-line text button (WCAG 2.5.5). */}
+          <button type="button" onClick={() => close(note.id, true)} className="hit-area relative text-meta text-ink-muted hover:text-ink">
             I’d rather not get these
           </button>
         </div>

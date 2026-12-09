@@ -82,7 +82,7 @@ export function IdeaCard({ idea, canPromote, onPromote, onToggleOpen, onDelete, 
         {isPromoted && (
           <a
             href={`/board/${idea.promoted_topic_id}`}
-            className="press inline-flex items-center h-6.5 px-2.5 pointer-coarse:h-10 pointer-coarse:px-3.5 text-[12px] pointer-coarse:text-footnote font-medium text-saffron hover:underline"
+            className="press inline-flex items-center h-6.5 px-2.5 pointer-coarse:h-10 pointer-coarse:px-3.5 text-[12px] pointer-coarse:text-footnote font-medium text-saffron-text hover:underline"
           >
             View on board
           </a>

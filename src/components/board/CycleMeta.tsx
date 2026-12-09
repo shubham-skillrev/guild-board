@@ -98,12 +98,12 @@ export function CycleStatus({ phase }: { phase: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 h-8 px-3 text-footnote rounded-full whitespace-nowrap ${
-        isOpen ? 'bg-matcha-light text-matcha' : 'bg-indigo-light text-indigo-jp'
+        isOpen ? 'bg-matcha-light text-matcha-text' : 'bg-indigo-light text-indigo-text'
       }`}
     >
       <span
         className={`w-1.5 h-1.5 rounded-full ${
-          isOpen ? 'bg-matcha animate-pulse-soft' : 'bg-indigo-jp'
+          isOpen ? 'bg-matcha motion-safe:animate-pulse-soft' : 'bg-indigo-jp'
         }`}
       />
       {isOpen ? (FOCUS_FORMAT ? 'Open for posts' : 'Open for votes') : 'Discussion mode'}

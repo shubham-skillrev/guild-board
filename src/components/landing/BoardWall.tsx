@@ -54,7 +54,7 @@ function WallCard({ post, className }: { post: (typeof POSTS)[number]; className
           {post.reactions.map(r => {
             const { bg, Glyph } = DISC[r]
             return (
-              <span key={r} className={cn('inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-white ring-2 ring-paper', bg)}>
+              <span key={r} className={cn('inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-white dark:text-parchment ring-2 ring-paper', bg)}>
                 <Glyph size={10} weight="fill" />
               </span>
             )
@@ -96,7 +96,7 @@ export function Marker({ children }: { children: React.ReactNode }) {
         aria-hidden
         viewBox="0 0 120 12"
         preserveAspectRatio="none"
-        className="absolute left-[-4%] bottom-[-0.02em] w-[108%] h-[0.32em] text-saffron/45"
+        className="absolute left-[-4%] bottom-[-0.02em] w-[108%] h-[0.32em] text-saffron-text"
       >
         <path d="M2 8.5 C 28 3, 58 10.5, 86 5.5 S 112 4, 118 6" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
       </svg>

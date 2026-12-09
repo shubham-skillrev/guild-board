@@ -87,7 +87,7 @@ export function PollCard({ poll, onChange }: { poll: TopicPoll; onChange: (next:
                   />
                 )}
                 <span className="relative flex items-center gap-2 px-3 py-2.5">
-                  {mine && <Check className="w-3.5 h-3.5 shrink-0 text-saffron" weight="bold" />}
+                  {mine && <Check className="w-3.5 h-3.5 shrink-0 text-saffron-text" weight="bold" />}
                   <span className={cn('min-w-0 flex-1', mine ? 'text-ink font-medium' : 'text-ink-soft')}>{option.label}</span>
                   {poll.results_visible && (
                     <span className="shrink-0 text-[12px] tabular-nums text-cha">{pct}%</span>
@@ -108,7 +108,7 @@ export function PollCard({ poll, onChange }: { poll: TopicPoll; onChange: (next:
             type="button"
             onClick={() => send('DELETE')}
             disabled={!!pending}
-            className="ml-auto text-cha hover:text-ink transition-colors"
+            className="hit-area relative ml-auto text-cha hover:text-ink transition-colors"
           >
             Take back my vote
           </button>

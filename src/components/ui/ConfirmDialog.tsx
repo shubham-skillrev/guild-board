@@ -45,7 +45,7 @@ export function ConfirmDialog({
             autoFocus
             value={typed}
             onChange={e => setTyped(e.target.value)}
-            className="w-full h-10 px-3 bg-sumi border border-border rounded-(--radius-control) text-footnote text-ink focus:outline-none focus:border-vermillion/50"
+            className="w-full h-10 px-3 bg-sumi border border-control-border rounded-(--radius-control) text-footnote text-ink"
           />
         </label>
         <div className="flex justify-end gap-2">
@@ -53,7 +53,9 @@ export function ConfirmDialog({
           <Button
             type="submit"
             variant="secondary"
-            className="bg-vermillion text-white hover:bg-vermillion/90 hover:text-white"
+            // The deep (light) / pale (dark) text shade as the fill, with the
+            // surface colour as its text: 9.4:1 light, 8.6:1 dark.
+            className="bg-vermillion-text text-paper hover:bg-vermillion-text hover:text-paper"
             disabled={!matches || pending}
           >
             {pending ? 'Working…' : actionLabel}

@@ -34,8 +34,10 @@ const displayFont = Instrument_Serif({
 
 /* Runs before first paint so the page never flashes the wrong theme. An
    explicit choice ("light" / "dark") wins; otherwise the OS decides. The
-   ThemeToggle component writes the same key. */
-const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('gb-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}})()`;
+   ThemeToggle component writes the same key. The in-app "Reduce motion"
+   switch (MotionToggle, key gb-motion) is applied here too, so nothing
+   animates before React loads. */
+const THEME_SCRIPT = `(function(){try{var r=document.documentElement;var t=localStorage.getItem('gb-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;r.classList.toggle('dark',d);r.classList.toggle('reduce-motion',localStorage.getItem('gb-motion')==='reduce')}catch(e){}})()`;
 
 export const metadata: Metadata = {
   // Pages set their own short title; the template keeps the product name on

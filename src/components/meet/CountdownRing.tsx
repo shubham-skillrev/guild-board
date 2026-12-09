@@ -95,7 +95,7 @@ export function CountdownRing({ countdown, size, className }: { countdown: Count
           className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
         />
       </svg>
-      <span aria-hidden className={cn('absolute font-mono font-medium tabular leading-none', text, countdown.timeUp ? 'text-vermillion' : 'text-ink')}>
+      <span aria-hidden className={cn('absolute font-mono font-medium tabular leading-none', text, countdown.timeUp ? 'text-vermillion-text' : 'text-ink')}>
         {clock}
       </span>
     </div>

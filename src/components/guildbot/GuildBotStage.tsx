@@ -10,6 +10,7 @@ import { Kers, type KersState } from '@/components/kers/Kers'
 import { useCursorPlay } from '@/components/kers/useCursorPlay'
 import { GuildBotScene, type Asks, type Scene, type Trick as SceneTrick } from '@/components/guildbot/GuildBotScene'
 import type { Bubble, Chip, Trick } from '@/components/guildbot/useGuildBotLife'
+import { usePopoverDismiss } from '@/components/ui/useModalDialog'
 
 export type Knock = 'idle' | 'knocking' | 'door'
 
@@ -127,12 +128,10 @@ export function GuildBotStage({
   const [choice, setChoice] = useState(false)
   const [panel, setPanel] = useState<{ now: number; max: number } | null>(null)
   const [editingCity, setEditingCity] = useState(false)
-  useEffect(() => {
-    if (!choice && !panel) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setChoice(false); setPanel(null) } }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [choice, panel])
+  // Escape closes either popover (unless something inside handled the key)
+  // and, if focus was in it, puts focus back on him.
+  const popover = useRef<HTMLDivElement>(null)
+  usePopoverDismiss(choice || !!panel, () => { setChoice(false); setPanel(null) }, corner, popover)
   const act = (t: Trick) => { onTrick(t); setPanel(energy()) }
   const [peek, setPeek] = useState(false)
 
@@ -177,14 +176,14 @@ export function GuildBotStage({
               {bubble?.chips && say === bubble.text && (
                 <span className="mt-2 flex flex-wrap gap-1.5">
                   {bubble.chips.map(c => (
-                    <button key={c.label} type="button" onClick={() => onChip(c)} className="press h-7 px-2.5 rounded-full border border-border-strong bg-sumi text-[12px] text-ink hover:bg-kinu">
+                    <button key={c.label} type="button" onClick={() => onChip(c)} className="press hit-area relative h-7 px-2.5 rounded-full border border-border-strong bg-sumi text-[12px] text-ink hover:bg-kinu">
                       {c.label}
                     </button>
                   ))}
                 </span>
               )}
               {bubble && say === bubble.text && (
-                <button type="button" onClick={onDismissBubble} aria-label="Dismiss" className="absolute top-1.5 right-2 text-cha hover:text-ink text-[14px] leading-none">×</button>
+                <button type="button" onClick={onDismissBubble} aria-label="Dismiss" className="hit-area absolute top-0.5 right-0.5 grid size-6 place-items-center rounded-full text-cha hover:text-ink text-[14px] leading-none"><span aria-hidden>×</span></button>
               )}
               <span aria-hidden className={cn('absolute -bottom-1.5 h-3 w-3 rotate-45 border-r border-b border-border-strong bg-paper right-14')} />
             </div>
@@ -227,15 +226,15 @@ export function GuildBotStage({
 
         {/* What do you want? Talk, or something else. */}
         {choice && !open && (
-          <div role="dialog" aria-label="What should Kers do?" className="absolute bottom-full right-2 mb-1 w-[min(16rem,calc(100vw-2rem))] animate-fade-up z-10">
+          <div ref={popover} role="dialog" aria-label="What should Kers do?" className="absolute bottom-full right-2 mb-1 w-[min(16rem,calc(100vw-2rem))] animate-fade-up z-10">
             <div className="relative rounded-2xl border border-border-strong bg-paper px-3.5 py-3 text-[13px] leading-snug text-ink shadow-lg">
               <span className="block text-caption font-semibold text-ink-soft mb-0.5">Kers</span>
               What&apos;ll it be? A chat, or shall I do something?
               <span className="mt-2.5 flex gap-2">
-                <button type="button" autoFocus onClick={e => { setChoice(false); onTalk(e) }} className="press flex-1 h-8 rounded-full bg-ink text-parchment text-[13px] font-medium">
+                <button type="button" autoFocus onClick={e => { setChoice(false); onTalk(e) }} className="press hit-area relative flex-1 h-8 rounded-full bg-ink text-parchment text-[13px] font-medium">
                   Let&apos;s talk
                 </button>
-                <button type="button" onClick={() => { setChoice(false); setPanel(energy()) }} className="press flex-1 h-8 rounded-full border border-border-strong bg-sumi text-[13px] text-ink hover:bg-kinu">
+                <button type="button" onClick={() => { setChoice(false); setPanel(energy()) }} className="press hit-area relative flex-1 h-8 rounded-full border border-border-strong bg-sumi text-[13px] text-ink hover:bg-kinu">
                   Do something
                 </button>
               </span>
@@ -246,16 +245,16 @@ export function GuildBotStage({
 
         {/* His actions: stays open while he performs, until you close it. */}
         {panel && !open && (
-          <div role="dialog" aria-label="Kers's actions" className="absolute bottom-full right-2 mb-1 w-[min(17rem,calc(100vw-1.5rem))] animate-fade-up z-10">
+          <div ref={popover} role="dialog" aria-label="Kers's actions" className="absolute bottom-full right-2 mb-1 w-[min(17rem,calc(100vw-1.5rem))] animate-fade-up z-10">
             <div className="rounded-2xl border border-border-strong bg-paper p-2 shadow-lg text-[13px]">
               <div className="flex items-center gap-2 px-1.5 pt-0.5 pb-1.5">
                 <span className="font-semibold text-ink">Make me do something</span>
-                <span aria-label={`Energy ${panel.now} of ${panel.max}`} title="Energy" className="ml-auto inline-flex gap-0.5">
+                <span role="img" aria-label={`Energy ${panel.now} of ${panel.max}`} title="Energy" className="ml-auto inline-flex gap-0.5">
                   {Array.from({ length: panel.max }, (_, i) => (
                     <span key={i} className={cn('w-1.5 h-3 rounded-sm', i < panel.now ? 'bg-saffron' : 'bg-fill-strong')} />
                   ))}
                 </span>
-                <button type="button" onClick={() => setPanel(null)} aria-label="Close" className="p-1 rounded-full text-cha hover:text-ink hover:bg-kinu/60 leading-none">×</button>
+                <button type="button" onClick={() => setPanel(null)} aria-label="Close" className="hit-area relative grid size-6 place-items-center rounded-full text-cha hover:text-ink hover:bg-kinu/60 leading-none"><span aria-hidden>×</span></button>
               </div>
               {/* What he just said, here instead of over the panel. */}
               {say && (
@@ -278,8 +277,8 @@ export function GuildBotStage({
                     setEditingCity(false)
                   }}
                 >
-                  <input name="city" defaultValue={city ?? ''} autoFocus maxLength={60} placeholder="Your city" aria-label="Your city" className="min-w-0 flex-1 h-8 rounded-md border border-border bg-sumi px-2 text-[13px] text-ink focus:outline-none focus:border-border-strong" />
-                  <button type="submit" className="h-8 px-2 rounded-md text-[13px] text-ink hover:bg-kinu/60">Save</button>
+                  <input name="city" defaultValue={city ?? ''} autoFocus maxLength={60} placeholder="Your city" aria-label="Your city" className="min-w-0 flex-1 h-8 rounded-md border border-control-border bg-sumi px-2 text-[13px] text-ink" />
+                  <button type="submit" className="hit-area relative h-8 px-2 rounded-md text-[13px] text-ink hover:bg-kinu/60">Save</button>
                 </form>
               ) : (
                 <button type="button" onClick={() => setEditingCity(true)} className="mt-1.5 w-full text-left rounded-md px-1.5 h-8 text-ink-soft hover:text-ink hover:bg-kinu/60">
@@ -300,7 +299,7 @@ export function GuildBotStage({
             className={cn('absolute bottom-full mb-1 w-max max-w-[min(12.5rem,calc(100vw-2rem))] md:max-w-56 animate-fade-up')}
             style={{ right: 8 }}
           >
-            <p className="relative rounded-xl border border-border-strong bg-paper pl-2.5 pr-6 py-1.5 text-[11.5px] leading-snug italic text-ink-soft shadow-[0_8px_24px_-6px_rgba(0,0,0,0.35),0_2px_6px_-2px_rgba(0,0,0,0.2)]">
+            <p className="relative rounded-xl border border-border-strong bg-paper pl-2.5 pr-6 py-1.5 text-[12px] leading-snug italic text-ink-soft shadow-[0_8px_24px_-6px_rgba(0,0,0,0.35),0_2px_6px_-2px_rgba(0,0,0,0.2)]">
               {doingHref ? (
                 <Link href={doingHref} className="not-italic font-medium text-ink underline decoration-ink/30 underline-offset-2 hover:decoration-ink">{doing} →</Link>
               ) : doing}
@@ -308,9 +307,9 @@ export function GuildBotStage({
                 type="button"
                 onClick={() => hideDoing(doing)}
                 aria-label="Hide what Kers is doing"
-                className="absolute top-1 right-1.5 not-italic text-[13px] leading-none text-cha hover:text-ink"
+                className="hit-area absolute top-0.5 right-0.5 grid size-6 place-items-center rounded-full not-italic text-[13px] leading-none text-cha hover:text-ink"
               >
-                ×
+                <span aria-hidden>×</span>
               </button>
               <span aria-hidden className={cn('absolute -bottom-[5px] h-2.5 w-2.5 rotate-45 border-r border-b border-border-strong bg-paper right-10')} />
             </p>

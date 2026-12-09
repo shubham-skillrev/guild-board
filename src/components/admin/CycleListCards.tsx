@@ -52,7 +52,7 @@ export function CycleListCards({ cycles }: { cycles: Cycle[] }) {
 
   return (
     <>
-      {error && <p role="alert" className="mb-2 text-footnote text-vermillion">{error}</p>}
+      {error && <p role="alert" className="mb-2 text-footnote text-vermillion-text">{error}</p>}
       <ul className="bg-paper border border-border rounded-(--radius-card) divide-y divide-border">
         {cycles.map(cycle => {
           const status = STATUS[cycle.status]

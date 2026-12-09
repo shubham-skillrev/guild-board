@@ -28,8 +28,9 @@ export function DesktopNavLinks({ role }: NavLinksProps) {
     <nav className="hidden md:flex items-center gap-0.5 text-[13px] font-medium">
       <Link
         href="/board"
+        aria-current={isBoard ? 'page' : undefined}
         className={cn(
-          'px-3 py-2 border-b-2 transition-colors press',
+          'hit-area relative px-3 py-2 border-b-2 transition-colors press',
           isBoard ? 'text-ink border-saffron' : 'text-ink-soft border-transparent hover:text-ink'
         )}
       >
@@ -37,8 +38,9 @@ export function DesktopNavLinks({ role }: NavLinksProps) {
       </Link>
       {!HIDE_BYTES && <Link
         href="/bytes"
+        aria-current={isBytes ? 'page' : undefined}
         className={cn(
-          'relative px-3 py-2 border-b-2 transition-colors press',
+          'hit-area relative px-3 py-2 border-b-2 transition-colors press',
           isBytes ? 'text-ink border-saffron' : 'text-ink-soft border-transparent hover:text-ink'
         )}
       >
@@ -47,16 +49,17 @@ export function DesktopNavLinks({ role }: NavLinksProps) {
             the moment you are on /bytes, so it never sits there while you read
             the thing it is pointing at. */}
         {unseenBytes && !isBytes && (
-          <span
-            aria-label="New digest"
-            className="absolute top-1.5 right-0.5 w-1.5 h-1.5 rounded-full bg-saffron"
-          />
+          <>
+            <span aria-hidden className="absolute top-1.5 right-0.5 w-1.5 h-1.5 rounded-full bg-saffron" />
+            <span className="sr-only">, new digest</span>
+          </>
         )}
       </Link>}
       <Link
         href="/leaderboard"
+        aria-current={isLeaders ? 'page' : undefined}
         className={cn(
-          'px-3 py-2 border-b-2 transition-colors press',
+          'hit-area relative px-3 py-2 border-b-2 transition-colors press',
           isLeaders ? 'text-ink border-saffron' : 'text-ink-soft border-transparent hover:text-ink'
         )}
       >
@@ -65,9 +68,10 @@ export function DesktopNavLinks({ role }: NavLinksProps) {
       {(role === 'admin' || role === 'viewer') && (
         <Link
           href="/admin"
+          aria-current={isAdmin ? 'page' : undefined}
           className={cn(
-            'px-3 py-2 border-b-2 transition-colors press',
-            isAdmin ? 'text-saffron border-saffron' : 'text-saffron/80 border-transparent hover:text-saffron'
+            'hit-area relative px-3 py-2 border-b-2 transition-colors press',
+            isAdmin ? 'text-saffron-text border-saffron' : 'text-saffron-text border-transparent hover:text-saffron-text'
           )}
         >
           {role === 'viewer' ? 'Analytics' : 'Admin'}
@@ -104,61 +108,69 @@ export function MobileBottomNav({ role, username, isGuest }: NavLinksProps) {
       <div className={cn('grid px-2 py-1.5', cols)}>
         <Link
           href="/board"
+          aria-current={isBoard ? 'page' : undefined}
           className={cn(
-            'flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors rounded-(--radius-control) press-sm',
+            'flex flex-col items-center justify-center gap-1 py-1.5 text-[12px] transition-colors rounded-(--radius-control) press-sm',
             isBoard ? 'text-ink bg-kinu/80' : 'text-ink-soft hover:text-ink'
           )}
         >
-          <SquaresFour className="w-4.5 h-4.5" />
+          <SquaresFour aria-hidden className="w-4.5 h-4.5" />
           <span>Board</span>
         </Link>
         {!HIDE_BYTES && (
           <Link
             href="/bytes"
+            aria-current={isBytes ? 'page' : undefined}
             className={cn(
-              'relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors rounded-(--radius-control) press-sm',
+              'relative flex flex-col items-center justify-center gap-1 py-1.5 text-[12px] transition-colors rounded-(--radius-control) press-sm',
               isBytes ? 'text-ink bg-kinu/80' : 'text-ink-soft hover:text-ink'
             )}
           >
-            <Broadcast className="w-4.5 h-4.5" />
+            <Broadcast aria-hidden className="w-4.5 h-4.5" />
             <span>Bytes</span>
             {/* Same "new digest" dot as the desktop nav, dropped while on /bytes. */}
             {unseenBytes && !isBytes && (
-              <span aria-label="New digest" className="absolute top-1.5 right-[calc(50%-14px)] w-1.5 h-1.5 rounded-full bg-saffron" />
+              <>
+                <span aria-hidden className="absolute top-1.5 right-[calc(50%-14px)] w-1.5 h-1.5 rounded-full bg-saffron" />
+                <span className="sr-only">, new digest</span>
+              </>
             )}
           </Link>
         )}
         <Link
           href="/leaderboard"
+          aria-current={isLeaders ? 'page' : undefined}
           className={cn(
-            'flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors rounded-(--radius-control) press-sm',
+            'flex flex-col items-center justify-center gap-1 py-1.5 text-[12px] transition-colors rounded-(--radius-control) press-sm',
             isLeaders ? 'text-ink bg-kinu/80' : 'text-ink-soft hover:text-ink'
           )}
         >
-          <Trophy className="w-4.5 h-4.5" />
+          <Trophy aria-hidden className="w-4.5 h-4.5" />
           <span>Hall</span>
         </Link>
         {(role === 'admin' || role === 'viewer') && (
           <Link
             href="/admin"
+            aria-current={isAdmin ? 'page' : undefined}
             className={cn(
-              'flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors rounded-(--radius-control) press-sm',
-              isAdmin ? 'text-saffron bg-saffron-light/60' : 'text-saffron/80 hover:text-saffron'
+              'flex flex-col items-center justify-center gap-1 py-1.5 text-[12px] transition-colors rounded-(--radius-control) press-sm',
+              isAdmin ? 'text-saffron-text bg-saffron-light/60' : 'text-saffron-text hover:text-saffron-text'
             )}
           >
-            <ShieldCheck className="w-4.5 h-4.5" />
+            <ShieldCheck aria-hidden className="w-4.5 h-4.5" />
             <span>{role === 'viewer' ? 'Analytics' : 'Admin'}</span>
           </Link>
         )}
         {!isGuest && (
           <Link
             href="/profile"
+            aria-current={isProfile ? 'page' : undefined}
             className={cn(
-              'flex flex-col items-center justify-center gap-1 py-1 text-[11px] transition-colors rounded-(--radius-control) press-sm',
+              'flex flex-col items-center justify-center gap-1 py-1 text-[12px] transition-colors rounded-(--radius-control) press-sm',
               isProfile ? 'text-ink bg-kinu/80' : 'text-ink-soft hover:text-ink'
             )}
           >
-            <span className="w-5.5 h-5.5 rounded-full overflow-hidden border border-border-strong">
+            <span aria-hidden className="w-5.5 h-5.5 rounded-full overflow-hidden border border-border-strong">
               <UserAvatar username={username ?? 'user'} size={22} />
             </span>
             <span>You</span>

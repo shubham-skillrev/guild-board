@@ -29,7 +29,7 @@ export function ActionNotes({ notes }: { notes: ActionNote[] }) {
             <span aria-hidden className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rotate-[-2deg] rounded-[3px] bg-kinu/80 shadow-sm" />
             <span className="font-mono text-[11px] text-cha tabular">{String(i + 1).padStart(2, '0')}</span>
             <span className="mt-1 block text-footnote leading-relaxed text-ink">{n.text}</span>
-            <span className="mt-3 inline-flex items-center gap-1 text-meta text-saffron group-hover:underline">
+            <span className="mt-3 inline-flex items-center gap-1 text-meta text-saffron-text group-hover:underline">
               Do it <Icon icon={ArrowRight} size="sm" />
             </span>
           </Link>

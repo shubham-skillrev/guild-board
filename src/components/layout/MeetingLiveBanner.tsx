@@ -27,13 +27,14 @@ export function MeetingLiveBannerView({ slide }: { slide?: string | null }) {
   return (
     <Link
       href="/meet"
-      className="press block w-full bg-saffron text-parchment hover:bg-saffron/90 print:hidden"
-      aria-label={`The guild meeting is live${slide ? `, now on ${slide}` : ''}. Join now`}
+      // Dark ink on the bright saffron (7.2:1). No aria-label: the words on
+      // the banner are its name, so "LIVE … Join now" is what a voice user says.
+      className="press block w-full bg-saffron-fill text-on-saffron hover:bg-saffron-fill-hover print:hidden"
     >
       <span className="mx-auto flex h-10 w-full max-w-7xl items-center gap-2.5 px-5 text-footnote md:px-10">
         <span aria-hidden className="relative flex size-2 shrink-0">
-          <span className="absolute inset-0 rounded-full bg-parchment opacity-70 motion-safe:animate-ping" />
-          <span className="relative size-2 rounded-full bg-parchment" />
+          <span className="absolute inset-0 rounded-full bg-on-saffron opacity-70 motion-safe:animate-ping" />
+          <span className="relative size-2 rounded-full bg-on-saffron" />
         </span>
         <span className="min-w-0 truncate">
           <span className="font-semibold tracking-[0.08em]">LIVE</span>
@@ -42,7 +43,7 @@ export function MeetingLiveBannerView({ slide }: { slide?: string | null }) {
           {slide && (
             <>
               <span aria-hidden className="opacity-70"> · </span>
-              <span className="opacity-90">{slide}</span>
+              <span>{slide}</span>
             </>
           )}
         </span>

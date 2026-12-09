@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
 import { Check, LockSimple } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Input'
@@ -258,7 +258,7 @@ export function SurveyForm({
                 </Button>
               </div>
               {error && (
-                <p role="alert" className="mt-4 rounded-(--radius-control) bg-vermillion-light px-3.5 py-3 text-footnote text-vermillion">
+                <p role="alert" className="mt-4 rounded-(--radius-control) bg-vermillion-light px-3.5 py-3 text-footnote text-vermillion-text">
                   {error}
                 </p>
               )}
@@ -329,7 +329,7 @@ function Rail({ done, busy, sent, closed }: { done: number; busy: boolean; sent:
           'Change your mind later: sending again replaces your answers.',
         ].map((step, i) => (
           <li key={step} className="flex gap-3 text-footnote leading-relaxed text-ink-soft">
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong font-mono text-[10px] text-ink-muted">
+            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong font-mono text-[12px] text-ink-muted">
               {i + 1}
             </span>
             {step}
@@ -384,7 +384,7 @@ function Question({
 
 /** Opens a follow-up field under its question, without a jump. */
 function Reveal({ show, children }: { show: boolean; children: React.ReactNode }) {
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   return (
     <AnimatePresence initial={false}>
       {show && (

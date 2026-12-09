@@ -19,7 +19,7 @@ import type { CycleTheme } from '@/lib/themes'
 
 /** Small section label in the accent colour. */
 export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="eyebrow text-saffron!">{children}</p>
+  return <p className="eyebrow text-saffron-text!">{children}</p>
 }
 
 /** The one italic serif word a heading leans on. */
@@ -163,7 +163,7 @@ export function BetweenSessions({ bytes, isAuthed }: { bytes: LandingByte[]; isA
           </p>
           <Link
             href={isAuthed ? '/bytes' : '/login'}
-            className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink hover:text-saffron transition-colors"
+            className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink hover:text-saffron-text transition-colors"
           >
             Open Bytes <span aria-hidden>→</span>
           </Link>
@@ -179,11 +179,11 @@ export function BetweenSessions({ bytes, isAuthed }: { bytes: LandingByte[]; isA
               >
                 <span className="min-w-0">
                   <span className="block eyebrow">{b.source}</span>
-                  <span className="mt-1.5 block text-[16px] leading-snug text-ink group-hover:text-saffron transition-colors">
+                  <span className="mt-1.5 block text-[16px] leading-snug text-ink group-hover:text-saffron-text transition-colors">
                     {b.title}
                   </span>
                 </span>
-                <span aria-hidden className="text-cha group-hover:text-saffron transition-colors pt-5">↗</span>
+                <span aria-hidden className="text-cha group-hover:text-saffron-text transition-colors pt-5">↗</span>
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
             </li>
