@@ -11,11 +11,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cleanAgenda, type MeetPost, type Meeting, type MeetingState, type Segment } from '@/lib/meeting'
 import { makeSlides, withActivities } from '@/lib/meet/agendaEdit'
+import { agendaConfig } from '@/lib/meet/learn'
 import { MeetMock } from './MeetMock'
 
 export const metadata: Metadata = { title: 'Meeting mock' }
 
-type Row = { segment: string; kind: 'poll' | 'cloud' | 'boss' | 'predict' | 'fill'; prompt: string; options?: string[]; config?: Record<string, unknown> }
+type Row = { segment: string; kind: 'poll' | 'cloud' | 'boss' | 'predict' | 'fill'; prompt: string; options?: string[]; config?: Record<string, unknown>; learn?: unknown }
 
 /** Now, outside render (lint: no impure calls in the component). */
 const clock = () => Date.now()
@@ -37,7 +38,8 @@ export default async function MeetMockPage({ searchParams }: { searchParams: Pro
 
   let agenda: Segment[] = withActivities(
     cleanAgenda(file.agenda),
-    (file.activities ?? []).map(a => ({ segment_id: a.segment, kind: a.kind, prompt: a.prompt, options: a.options ?? [], config: a.config ?? {} })),
+    // `learn` copied into config.learn, as the seed stores it.
+    (file.activities ?? []).map(a => ({ segment_id: a.segment, kind: a.kind, prompt: a.prompt, options: a.options ?? [], config: agendaConfig(a).config })),
   )
   // November predates the v2 Boss Round: add its three stages, each with its reveal, before the wrap.
   if (month === '2026-11') {

@@ -48,6 +48,7 @@ import {
 } from '@/lib/meet/agendaEdit'
 import type { PublicActivity } from '@/lib/meet/activity'
 import { BOSS_PROBLEMS } from '@/lib/meet/boss'
+import { cleanLearn, LEARN_TITLE_MAX, LEARN_URL_MAX, LEARN_WHY_MAX, learnDraft } from '@/lib/meet/learn'
 import { blankCount, bugConfig, CODE_MAX, fillConfig, FIX_MAX, guessConfig, MAX_CHIPS, modeOf, ORDER_LINE_MAX, ORDER_MAX, orderConfig, predictConfig, QUIZ_LABELS, roomKind, rowKind, stageProblem, TOKEN_MAX, UNIT_MAX, WHY_MAX } from '@/lib/meet/bossStages'
 import { activityKeyFor, KIND_LABELS, LIMITS, MEME_FACES, memeSrcOk, sectionsOf, slideKind, type Meeting, type MeetPost, type Meme, type Segment, type SlideActivity } from '@/lib/meeting'
 
@@ -796,10 +797,41 @@ function ActivityFields({ seg, set }: { seg: Segment; set: (p: Partial<Segment>,
           </select>
         </Field>
       )}
+      {(a.kind === 'predict' || a.kind === 'fill' || a.kind === 'boss') && <LearnFields a={a} put={put} />}
       <Field label="Timer" hint={`${formatClock(MIN_DURATION_S * 1000)} to ${formatClock(MAX_DURATION_S * 1000)}. Default for a ${activityName(a).toLowerCase()}: ${formatClock(DEFAULT_DURATION_S[roomKind(a.kind, a.config)] * 1000)}.`}>
         <DurationInput key={seg.duration_s ?? 'default'} value={seg.duration_s} fallback={def} shown={current} onChange={v => set({ duration_s: v }, 'duration')} />
       </Field>
     </div>
+  )
+}
+
+/**
+ * A scored round's learn link (lib/meet/learn.ts): phones that miss it get
+ * the why and the link once it closes, and it joins their reading list.
+ * Optional; saved to the room only when all three are filled and the link
+ * is http(s).
+ */
+function LearnFields({ a, put }: { a: SlideActivity; put: (p: Partial<SlideActivity>, field: string) => void }) {
+  const config = (a.config ?? {}) as Record<string, unknown>
+  const draft = learnDraft(config.learn) ?? { why: '', title: '', url: '' }
+  const set = (p: Partial<typeof draft>, field: string) => {
+    const next = { ...draft, ...p }
+    const { learn: _old, ...rest } = config
+    void _old
+    put({ config: next.why || next.title || next.url ? { ...rest, learn: next } : rest }, field)
+  }
+  const filled = !!(draft.why.trim() || draft.title.trim() || draft.url.trim())
+  const ok = !filled || !!cleanLearn(draft)
+  return (
+    <fieldset className="space-y-2 rounded-(--radius-control) border border-border p-3">
+      <legend className="px-1 text-footnote text-ink-soft">Learn link</legend>
+      <Input aria-label="Learn link title" placeholder="Title" value={draft.title} maxLength={LEARN_TITLE_MAX} onChange={e => set({ title: e.target.value }, 'learnTitle')} className="h-8 py-0" />
+      <Input aria-label="Learn link URL" placeholder="https://" type="url" inputMode="url" value={draft.url} maxLength={LEARN_URL_MAX} spellCheck={false} onChange={e => set({ url: e.target.value }, 'learnUrl')} className="h-8 py-0 font-mono" />
+      <Input aria-label="Why, in one sentence" placeholder="Why, in one sentence" value={draft.why} maxLength={LEARN_WHY_MAX} onChange={e => set({ why: e.target.value }, 'learnWhy')} className="h-8 py-0" />
+      <p className={cn('text-[11px]', ok ? 'text-ink-muted' : 'text-vermillion-text')}>
+        {ok ? 'Optional. Phones that miss it get the why and the link.' : 'Fill all three, with an http(s) link, or it isn’t shown.'}
+      </p>
+    </fieldset>
   )
 }
 

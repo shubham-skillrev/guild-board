@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { rowKind } from '@/lib/meet/bossStages'
 import { durationFor } from '@/lib/meet/timer'
 import { REHEARSE_ROOM } from '@/lib/meet/rehearse'
-import { cleanScoreName, nameKey, PODIUM_TOP, publicTop, sampleParticipants, sampleScores, STANDINGS_TOP, standings, suggestName, type MyScore, type SampleActivity, type Scored } from '@/lib/meet/scoring'
+import { cleanScoreName, learnRounds, nameKey, PODIUM_TOP, publicTop, readingList, readingSlide, sampleParticipants, sampleScores, STANDINGS_TOP, standings, suggestName, type MyScore, type SampleActivity, type Scored } from '@/lib/meet/scoring'
 import { slideKind, type Segment } from '@/lib/meeting'
 import type { PublicActivity } from '@/lib/meet/activity'
 import type { StageScores } from '@/components/meet/Scoreboard'
@@ -39,6 +39,16 @@ function played(agenda: Segment[], acts: Acts, idx: number, mine: Record<string,
   return out
 }
 
+/** The activity rows played before slide `idx` and before the podium (after it, nothing counts), in agenda order. */
+function roundsBefore(agenda: Segment[], acts: Acts, idx: number) {
+  const podium = agenda.map(s => s.slide).lastIndexOf('podium')
+  const end = podium >= 0 ? Math.min(podium, idx) : idx
+  return agenda.slice(0, end).flatMap(s => {
+    const a = acts[s.id]
+    return a && slideKind(s, true) === 'activity' ? [{ id: a.id, kind: rowKind(a.kind), config: a.config, prompt: a.prompt, segment_id: s.id }] : []
+  })
+}
+
 /** A scoreboard slide's sample rows, for the slide editor's preview (no phone). */
 export function sampleStage(agenda: Segment[], acts: Acts, idx: number): StageScores {
   const kind = agenda[idx]?.slide
@@ -68,11 +78,14 @@ export function useRehearsalScores(
     const you = rows.find(r => r.id === YOU)
     const last = closedNow ? lists.get(closedNow)?.find(s => s.participant === YOU) ?? null : null
     const stage: StageScores = { on: true, scores: onBoard ? { top: publicTop(rows, kind === 'podium' ? PODIUM_TOP : STANDINGS_TOP), ranked: rows.length } : null }
+    // After the podium: the preview phone's reading list, from the rounds before it (the server's board counts only those).
+    const reading = readingSlide(agenda, agenda[idx]?.id) ? readingList({ byActivity: new Map([...lists].map(([id, l]) => [id, new Map(l.map(x => [x.participant, x]))])), rounds: learnRounds(roundsBefore(agenda, acts, idx)) }, YOU) : null
     const phone: MyScore = {
       name: me.name,
       offStage: me.offStage,
       last: last && closedNow ? { activityId: closedNow, points: last.points, correct: last.correct, passed: last.badges.includes('passed') } : null,
       rank: onBoard && you ? { rank: you.rank, of: rows.length, points: you.points, passed: you.badges.includes('passed') } : null,
+      ...(reading ? { reading } : {}),
     }
     return { stage, phone }
   }, [on, acts, agenda, idx, mine, closedNow, me, onBoard, kind])

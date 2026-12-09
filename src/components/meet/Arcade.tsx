@@ -63,24 +63,6 @@ export function CoinRow({ share, coin = 20, delay = 0, className }: { share: num
   return <span aria-hidden className={cn('meet-coins meet-coins-in', className)} style={style} />
 }
 
-/** A small pile of coins (the podium's blocks): `n` coins, stacked in rows of shrinking width. Decorative. */
-export function CoinPile({ n, size = 20, className }: { n: number; size?: number; className?: string }) {
-  const rows: number[] = []
-  for (let left = n, w = Math.ceil(Math.sqrt(2 * n)); left > 0; w = Math.max(1, w - 1)) {
-    rows.unshift(Math.min(w, left))
-    left -= Math.min(w, left)
-  }
-  return (
-    <span aria-hidden className={cn('flex flex-col items-center', className)}>
-      {rows.map((w, r) => (
-        <span key={r} className="flex" style={{ marginTop: r ? -size / 4 : 0 }}>
-          {Array.from({ length: w }, (_, k) => <PixelCoin key={k} size={size} spin={false} />)}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 /**
  * Coins popping up and out of a point (a right tile, a verdict): arcade only,
  * none under reduced motion. `fan`: up, or up and to the left (for something
@@ -105,8 +87,8 @@ export function CoinBurst({ count = 8, spread = 120, size = 18, fan = 'up', dela
   )
 }
 
-/** A number counting up to `to` (XP on a phone). Lands at once under reduced motion. */
-export function CountUp({ to, ms = 700 }: { to: number; ms?: number }) {
+/** A number counting up to `to` (XP on a phone, a podium block), `delay` ms after it mounts. Lands at once under reduced motion. */
+export function CountUp({ to, ms = 700, delay = 0 }: { to: number; ms?: number; delay?: number }) {
   const [n, setN] = useState(0)
   const start = useRef<number | null>(null)
   useEffect(() => {
@@ -114,16 +96,38 @@ export function CountUp({ to, ms = 700 }: { to: number; ms?: number }) {
     let raf = 0
     start.current = null
     const step = (now: number) => {
-      if (start.current === null) start.current = now
-      const f = still ? 1 : Math.min(1, (now - start.current) / ms)
+      if (start.current === null) start.current = now + delay
+      const f = still ? 1 : Math.max(0, Math.min(1, (now - start.current) / ms))
       // Stepped, like a score counter: tens at a time, landing exactly.
       setN(f >= 1 ? to : Math.min(to, Math.round((to * f) / 10) * 10))
       if (f < 1) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [to, ms])
+  }, [to, ms, delay])
   return <>{n.toLocaleString('en-US')}</>
+}
+
+/**
+ * A one-shot pop of square pixel confetti, saffron and mint, from a point:
+ * up and out, then a short fall, in sprite steps. Arcade only; none under
+ * reduced motion (globals.css .meet-confetti).
+ */
+export function PixelConfetti({ count = 18, spread = 200, delay = 0, className }: { count?: number; spread?: number; delay?: number; className?: string }) {
+  const bits = Array.from({ length: count }, (_, i) => {
+    const f = i / Math.max(1, count - 1)
+    // A fan 70° either side of straight up, each bit its own distance (stable, so server and client agree).
+    const angle = -Math.PI / 2 + (f - 0.5) * (Math.PI / 1.3)
+    const dist = spread * (0.45 + ((i * 7) % 6) / 10)
+    return { x: Math.round(Math.cos(angle) * dist), y: Math.round(Math.sin(angle) * dist), d: delay + (i % 3) * 60, mint: i % 3 === 1, size: i % 4 === 0 ? 10 : 6 }
+  })
+  return (
+    <span aria-hidden className={cn('meet-arcade-only meet-confetti pointer-events-none absolute', className)}>
+      {bits.map((b, i) => (
+        <span key={i} className={b.mint ? 'bg-[#3FCB98]' : 'bg-saffron-fill'} style={{ width: b.size, height: b.size, '--x': `${b.x}px`, '--y': `${b.y}px`, '--d': `${b.d}ms` } as React.CSSProperties} />
+      ))}
+    </span>
+  )
 }
 
 const MOMENT_TONE: Record<Moment, string> = {

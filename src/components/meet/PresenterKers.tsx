@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KersEyes, KersMotion } from '@/components/kers/Kers'
 import { MeetKers } from '@/components/meet/PixelKers'
-import { KersUpgrade } from '@/components/kers/KersUpgrade'
 import type { KersColour } from '@/components/kers/look'
 import type { Expression } from '@guildboard/guildbot'
 import { cn } from '@/lib/utils/cn'
@@ -107,17 +106,14 @@ export function useKersLine({
 
 /**
  * Kers, small, in the footer's corner. Decorative: his lines are in the
- * answer line. On the podium (`upgrade`), the arcade look's pixel Kers turns
- * into the smooth one, once each time it comes up (kers/KersUpgrade.tsx).
+ * answer line. Pixel in the arcade look, smooth in Classic (MeetKers), on
+ * every slide: the podium hosts its own big pixel Kers (Scoreboard.tsx), so
+ * the screen hides this one there.
  */
-export function PresenterKers({ mood, size = 36, upgrade = false, className }: { mood: KersMood; size?: number; upgrade?: boolean; className?: string }) {
+export function PresenterKers({ mood, size = 36, className }: { mood: KersMood; size?: number; className?: string }) {
   return (
     <div aria-hidden className={cn('relative', className)}>
-      {upgrade ? (
-        <KersUpgrade size={size} expression={mood.expression} colour={mood.colour} motion={mood.motion} special={mood.special} />
-      ) : (
-        <MeetKers size={size} expression={mood.expression} colour={mood.colour} motion={mood.motion} special={mood.special} />
-      )}
+      <MeetKers size={size} expression={mood.expression} colour={mood.colour} motion={mood.motion} special={mood.special} />
     </div>
   )
 }

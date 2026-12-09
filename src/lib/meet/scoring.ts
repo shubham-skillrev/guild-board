@@ -25,6 +25,7 @@
 
 import type { ActivityKind, ActivityRow, RoomKind } from './activity.ts'
 import { quizGrader, roomKind } from './bossStages.ts'
+import { learnOf, shortPrompt, type Learn } from './learn.ts'
 import { isBlocked } from './profanity.ts'
 import { durationFor, totalMs } from './timer.ts'
 
@@ -195,6 +196,16 @@ export interface Board {
   rows: StandingRow[]
   /** Each closed activity's points, by activity id, then participant id. */
   byActivity: Map<string, Map<string, Scored>>
+  /** The scored rounds that count and carry a learn link (lib/meet/learn.ts), in agenda order: for each phone's reading list. */
+  rounds?: LearnRound[]
+}
+
+/** A closed, scored round with a learn link. */
+export interface LearnRound {
+  id: string
+  prompt: string
+  rule: ScoreRule
+  learn: Learn
 }
 
 /**
@@ -204,7 +215,7 @@ export interface Board {
  * duration), graded against the row's own config.
  */
 export function boardFrom(
-  activities: Pick<ActivityRow, 'id' | 'kind' | 'config' | 'status' | 'opened_at' | 'closes_at' | 'segment_id'>[],
+  activities: (Pick<ActivityRow, 'id' | 'kind' | 'config' | 'status' | 'opened_at' | 'closes_at' | 'segment_id'> & { prompt?: string })[],
   participants: Participant[],
   responses: StoredResponse[],
   slides: { id: string; duration_s?: unknown; slide?: unknown }[] = [],
@@ -230,7 +241,58 @@ export function boardFrom(
     lists.push(scored)
     byActivity.set(a.id, new Map(scored.map(x => [x.participant, x])))
   }
-  return { rows: standings(participants, lists), byActivity }
+  return { rows: standings(participants, lists), byActivity, rounds: learnRounds(closed, slides) }
+}
+
+/** The counted rounds that are scored (right or wrong, or the write stage) and carry a valid learn link, in agenda order. */
+export function learnRounds(activities: { id: string; kind: ActivityKind; config: unknown; prompt?: string; segment_id: string }[], slides: { id: string }[] = []): LearnRound[] {
+  const at = (segment: string) => {
+    const i = slides.findIndex(s => s.id === segment)
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const out: { round: LearnRound; at: number }[] = []
+  activities.forEach(a => {
+    const rule = SCORE_RULE[roomKind(a.kind, a.config)] ?? 'took-part'
+    const learn = rule === 'took-part' ? null : learnOf(a.config)
+    if (learn) out.push({ round: { id: a.id, prompt: a.prompt ?? '', rule, learn }, at: at(a.segment_id) })
+  })
+  return out.sort((x, y) => x.at - y.at).map(x => x.round)
+}
+
+/** Whether a participant missed a scored round: a quiz not answered right, the write stage not passed (or no answer at all). */
+export function missedRound(rule: ScoreRule, mine: Scored | null | undefined): boolean {
+  if (!mine) return true
+  return rule === 'code' ? !mine.badges.includes('passed') : mine.correct !== true
+}
+
+/** One row of a phone's reading list: the round, short, and where to learn it. */
+export interface ReadingItem {
+  activityId: string
+  prompt: string
+  title: string
+  url: string
+}
+
+/** This participant's reading list: every counted round with a learn link they missed, in agenda order. */
+export function readingList(board: Pick<Board, 'byActivity' | 'rounds'>, participant: string): ReadingItem[] {
+  return (board.rounds ?? [])
+    .filter(r => missedRound(r.rule, board.byActivity.get(r.id)?.get(participant)))
+    .map(r => ({ activityId: r.id, prompt: shortPrompt(r.prompt), title: r.learn.title, url: r.learn.url }))
+}
+
+/**
+ * Whether `segment` is where phones show their reading list: any slide after
+ * the (last) podium, or the last slide, that isn't an activity or its results.
+ */
+export function readingSlide(agenda: unknown, segment: string | null | undefined): boolean {
+  if (!segment || !Array.isArray(agenda)) return false
+  const slides = agenda as { id?: unknown; slide?: unknown }[]
+  const i = slides.findIndex(s => s?.id === segment)
+  if (i < 0) return false
+  const kind = slides[i].slide
+  if (!kind || kind === 'activity' || kind === 'results' || kind === 'standings' || kind === 'podium') return false
+  const podium = slides.map(s => s?.slide).lastIndexOf('podium')
+  return (podium >= 0 && i > podium) || i === slides.length - 1
 }
 
 /** Scoring is on for this meeting row: migration 052 is applied (the column is there) and it isn't switched off. */
@@ -277,6 +339,8 @@ export interface MyScore {
   last?: { activityId: string; points: number; correct: boolean | null; passed: boolean } | null
   /** On a standings or podium slide: where they stand. */
   rank?: { rank: number; of: number; points: number; passed: boolean } | null
+  /** After the podium (readingSlide): the scored rounds they missed that have a learn link. Empty: all green. */
+  reading?: ReadingItem[] | null
 }
 
 /**

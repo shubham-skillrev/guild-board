@@ -1,6 +1,7 @@
 import type { ActivityKind, RoomState } from '@/lib/meet/activity'
 import { cleanDuration } from './meet/timer.ts'
 import { modeOf } from './meet/bossStages.ts'
+import { learnDraft } from './meet/learn.ts'
 import { isMeetTheme, type MeetTheme } from './meet/theme.ts'
 
 /**
@@ -400,10 +401,19 @@ export function cleanActivity(raw: unknown): SlideActivity | null {
   if (!ACTIVITY_KINDS.includes(r.kind as ActivityKind)) return null
   const kind = r.kind as ActivityKind
   const prompt = str(r.prompt, LIMITS.prompt)
-  const config = r.config && typeof r.config === 'object' && !Array.isArray(r.config) && JSON.stringify(r.config).length <= LIMITS.config ? (r.config as Record<string, unknown>) : null
+  const sent = r.config && typeof r.config === 'object' && !Array.isArray(r.config) && JSON.stringify(r.config).length <= LIMITS.config ? (r.config as Record<string, unknown>) : null
+  // "Learn it" (lib/meet/learn.ts): the editor's draft, each field cut to its limit; only a complete one reaches the room.
+  const config = sent && 'learn' in sent ? withDraft(sent) : sent
   const tiles = hasOptions(kind, config)
   const options = tiles && Array.isArray(r.options) ? r.options.slice(0, LIMITS.options).map(o => (typeof o === 'string' ? o.slice(0, LIMITS.option) : '')) : []
   return { kind, prompt, ...(tiles ? { options } : {}), ...(config && Object.keys(config).length ? { config } : {}) }
+}
+
+/** A config with its `learn` as a draft (or without it, when empty). */
+function withDraft(config: Record<string, unknown>): Record<string, unknown> {
+  const { learn: raw, ...rest } = config
+  const learn = learnDraft(raw)
+  return learn ? { ...rest, learn } : rest
 }
 
 /** Where an uploaded meme lives: the public `meeting-memes` bucket (migration 049). */

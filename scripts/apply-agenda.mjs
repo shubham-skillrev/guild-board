@@ -33,6 +33,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
+// An activity's `learn`, copied into its config as the seed does (Node strips the types).
+import { agendaConfig } from '../src/lib/meet/learn.ts'
 
 // Mirrors lib/meeting.ts.
 const LIMITS = { title: 80, detail: 400, point: 200, opener: 240, points: 3, topics: 3, segments: 60, cue: 120, cards: 6, cardTitle: 120, cardText: 180, source: 60, label: 40, url: 500, section: 40, memeText: 90 }
@@ -219,6 +221,8 @@ async function main() {
     ...(ref.activities ?? []).flatMap(a => checkActivity(a).map(e => `activity "${a.segment}": ${e}`)),
   ]
   if (errors.length) throw new Error(`${file} doesn't fit the agenda shape:\n  ${errors.join('\n  ')}`)
+  // A learn link that isn't valid is left out (the round still runs), and said.
+  for (const a of ref.activities ?? []) if (agendaConfig(a).dropped) console.log(`  note  ${a.segment}: its learn link isn't valid (why ≤ 140, title ≤ 80, an http(s) url), left out`)
 
   const cycle = cycleArg
     ? (await db.from('cycles').select('id, label').eq('id', cycleArg).maybeSingle()).data
@@ -276,7 +280,8 @@ async function main() {
       ...(s.slide ? { slide: s.slide, section: s.section } : {}),
       ...(s.of ? { of: s.of } : {}),
       ...(s.duration_s ? { duration_s: s.duration_s } : {}),
-      ...(act ? { activity: { kind: act.kind, prompt: act.prompt, ...(act.options?.length ? { options: act.options } : {}), ...(act.config ? { config: act.config } : {}) } } : {}),
+      // config with `learn` copied in, as the seed writes the row: the editor's save then sees no change to undo.
+      ...(act ? { activity: { kind: act.kind, prompt: act.prompt, ...(act.options?.length ? { options: act.options } : {}), ...(act.config || act.learn ? { config: agendaConfig(act).config } : {}) } } : {}),
       ...(s.meme ? { meme: s.meme } : {}),
       title: (s.title ?? '').trim(),
       detail: (s.detail ?? '').trim(),

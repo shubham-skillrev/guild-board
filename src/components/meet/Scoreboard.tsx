@@ -1,10 +1,14 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils/cn'
-import { BADGE_LABEL, ordinal, podiumText, pointsLine, pointsText, type MyScore, type RoomScores } from '@/lib/meet/scoring'
-import { CoinBurst, CoinPile, CoinRow, CountUp, PixelCoin } from '@/components/meet/Arcade'
+import { BADGE_LABEL, ordinal, podiumText, pointsLine, pointsText, type MyScore, type PublicStanding, type RoomScores } from '@/lib/meet/scoring'
+import { CoinBurst, CoinRow, CountUp, PixelCoin, PixelConfetti } from '@/components/meet/Arcade'
+import { cueBlip } from '@/components/meet/chiptune'
+import { PixelKers } from '@/components/meet/PixelKers'
+import type { KersMood } from '@/components/meet/PresenterKers'
+import { useReducedMotion } from '@/components/kers/useKersLife'
 
 /**
  * XP on the shared screen and the phone (lib/meet/scoring.ts; the data is
@@ -96,36 +100,109 @@ export function Standings({ data, title, cue, section }: { data: StageScores; ti
 /** The leaderboard's columns: rank, name, the coins, the figure. */
 const ROW_GRID = 'grid max-w-[76rem] grid-cols-[auto_minmax(8rem,20rem)_minmax(0,1fr)_auto] items-center gap-x-8'
 
-/** Per column (2nd, 1st, 3rd): block height, its surface step, its coin pile, when it rises. Third rises first, the winner last. */
-const STEPS = [
-  { h: 'h-[min(36vh,340px)]', bg: 'bg-sumi', coins: 3, delay: 700 },
-  { h: 'h-[min(46vh,430px)]', bg: 'bg-kinu', coins: 6, delay: 1400 },
-  { h: 'h-[min(28vh,260px)]', bg: 'bg-paper', coins: 2, delay: 100 },
-] as const
-/** When the reveal is over (the winner's name has landed). */
-const REVEAL_MS = 2800
+/** Each rank's block height (1st, 2nd, 3rd): room for its numeral, name, XP and mark on a 720px-high screen. */
+const RANK_H = ['min(42vh,400px)', 'min(33vh,310px)', 'min(25vh,236px)'] as const
+const SURFACE = ['bg-kinu', 'bg-sumi', 'bg-paper'] as const
+const rankIdx = (r: PublicStanding) => Math.min(r.rank, 3) - 1
+/**
+ * The reveal (ms from the slide opening): the lowest rank's blocks rise
+ * first, each rank a beat after the last, a held breath before 1st. A block
+ * takes RISE_MS (globals.css .meet-rise, .meet-pod-rise); Kers' leap onto
+ * 1st takes LEAP_MS (.meet-pod-leap-*). About 3 s in all.
+ */
+const FIRST_RISE = 150
+const RISE_GAP = 650
+const HELD_BREATH = 350
+const RISE_MS = 520
+const LEAP_MS = 480
+/** How long Kers cheers before he settles into his idle life. */
+const CHEER_MS = 1600
+/** The host's size: big enough to read from the back, small enough to fit 720px. */
+const HOST = 104
+
+/** When each rank's blocks start to rise, and when 1st has landed. */
+function revealPlan(ranks: number[]) {
+  const order = [...new Set(ranks)].sort((a, b) => b - a)
+  const at = new Map<number, number>()
+  order.forEach((rank, i) => at.set(rank, FIRST_RISE + i * RISE_GAP + (rank === 1 && i > 0 ? HELD_BREATH : 0)))
+  const landed = (at.get(1) ?? FIRST_RISE) + RISE_MS
+  return { at, landed, done: landed + LEAP_MS + 600 }
+}
+
+type HostPhase = 'wait' | 'cheer' | 'rest'
+const HOST_MOOD: Record<HostPhase, KersMood> = {
+  wait: { expression: 'nosy', colour: 'smug', motion: 'idle', special: null },
+  cheer: { expression: 'proud', colour: 'proud', motion: 'hop', special: 'happy' },
+  rest: { expression: 'smug', colour: 'proud', motion: 'idle', special: null },
+}
 
 /**
- * The Podium slide: the top 3, 2-1-3, as three neutral steps (the winner's
- * with a saffron top edge), a small pile of coins on each, the name and XP
- * on the block. Blocks rise third, second, first; coins pop over the winner
- * (the classic look: a small burst). "Skip" (or reduced motion, globals.css)
- * shows it all at once. Announced as one line of text.
+ * The Podium slide: the top 3, 2-1-3, as three steps on a floor line, the
+ * rank's numeral, name and XP on each. Announced as one line of text.
+ *
+ * Arcade: the end-of-round screen. Pixel-built blocks (stepped corners, a
+ * rack-panel texture in neutral steps, a hard shade on the right and bottom,
+ * 1st with the saffron top band) rise out of the floor 3rd, 2nd, then a
+ * breath, then 1st, each with a blip from the presenter's laptop
+ * (chiptune.ts cueBlip) and its XP counting up. Pixel Kers hosts: he waits
+ * on the floor, rides the 2nd block up, leaps onto 1st as it lands and
+ * cheers, then lives his idle life there. One coin shower and one pop of
+ * pixel confetti over 1st. Ties share a rank: same height, rising together.
+ *
+ * Classic: the calm version (soft steps, a small burst; the screen's corner
+ * Kers stays). "Skip" (or reduced motion) shows the end state at once.
  */
 export function Podium({ data, title, cue, section }: { data: StageScores; title: string; cue: string | null; section?: string }) {
   const top = data.scores?.top ?? []
+  const showing = data.on && top.length > 0
+  const reduced = useReducedMotion()
   const [skip, setSkip] = useState(false)
   const [done, setDone] = useState(false)
+  const [phase, setPhase] = useState<HostPhase>('wait')
+  const stage = useRef<HTMLDivElement>(null)
+  const rankKey = top.map(r => r.rank).join(',')
+  const plan = revealPlan(top.map(r => r.rank))
+  const still = skip || reduced
+
+  // Kers' mood: watching, then a cheer as he lands on 1st, then at ease.
   useEffect(() => {
-    const id = setTimeout(() => setDone(true), REVEAL_MS)
-    return () => clearTimeout(id)
-  }, [])
-  const order = [top[1], top[0], top[2]]
+    if (!showing) return
+    const { landed, done: end } = revealPlan(rankKey.split(',').map(Number))
+    const at = still ? 0 : landed + LEAP_MS
+    const ids = [setTimeout(() => setPhase('cheer'), at), setTimeout(() => setPhase('rest'), at + CHEER_MS), setTimeout(() => setDone(true), still ? 0 : end)]
+    return () => ids.forEach(clearTimeout)
+  }, [showing, still, rankKey])
+
+  // A blip as each rank lands, the fanfare for 1st: the presenter's screen only (the editor's preview isn't its stage).
+  useEffect(() => {
+    if (!showing || skip || !stage.current?.closest('[data-stage]')) return
+    if (reduced) {
+      const id = setTimeout(() => cueBlip('fanfare'), 300)
+      return () => clearTimeout(id)
+    }
+    const { at } = revealPlan(rankKey.split(',').map(Number))
+    // The fanfare starts as 1st leaves the floor, so its long note lands with it.
+    const ids = [...at].map(([rank, t]) => setTimeout(() => cueBlip(rank === 1 ? 'fanfare' : rank === 2 ? 'stepUp' : 'step'), rank === 1 ? t + 150 : t + RISE_MS - 60))
+    return () => ids.forEach(clearTimeout)
+  }, [showing, skip, reduced, rankKey])
+
+  const cols = [top[1], top[0], top[2]]
+  const height = (r?: PublicStanding) => (r ? RANK_H[rankIdx(r)] : '0px')
+  // Kers starts on the floor under 2nd (or under 1st, alone) and rides that block up.
+  const ride = top[1] ?? top[0]
+  const vars = {
+    '--pod-gap': '24px',
+    '--pod-hc': height(top[0]),
+    '--pod-hl': height(ride),
+    '--kx': top[1] ? 'calc(-100% - var(--pod-gap))' : '0px',
+    '--ky': top[1] ? 'calc(var(--pod-hc) - var(--pod-hl))' : '0px',
+  } as React.CSSProperties
+  const landed = plan.landed
   return (
     <section aria-label="Podium" className="flex min-h-0 w-full flex-1 flex-col py-2">
       <div className="flex items-start justify-between gap-6">
         <Heading section={section} arcadeLabel="Top contributors" title={title || 'The podium'} cue={cue} />
-        {data.on && top.length > 0 && !skip && !done && (
+        {showing && !skip && !done && (
           <Button variant="ghost" onClick={() => setSkip(true)} className="hit-area relative shrink-0 motion-reduce:hidden">
             Skip
           </Button>
@@ -138,35 +215,57 @@ export function Podium({ data, title, cue, section }: { data: StageScores; title
       ) : (
         <>
           <p className="sr-only" role="status">{podiumText(top)}</p>
-          <div aria-hidden className="mx-auto mt-auto grid w-full max-w-[68rem] grid-cols-3 items-end gap-6">
-            {order.map((r, col) => {
-              const step = STEPS[col]
-              const first = col === 1
-              const delay = skip ? 0 : step.delay
-              if (!r) return <div key={col} />
+          {/* Clipped at the floor: the blocks rise out of it, and a block still below it never makes the stage scroll. */}
+          <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
+          <div ref={stage} aria-hidden className="mx-auto grid w-full max-w-[68rem] grid-cols-3 items-end gap-x-(--pod-gap)" style={vars}>
+            {cols.map((r, col) => {
+              if (!r) return <div key={col} className="row-start-1" style={{ gridColumnStart: col + 1 }} />
+              const i = rankIdx(r)
+              const lead = r.rank === 1
+              const rise = plan.at.get(r.rank) ?? 0
               return (
-                <div key={`${col}:${r.name}`} className={cn('relative flex min-w-0 flex-col items-center', !skip && 'meet-rise')} style={{ animationDelay: `${delay}ms` }}>
-                  {first && !skip && <CoinBurst className="left-1/2 top-4" spread={160} count={12} size={20} delay={delay + 500} />}
-                  {first && !skip && <Burst delay={delay + 850} />}
-                  <CoinPile n={step.coins} size={first ? 24 : 20} className="meet-arcade-only relative z-[1] -mb-1" />
+                <div
+                  key={`${col}:${r.name}`}
+                  className={cn('relative row-start-1 flex min-w-0 flex-col items-center', !skip && 'meet-rise meet-pod-rise')}
+                  style={{ gridColumnStart: col + 1, animationDelay: `${rise}ms` }}
+                >
+                  {col === 1 && !skip && <CoinBurst className="left-1/2 top-0" spread={180} count={14} size={22} delay={landed + 80} />}
+                  {col === 1 && !skip && <PixelConfetti className="left-1/2 top-0" delay={landed + LEAP_MS - 40} />}
+                  {col === 1 && !skip && <Burst delay={landed + 300} />}
                   <div
                     className={cn(
-                      'flex w-full flex-col items-center gap-2 rounded-t-[12px] border border-b-0 border-border-strong px-4 pt-5 text-center',
-                      step.h,
-                      step.bg,
-                      first && 'border-t-4 border-t-saffron',
+                      'meet-pod-block flex w-full flex-col items-center gap-[clamp(2px,0.9vh,10px)] overflow-hidden rounded-t-[12px] border border-b-0 border-border-strong px-4 pt-[clamp(12px,2.6vh,26px)] text-center',
+                      SURFACE[i],
+                      lead && 'is-lead border-t-4 border-t-saffron',
                     )}
+                    style={{ height: height(r) }}
                   >
-                    <span className={cn('hud leading-none', first ? 'text-[clamp(56px,4.4vw,84px)] text-saffron-text' : 'text-[clamp(40px,3vw,56px)] text-ink-soft')}>{ordinal(r.rank)}</span>
-                    <p className={cn('max-w-full truncate text-ink', first ? 'text-[clamp(26px,2vw,40px)] font-semibold tracking-[-0.02em]' : 'text-[clamp(20px,1.5vw,28px)] font-medium')}>{r.name}</p>
-                    <p className={cn('hud inline-flex items-center gap-2 text-ink-soft', first ? 'text-[clamp(22px,1.6vw,30px)]' : 'text-[clamp(18px,1.3vw,24px)]')}><PixelCoin size={first ? 20 : 16} className="meet-arcade-only" />{pointsText(r.points)}</p>
+                    <span className={cn('hud leading-none', lead ? 'text-[clamp(56px,4.6vw,92px)] text-saffron-text' : 'text-[clamp(42px,3.2vw,62px)] text-ink-soft')}>{ordinal(r.rank)}</span>
+                    <p className={cn('meet-pod-name max-w-full truncate text-ink', lead ? 'text-[clamp(26px,2vw,40px)] font-semibold tracking-[-0.02em]' : 'text-[clamp(20px,1.5vw,28px)] font-medium')}>{r.name}</p>
+                    <p className={cn('hud inline-flex items-center gap-2 text-ink-soft', lead ? 'text-[clamp(22px,1.6vw,30px)]' : 'text-[clamp(18px,1.3vw,24px)]')}>
+                      <PixelCoin size={lead ? 22 : 18} className="meet-arcade-only" />
+                      <span className="meet-arcade-only">{skip ? r.points.toLocaleString('en-US') : <CountUp to={r.points} ms={600} delay={rise + 120} />} XP</span>
+                      <span className="meet-classic-only">{pointsText(r.points)}</span>
+                    </p>
                     {r.passed && <PassedBadge />}
                   </div>
                 </div>
               )
             })}
+            {/* The host: stands on the floor, rides `ride` up, leaps onto 1st (a hop in place when alone). */}
+            <div className="meet-arcade-only pointer-events-none col-start-2 row-start-1 self-end" style={{ marginBottom: 'var(--pod-hc)' }}>
+              <div className={cn(!skip && 'meet-pod-ride')} style={{ animationDelay: `${plan.at.get(ride.rank) ?? 0}ms` }}>
+                <div className={cn(!skip && 'meet-pod-leap-x')} style={{ animationDelay: `${landed}ms` }}>
+                  <div className={cn('flex justify-center', !skip && 'meet-pod-leap-y')} style={{ animationDelay: `${landed}ms` }}>
+                    <PixelKers size={HOST} {...HOST_MOOD[phase]} />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div aria-hidden className="mx-auto h-px w-full max-w-[72rem] shrink-0 bg-border-strong" />
+          </div>
+          <div aria-hidden className="meet-classic-only mx-auto h-px w-full max-w-[72rem] shrink-0 bg-border-strong" />
+          <div aria-hidden className="meet-arcade-only meet-pod-floor mx-auto w-full max-w-[72rem] shrink-0" />
         </>
       )}
     </section>
@@ -181,7 +280,7 @@ function Burst({ delay }: { delay: number }) {
     return { x: Math.round(Math.cos(angle) * dist), y: Math.round(Math.sin(angle) * dist), r: (i * 53) % 360, tone: i % 3, d: delay + (i % 5) * 40 }
   })
   return (
-    <span aria-hidden className="meet-classic-only pointer-events-none absolute left-1/2 top-1/2">
+    <span aria-hidden className="meet-classic-only pointer-events-none absolute left-1/2 top-0">
       {bits.map((b, i) => (
         <span
           key={i}

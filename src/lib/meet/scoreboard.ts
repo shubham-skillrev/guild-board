@@ -10,6 +10,8 @@ import {
   missing052,
   PODIUM_TOP,
   publicTop,
+  readingList,
+  readingSlide,
   scoringOn,
   STANDINGS_TOP,
   suggestName,
@@ -86,7 +88,9 @@ export function roomScores(board: Board, slide: 'standings' | 'podium'): RoomSco
 /**
  * This phone's own score: its name and off-stage switch (a name assigned on
  * the first read that finds none), the shown activity's points once it has
- * closed, and on a scoreboard slide its rank. Null before 052.
+ * closed, on a scoreboard slide its rank, and after the podium its reading
+ * list (the scored rounds it missed that have a learn link). All of it only
+ * ever sent to this phone. Null before 052.
  */
 export async function myScore(
   admin: Admin,
@@ -95,6 +99,7 @@ export async function myScore(
   agenda: unknown,
   shown: { id: string; status: string } | null,
   onBoard: boolean,
+  segment: string | null = null,
 ): Promise<MyScore | null> {
   const { data, error } = await admin.from('meeting_participants').select('score_name, off_stage').eq('id', participantId).maybeSingle()
   if (error || !data) {
@@ -104,7 +109,8 @@ export async function myScore(
   const name = (data.score_name as string | null) ?? (await assignName(admin, cycleId, participantId))
   const out: MyScore = { name, offStage: data.off_stage === true }
   const closed = shown?.status === 'closed'
-  if (!closed && !onBoard) return out
+  const reading = readingSlide(agenda, segment)
+  if (!closed && !onBoard && !reading) return out
   const board = await readBoard(admin, cycleId, agenda)
   if (!board) return out
   if (closed && shown) {
@@ -118,6 +124,7 @@ export async function myScore(
     const row = board.rows.find(r => r.id === participantId)
     out.rank = row ? { rank: row.rank, of: board.rows.length, points: row.points, passed: row.badges.includes('passed') } : null
   }
+  if (reading) out.reading = readingList(board, participantId)
   return out
 }
 

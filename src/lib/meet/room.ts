@@ -485,8 +485,9 @@ export async function meetView(admin: Admin, userId: string | null, guestToken: 
     ])
     if (mine) view.mine = mine
     if (voted) view.voted = voted
-    // Points on: this person's name, the shown activity's points once closed, their rank on a scoreboard slide.
-    if (room.scoring) view.score = await myScore(admin, m.cycle.id, p.id, m.row.agenda, room.activity, !!room.scores).catch(() => null)
+    // Points on: this person's name, the shown activity's points once closed, their rank on a scoreboard slide,
+    // and after the podium their own reading list (never in the room's broadcast).
+    if (room.scoring) view.score = await myScore(admin, m.cycle.id, p.id, m.row.agenda, room.activity, !!room.scores, room.segment).catch(() => null)
   }
   return view
 }

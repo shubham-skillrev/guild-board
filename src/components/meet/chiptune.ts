@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
  * The browser lets audio start only after a key or a click, so the first
  * one unlocks it. On by default; M mutes (kept in this browser).
  */
-export type Blip = 'coin' | 'time' | 'shipped' | 'allGreen' | 'fanfare'
+export type Blip = 'coin' | 'time' | 'shipped' | 'allGreen' | 'fanfare' | 'step' | 'stepUp'
 
 /** [frequency Hz, seconds] per note; square waves, the chime a triangle. */
 const TUNES: Record<Blip, [number, number][]> = {
@@ -17,6 +17,9 @@ const TUNES: Record<Blip, [number, number][]> = {
   shipped: [[523, 0.07], [659, 0.07], [784, 0.07], [1047, 0.16]],
   allGreen: [[784, 0.09], [988, 0.09], [1175, 0.09], [1568, 0.3]],
   fanfare: [[523, 0.11], [523, 0.11], [523, 0.11], [698, 0.34], [880, 0.13], [1047, 0.5]],
+  // The podium's 3rd and 2nd blocks landing: a short step up, the second a step higher.
+  step: [[392, 0.06], [523, 0.13]],
+  stepUp: [[523, 0.06], [659, 0.13]],
 }
 const VOLUME = 0.05
 /** At most one coin blip this often, however fast answers land. */
@@ -50,6 +53,18 @@ function play(kind: Blip) {
     osc.stop(at + dur + 0.02)
     at += dur * 0.92
   }
+}
+
+/** A blip asked for by something on the stage (the podium's reveal), heard only where useChiptune is on. */
+const CUE = 'gb-meet-blip'
+
+/**
+ * Ask for a blip from anywhere on the presenter screen, without holding the
+ * sound: the screen's useChiptune plays it (or doesn't: muted, off, a phone
+ * or the remote, where nothing listens).
+ */
+export function cueBlip(kind: Blip) {
+  window.dispatchEvent(new CustomEvent<Blip>(CUE, { detail: kind }))
 }
 
 const KEY = 'gb-meet-sound'
@@ -100,6 +115,12 @@ export function useChiptune(on: boolean) {
     },
     [on, muted],
   )
+  useEffect(() => {
+    if (!on) return
+    const heard = (e: Event) => blip((e as CustomEvent<Blip>).detail)
+    window.addEventListener(CUE, heard)
+    return () => window.removeEventListener(CUE, heard)
+  }, [on, blip])
   const toggle = useCallback(() => {
     try {
       localStorage.setItem(KEY, readMuted() ? 'on' : 'off')

@@ -24,7 +24,8 @@ import type { Reaction } from '@/lib/meet/reactions'
 import { isQuiz } from '@/lib/meet/bossStages'
 import { PhoneRank, type StageScores } from '@/components/meet/Scoreboard'
 import { ScoreName } from '@/components/meet/ScoreName'
-import type { MyScore } from '@/lib/meet/scoring'
+import { readingSlide, type MyScore, type ReadingItem } from '@/lib/meet/scoring'
+import { ReadingList } from '@/components/meet/LearnLink'
 
 /** Without the live channel. With it, a slow poll still catches anything missed. */
 const POLL_MS = 3000
@@ -137,15 +138,19 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
 
   // A new activity (or one reopened) needs this person's answers to it: pull once.
   const shownKey = useRef(roomKey(room))
+  const agendaRef = useRef(view.agenda)
+  useEffect(() => { agendaRef.current = view.agenda })
   const onRoom = useCallback(
     (next: RoomState) => {
-      const key = roomKey(next)
+      // After the podium: this phone's own reading list (only ever in its own view).
+      const reading = !!next.scoring && readingSlide(agendaRef.current, next.segment)
+      const key = roomKey(next) + (reading ? `:read:${next.segment}` : '')
       setView(v => ({ ...v, room: newerRoom(v.room, next) }))
       if (key !== shownKey.current) {
         shownKey.current = key
         // Closed too: the results mark this person's own vote ("you picked").
         // A Standings or Podium slide: this phone's own rank.
-        if (next.activity || !next.live || next.scores) refresh()
+        if (next.activity || !next.live || next.scores || reading) refresh()
       }
     },
     [refresh],
@@ -246,6 +251,10 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
     saveScore({ offStage: on }).then(e => { if (e) toast(e, 'error') })
   }, [saveScore, toast])
   const stageScores: StageScores = { on: !!room?.scoring, scores: room?.scores ?? null }
+  // The reading list stays on this phone after the meeting ends (the room shuts, the links are still worth a tap).
+  const reading = scoring ? score?.reading ?? null : null
+  const [keptReading, setKeptReading] = useState<ReadingItem[] | null>(null)
+  if (reading && reading !== keptReading) setKeptReading(reading)
 
   // The extras (migration 051): reactions are fire-and-forget; a question shows once the room says so.
   const react = useCallback((reaction: Reaction) => { send({ action: 'react', reaction }).catch(() => {}) }, [send])
@@ -289,6 +298,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         ) : (
           <Link href="/board" className="mt-6 inline-block text-[16px] text-ink underline underline-offset-2">Back to the board</Link>
         )}
+        {keptReading && <ReadingList items={keptReading} className="mt-10" />}
       </Notice>
     )
   } else if (!view.ready) {
@@ -420,6 +430,18 @@ function PhoneSlide({
   let main: React.ReactNode
   if (kind === 'standings' || kind === 'podium') {
     main = <PhoneRank final={kind === 'podium'} title={seg.title} data={stageScores} score={score} onOffStage={onOffStage} busy={scoreBusy} />
+  } else if (score?.reading && kind !== 'activity' && kind !== 'results') {
+    // After the podium: this phone's own reading list (the screen has the meme; nothing to watch for).
+    main = (
+      <div className="pt-5">
+        <ReadingList items={score.reading} heading="h1" />
+        {kind === 'text' && last && (
+          <a href={SURVEY_PATH} target="_blank" rel="noopener noreferrer" className="press mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[16px] font-medium text-parchment hover:bg-ink/85">
+            Fill the 2-minute survey
+          </a>
+        )}
+      </div>
+    )
   } else if (kind === 'title' || kind === 'meme' || (kind === 'text' && !last)) {
     // Between activities: nothing to do but look up. The slide's title says where we are.
     main = <WatchScreen title={seg.title || (kind === 'meme' ? '' : sections[here]?.title ?? '')} />

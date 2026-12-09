@@ -28,6 +28,7 @@ import { hasOptions, meetingLive, slideKind, type Meme, type MeetPost, type Segm
 import { optionsOf, type ActivityKind, type ActivityStatus, type PublicActivity } from './activity.ts'
 import { rehearsalOn } from './liveRehearsal.ts'
 import { QUIZ_LABELS, QUIZ_SAMPLES, roomKind, STAGE_LABELS, STAGE_SAMPLES, stageProblem } from './bossStages.ts'
+import { withLearn } from './learn.ts'
 
 /** What `+ Add` offers. */
 export type AddKind = 'poll' | 'cloud' | 'bug' | 'guess' | 'order' | 'boss' | 'topic' | 'text' | 'title' | 'meme' | 'standings' | 'podium'
@@ -276,7 +277,8 @@ export function activityComplete(a: SlideActivity | null | undefined): ActivityF
   const options = raw.filter(Boolean)
   if (tiles && options.length < 2) return null
   if (stageProblem(a.kind, options, a.config)) return null
-  return { kind: a.kind, prompt, options, config: a.config ?? {} }
+  // A half-typed learn link stays in the editor; the room gets a complete one or none (./learn.ts).
+  return { kind: a.kind, prompt, options, config: withLearn(a.config) }
 }
 
 /** JSON with sorted keys, so jsonb's reordering never reads as a change. */

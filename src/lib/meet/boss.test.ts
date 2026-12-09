@@ -29,6 +29,7 @@ const REFERENCE: Record<string, string> = {
   sumEvens: 'function sumEvens(nums) { return nums.filter(n => n % 2 === 0).reduce((a, b) => a + b, 0) }',
   reverseWords: "function reverseWords(s) { return s.split(' ').map(w => [...w].reverse().join('')).join(' ') }",
   isPalindrome: "const isPalindrome = s => { const t = s.toLowerCase().replace(/ /g, ''); return t === [...t].reverse().join('') }",
+  isBalanced: "function isBalanced(s) { const close = { ')': '(', ']': '[', '}': '{' }; const st = []; for (const c of s) { if (close[c]) { if (st.pop() !== close[c]) return false } else st.push(c) } return st.length === 0 }",
 }
 
 const WRONG: Record<string, string[]> = {
@@ -45,10 +46,16 @@ const WRONG: Record<string, string[]> = {
     "function isPalindrome(s) { return s === [...s].reverse().join('') }", // case and spaces count
     "function isPalindrome(s) { const t = s.toLowerCase(); return t === [...t].reverse().join('') }", // spaces count
   ],
+  isBalanced: [
+    "function isBalanced(s) { const n = c => [...s].filter(x => x === c).length; return n('(') === n(')') && n('[') === n(']') && n('{') === n('}') }", // counts per kind
+    "function isBalanced(s) { let d = 0; for (const c of s) { d += '([{'.includes(c) ? 1 : -1; if (d < 0) return false } return d === 0 }", // ignores the kind
+    "function isBalanced(s) { const close = { ')': '(', ']': '[', '}': '{' }; const st = []; for (const c of s) { if (close[c]) { if (st.pop() !== close[c]) return false } else st.push(c) } return true }", // leftover openers
+    "function isBalanced(s) { return s.replace(/\\(\\)|\\[\\]|\\{\\}/g, '') === '' }", // one replace pass
+  ],
 }
 
 test('the problem list matches the spec', () => {
-  assert.deepEqual(BOSS_PROBLEMS.map(p => [p.id, p.fn, p.cases.length]), [[1, 'sumEvens', 6], [2, 'reverseWords', 4], [3, 'isPalindrome', 5]])
+  assert.deepEqual(BOSS_PROBLEMS.map(p => [p.id, p.fn, p.cases.length]), [[1, 'sumEvens', 6], [2, 'reverseWords', 4], [3, 'isPalindrome', 5], [4, 'isBalanced', 8]])
   assert.equal(bossProblem({ problem: 1 })?.fn, 'sumEvens')
   assert.equal(bossProblem({ problem: '3' })?.fn, 'isPalindrome')
   assert.equal(bossProblem({ problem: 9 }), null)

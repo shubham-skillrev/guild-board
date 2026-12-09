@@ -37,6 +37,7 @@
  */
 
 import type { ActivityKind, ActivityStatus, RoomKind } from './activity.ts'
+import { learnOf } from './learn.ts'
 
 export type StageKind = 'predict' | 'fill' | 'boss'
 export const STAGE_KINDS: StageKind[] = ['predict', 'fill', 'boss']
@@ -300,9 +301,17 @@ export function fillChips(cfg: Pick<FillConfig, 'answers' | 'decoys'>, seed: str
  * has closed the right answer is gone: predict keeps its code, fill its code,
  * how many blanks and the chips (shuffled), bug its code, guess its range and
  * unit. Once closed, the answer joins it for the reveal (bug: the line, the
- * fix and why). Any other kind's config is passed as it is.
+ * fix and why), and so does a valid `learn` (./learn.ts). Any other kind's
+ * config is passed as it is, `learn` aside until closed.
  */
 export function publicConfig(kind: RoomKind, raw: unknown, status: ActivityStatus, seed: string): Record<string, unknown> {
+  // "Learn it" (./learn.ts) rides along once closed, like the answer: its why may give the answer away.
+  const learn = status === 'closed' && kind !== 'poll' && kind !== 'cloud' ? learnOf(raw) : null
+  const out = stageConfig(kind, raw, status, seed)
+  return learn ? { ...out, learn } : out
+}
+
+function stageConfig(kind: RoomKind, raw: unknown, status: ActivityStatus, seed: string): Record<string, unknown> {
   const r = objectOf(raw)
   const closed = status === 'closed'
   const k = kind === 'predict' ? roomKind(kind, r) : kind
@@ -326,7 +335,10 @@ export function publicConfig(kind: RoomKind, raw: unknown, status: ActivityStatu
     const c = fillConfig(r)
     return { code: c.code, blanks: blankCount(c.code), chips: fillChips(c, seed), ...(closed ? { answers: c.answers } : {}) }
   }
-  return r
+  // Anything else (the write stage's problem) as it is, but its learn link only once closed (above).
+  const { learn: _learn, ...rest } = r
+  void _learn
+  return rest
 }
 
 /** What a phone reads from a fill stage's public config. */

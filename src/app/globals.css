@@ -1797,10 +1797,77 @@ body {
 @keyframes gb-caret { 50% { opacity: 0; } }
 .meet-caret { animation: gb-caret 900ms steps(1, end) infinite; }
 
+/* The podium, arcade (Scoreboard.tsx Podium): the end-of-round screen.
+   Pixel-built blocks: stepped corners, rack panels (a seam every 40px, a
+   screw each side) in neutral steps, a hard shade inside the right and
+   bottom edges (a drawn shade, not the keycap's edge: they don't press),
+   1st's saffron top band. They rise out of the floor in sprite steps; Kers
+   rides 2nd up and leaps onto 1st. Names in the display face. */
+[data-meet-theme="arcade"] .meet-pod-block {
+  --pod-seam: rgba(0, 0, 0, 0.32);
+  --pod-lip: rgba(230, 240, 234, 0.05);
+  --pod-screw: rgba(230, 240, 234, 0.1);
+  border: 0;
+  border-radius: 0;
+  padding-inline: 28px;
+  clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% 100%, 0 100%);
+  background-image:
+    linear-gradient(to bottom, var(--pod-screw) 0 4px, transparent 4px),
+    linear-gradient(to bottom, var(--pod-screw) 0 4px, transparent 4px),
+    linear-gradient(to bottom, var(--pod-seam) 0 2px, var(--pod-lip) 2px 4px, transparent 4px);
+  background-size: 4px 40px, 4px 40px, 100% 40px;
+  background-position: 12px 18px, calc(100% - 16px) 18px, 0 -2px;
+  background-repeat: repeat-y;
+  box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.42), inset 4px 4px 0 rgba(230, 240, 234, 0.06);
+}
+[data-meet-theme="arcade"] .meet-pod-block.is-lead { border-top: 8px solid var(--color-saffron); }
+[data-meet-theme="arcade"] .meet-pod-name {
+  font-family: var(--meet-display);
+  font-weight: 400;
+  font-synthesis: none;
+  font-size-adjust: ex-height 0.53;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+/* The floor: a 4px line and a dotted row under it. */
+.meet-pod-floor {
+  height: 12px;
+  background:
+    linear-gradient(var(--meet-edge), var(--meet-edge)) 0 0 / 100% 4px no-repeat,
+    linear-gradient(90deg, var(--meet-edge) 0 4px, transparent 4px) 0 8px / 12px 4px repeat-x;
+}
+/* Out of the floor: the block slides up as its clip opens, so only what's above the floor shows. */
+@keyframes gb-pod-rise {
+  from { transform: translateY(100%); clip-path: inset(-100vh -100vw 100% -100vw); }
+  to { transform: none; clip-path: inset(-100vh -100vw 0 -100vw); }
+}
+[data-meet-theme="arcade"] .meet-pod-rise { animation-name: gb-pod-rise; animation-duration: 520ms; animation-timing-function: steps(8, end); }
+/* Kers riding a block up (--pod-hl: its height), then the leap across to 1st (--kx, --ky: where he starts). */
+@keyframes gb-pod-ride { from { transform: translateY(var(--pod-hl)); } to { transform: none; } }
+@keyframes gb-pod-leap-x { from { transform: translateX(var(--kx)); } to { transform: none; } }
+@keyframes gb-pod-leap-y {
+  0% { transform: translateY(var(--ky)); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  45% { transform: translateY(calc(min(var(--ky), 0px) - 64px)); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100% { transform: none; }
+}
+.meet-pod-ride { animation: gb-pod-ride 520ms steps(8, end) both; }
+.meet-pod-leap-x { animation: gb-pod-leap-x 480ms linear both; }
+.meet-pod-leap-y { animation: gb-pod-leap-y 480ms both; }
+/* Pixel confetti (Arcade.tsx PixelConfetti): up and out, then a short fall, in sprite steps. */
+@keyframes gb-pixel-confetti {
+  0% { opacity: 0; transform: translate(0, 0); }
+  8% { opacity: 1; }
+  45% { opacity: 1; transform: translate(var(--x), var(--y)); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 140px)); }
+}
+.meet-confetti > * { position: absolute; left: 0; top: 0; opacity: 0; animation: gb-pixel-confetti 1300ms steps(13, end) var(--d, 0ms) both; }
+
 @media (prefers-reduced-motion: reduce) {
   .meet-coin, .meet-moment, .meet-caret, .meet-coins-in, .meet-rise, [data-meet-theme="arcade"] .meet-xp-pop { animation: none; }
-  .meet-coin-pop { display: none; }
+  .meet-coin-pop, .meet-confetti { display: none; }
+  [data-meet-theme="arcade"] .meet-pod-rise, .meet-pod-ride, .meet-pod-leap-x, .meet-pod-leap-y { animation: none; }
 }
 :root.reduce-motion :is(.meet-coin, .meet-moment, .meet-caret, .meet-coins-in, .meet-rise, [data-meet-theme="arcade"] .meet-xp-pop) { animation: none; }
-:root.reduce-motion .meet-coin-pop { display: none; }
+:root.reduce-motion :is(.meet-coin-pop, .meet-confetti) { display: none; }
+:root.reduce-motion :is([data-meet-theme="arcade"] .meet-pod-rise, .meet-pod-ride, .meet-pod-leap-x, .meet-pod-leap-y) { animation: none; }
 

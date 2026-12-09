@@ -489,13 +489,7 @@ export function PresenterView({
     const off = setTimeout(() => setMoment(null), MOMENT_MS)
     return () => clearTimeout(off)
   }, [moment])
-  // The podium's fanfare, as the winner's block lands.
-  const onPodium = !!seg && slideKind(seg, !!activity) === 'podium' && live && !ended
-  useEffect(() => {
-    if (!onPodium || !arcade) return
-    const id = setTimeout(() => playBlip('fanfare'), 1300)
-    return () => clearTimeout(id)
-  }, [onPodium, arcade, playBlip])
+  // The podium cues its own blips and fanfare as its blocks land (Scoreboard.tsx, chiptune.ts cueBlip).
   // "▸ jolly-otter connected": the first minutes only (the server sends names until something opens). Rehearsal: sample names.
   const onTitle = !!seg && slideKind(seg, !!activity) === 'title'
   const joinNames = rehearsing ? REHEARSE_JOINS : state.room?.joins ?? []
@@ -823,7 +817,8 @@ export function PresenterView({
         ) : (
           <NavArrow label={locked ? 'Close it and go on' : 'Next'} icon={CaretRight} onClick={() => go(idx + 1)} />
         ))}
-        <PresenterKers className={cn('ml-2 shrink-0', kind === 'title' && live && !ended && 'invisible')} mood={kers.mood} size={kind === 'podium' ? 48 : 36} upgrade={kind === 'podium'} />
+        {/* Hidden on the title (it has its own big Kers) and on an arcade podium with names (it hosts its own). */}
+        <PresenterKers className={cn('ml-2 shrink-0', ((kind === 'title' && live && !ended) || (kind === 'podium' && arcade && boardScores.on && !!boardScores.scores?.top.length)) && 'invisible')} mood={kers.mood} size={kind === 'podium' ? 48 : 36} />
       </footer>
 
       {/* The arcade look: a moment's word over the stage (never takes a click), and who just connected. */}

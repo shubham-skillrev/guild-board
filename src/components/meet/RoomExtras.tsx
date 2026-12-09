@@ -171,8 +171,8 @@ export function RoomDock({
             </button>
           ))}
         </div>
-        <span aria-hidden className="mx-2 h-6 w-px bg-border" />
-        <button type="button" onClick={() => setAsking(true)} aria-haspopup="dialog" className="meet-key press-sm inline-flex h-11 items-center gap-2 rounded-full bg-kinu/70 px-4 text-[16px] font-medium text-ink hover:bg-kinu">
+        {/* Ask stands apart at the far edge: reactions are taps, Ask opens a sheet. */}
+        <button type="button" onClick={() => setAsking(true)} aria-haspopup="dialog" className="meet-key press-sm ml-auto inline-flex h-11 items-center gap-2 rounded-full bg-kinu/70 px-4 text-[16px] font-medium text-ink hover:bg-kinu">
           Ask
           {waiting > 0 && <span className="tabular-nums text-ink-muted" aria-label={`${waiting} ${waiting === 1 ? 'question' : 'questions'}`}>{waiting}</span>}
         </button>

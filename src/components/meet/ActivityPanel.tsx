@@ -22,6 +22,8 @@ import { pollVerdictFor, quizVerdictFor } from '@/lib/meet/phoneFun'
 import { bugConfig, fillPublic, gradeGuess, guessConfig, predictPublic, QUIZ_LABELS } from '@/lib/meet/bossStages'
 import { orderPublic } from '@/components/meet/BossStages'
 import { revealPct } from '@/lib/meet/results'
+import { learnOf } from '@/lib/meet/learn'
+import { LearnIt } from '@/components/meet/LearnLink'
 
 export const KIND_NAME: Record<RoomKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank', ...QUIZ_LABELS }
 /** The presenter's close button, by kind. */
@@ -78,11 +80,16 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null, sc
     : isQuiz(a.kind) ? quizVerdictFor(rightFor(a, mineValue), share, a.answered)
     : null
   const sub = isQuiz(a.kind) && a.answered ? `${share}% ${a.kind === 'guess' ? 'got within 10%' : 'got it'}` : null
+  // "Learn it" (lib/meet/learn.ts), once closed: the link when this phone got it wrong or didn't answer, only the why when right.
+  const learn = a.status === 'closed' && (isQuiz(a.kind) || a.kind === 'boss') ? learnOf(a.config) : null
+  const got = a.kind === 'boss' ? !!score?.passed || mineValue?.passed === true : (score?.correct ?? rightFor(a, mineValue)) === true
+  const learnIt = learn && <LearnIt learn={learn} missed={!got} className={a.kind === 'boss' ? 'mt-4' : 'mb-4'} />
   return (
     <section aria-label={`${name} results`}>
       <p className="sr-only">{a.status === 'open' ? 'So far' : 'Results'}: {summary}</p>
       {verdict && <VerdictBanner verdict={verdict} points={score?.points} graded={isQuiz(a.kind)} sub={sub} className="mb-4" />}
       {!verdict && score && a.status === 'closed' && <PointsLine last={score} className="mb-4" />}
+      {a.kind !== 'boss' && learnIt}
       {a.kind === 'poll' && <PollResultTiles activity={a} size="phone" mine={mine} />}
       {a.kind === 'cloud' && <WordCloud activity={a} size="phone" />}
       {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="phone" mine={mineValue} scored={false} /> : <p className="text-[16px] text-ink-muted">The answer shows when time’s up.</p>)}
@@ -94,6 +101,7 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null, sc
           </p>
         </div>
       )}
+      {a.kind === 'boss' && learnIt}
     </section>
   )
 }

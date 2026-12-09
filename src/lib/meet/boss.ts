@@ -92,6 +92,24 @@ export const BOSS_PROBLEMS: BossProblem[] = [
       { args: ['ab'], expected: false },
     ],
   },
+  {
+    id: 4,
+    title: 'Balanced brackets',
+    description: 'Return true if every (, [ and { is closed by the same kind, in the right order. The string holds only brackets; the empty string counts.',
+    fn: 'isBalanced',
+    signature: 'isBalanced(s)',
+    starter: starter('isBalanced(s)'),
+    cases: [
+      { args: ['()[]{}'], expected: true },
+      { args: ['([{}])'], expected: true },
+      { args: [''], expected: true },
+      { args: ['(]'], expected: false },
+      { args: ['([)]'], expected: false },
+      { args: ['(('], expected: false },
+      { args: ['())'], expected: false },
+      { args: ['}{'], expected: false },
+    ],
+  },
 ]
 
 /** The problem an activity's config picks (`{ problem: 1 }`), else null. */

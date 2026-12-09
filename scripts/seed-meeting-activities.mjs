@@ -14,7 +14,8 @@
  *
  * --from takes a month's reference file (docs/agendas/YYYY-MM.json, loaded
  * with scripts/apply-agenda.mjs) and seeds its `activities` instead of the
- * first-run list below. Each names its activity slide by id (`segment`), and
+ * first-run list below, each one's `learn` (if any) copied into
+ * `config.learn` (src/lib/meet/seedItems.ts; an invalid one is left out). Each names its activity slide by id (`segment`), and
  * is stored under that id (meeting_activities.segment_id), one per slide,
  * which is what UNIQUE(cycle_id, segment_id) allows: arriving on the slide
  * opens it (docs/06-meeting-mode.md, "Slides"). Matched by id first; by the
@@ -36,6 +37,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
+// The file's activities as rows, `learn` copied into config.learn (Node strips the types).
+import { seedItems } from '../src/lib/meet/seedItems.ts'
 
 const FIRST_RUN = [
   { kind: 'warmup', activity: 'cloud', prompt: 'One word for your week so far' },
@@ -90,8 +93,9 @@ async function main() {
   let items = FIRST_RUN
   if (fromArg) {
     const file = JSON.parse(readFileSync(fromArg, 'utf8'))
-    const kindOf = new Map((file.agenda ?? []).map(s => [s.id, s.kind]))
-    items = (file.activities ?? []).map(a => ({ segment: a.segment, kind: kindOf.get(a.segment) ?? a.segment, activity: a.kind, prompt: a.prompt, options: a.options, config: a.config }))
+    const seeded = seedItems(file)
+    items = seeded.items
+    for (const id of seeded.dropped) console.log(`  note  ${id}: its learn link isn't valid (why ≤ 140, title ≤ 80, an http(s) url), left out`)
   }
 
   console.log(`${cycle.label}: ${agenda.length} slides${dry ? ' (dry run)' : ''}${fromArg ? `, activities from ${fromArg}` : ''}`)
