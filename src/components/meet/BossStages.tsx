@@ -44,6 +44,9 @@ const TOKEN_CLASS: Record<TokenKind, string> = {
  * characters is kept whole, so a line too long for its box wraps at a space,
  * never after the hyphen in `--soft`.
  */
+/** A fill-the-blank chip: a raised key, so it reads as something to tap (screen and phone look the same). */
+export const CHIP = 'inline-flex items-center justify-center rounded-[14px] border-2 border-ink/15 border-b-[5px] bg-paper font-mono text-ink'
+
 export function Highlighted({ code }: { code: string }) {
   return (
     <>
@@ -120,12 +123,12 @@ export function BlankCode({
           const gap = (
             <span
               className={cn(
-                'mx-0.5 inline-block min-w-[5ch] rounded-[6px] border-b-2 px-1.5 text-center align-baseline leading-[1.35] transition-colors duration-200',
-                t ? (right ? 'border-matcha bg-matcha/[0.14] text-ink' : 'border-ink/40 bg-fill text-ink') : 'border-dashed border-ink/35 text-ink-muted',
-                active === i && !t && 'border-ink/70 bg-fill',
+                'mx-0.5 inline-block min-w-[5ch] rounded-[6px] border-2 px-1.5 text-center align-baseline leading-[1.35] transition-colors duration-200',
+                t ? (right ? 'border-matcha bg-matcha/[0.14] text-ink' : 'border-ink/40 bg-fill text-ink') : 'border-dashed border-ink/40 text-ink-muted',
+                active === i && !t && 'gb-gap-pulse border-solid border-ink bg-paper text-ink',
               )}
             >
-              {t || '?'}
+              {t || (parts.length > 2 ? i + 1 : '?')}
             </span>
           )
           return (
@@ -173,7 +176,7 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
       {f.chips.length > 0 && (
         <ul aria-label="Chips on every phone" className="mt-6 flex flex-wrap gap-3">
           {f.chips.map(c => (
-            <li key={c} className="inline-flex h-11 items-center rounded-full border border-border bg-paper px-5 font-mono text-[clamp(17px,1.1vw,21px)] text-ink-soft">
+            <li key={c} className={cn(CHIP, 'h-14 px-6 text-[clamp(19px,1.25vw,24px)]')}>
               {c}
             </li>
           ))}

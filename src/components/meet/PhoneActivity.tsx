@@ -12,7 +12,7 @@ import { CLOUD_MAX_WORDS, CLOUD_WORD_MAX, type Mine, type PublicActivity } from 
 import { bossProblem, callText, CHEER_GAP_MS, CHEER_MAX, showValue, summarise, type CaseResult } from '@/lib/meet/boss'
 import { fillPublic, predictPublic } from '@/lib/meet/bossStages'
 import { looksLikeCode } from '@/lib/meet/highlight'
-import { BlankCode, CodeBlock } from '@/components/meet/BossStages'
+import { BlankCode, CHIP, CodeBlock } from '@/components/meet/BossStages'
 import { runBoss } from '@/lib/meet/bossRunner'
 import { OptionShape, tileFor } from '@/components/meet/tiles'
 import { CountdownRing, useCountdown, type Countdown } from '@/components/meet/CountdownRing'
@@ -230,14 +230,15 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown, participant
       <StageEyebrow>Fill the blank</StageEyebrow>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       <BlankCode code={f.code} size="phone" filled={shown} onBlank={locked ? undefined : clear} active={locked ? undefined : next} className="mt-4" />
-      <ul aria-label="Chips" className="mt-4 flex flex-wrap gap-2">
+      <ul aria-label="Chips" className="mt-5 grid grid-cols-2 gap-2.5">
         {f.chips.map(c => (
           <li key={c}>
             <button
               type="button"
               disabled={locked || next < 0}
               onClick={() => tap(c)}
-              className="press inline-flex h-11 items-center rounded-full border border-border bg-paper px-4 font-mono text-[15px] text-ink transition-opacity duration-200 disabled:cursor-default disabled:opacity-50"
+              aria-pressed={shown.includes(c)}
+              className={cn(CHIP, 'press h-14 w-full px-3 text-[17px] transition-opacity duration-200 active:border-b-2 disabled:cursor-default disabled:opacity-50', shown.includes(c) && 'border-b-2 opacity-45')}
             >
               {c}
             </button>
@@ -255,9 +256,9 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown, participant
           <p className="text-[15px] font-medium text-ink">{TIMES_UP}</p>
         ) : (
           <>
-            <Button onClick={submit} disabled={!ready || sending}>{sending ? 'Sending…' : 'Submit'}</Button>
+            {ready ? <Button onClick={submit} disabled={sending}>{sending ? 'Sending…' : 'Lock it in'}</Button> : null}
             {shown.some(Boolean) && <Button variant="ghost" icon={ArrowCounterClockwise} onClick={() => setPicks(p => p.map(() => null))}>Clear</Button>}
-            <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={<p className="text-footnote text-ink-muted">{ready ? 'Submit locks it in.' : 'Tap a chip for each gap.'}</p>} /></div>
+            <div className="min-w-0 flex-1"><Hurry countdown={countdown} fallback={ready ? null : <p className="text-[15px] font-medium text-ink">Tap a word for gap {next + 1}</p>} /></div>
           </>
         )}
       </div>

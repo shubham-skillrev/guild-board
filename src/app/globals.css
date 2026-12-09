@@ -1447,3 +1447,12 @@ body {
 :root.reduce-motion {
   .gb-meme-in, .gb-rise, .gb-fade-late, .gb-pop, .gb-drum > *, .gb-lock { animation: none; }
 }
+
+/* Meeting mode, fill the blank: the gap the next chip goes into breathes, so it reads as "fill me". */
+@keyframes gb-gap-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-ink) 28%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-ink) 0%, transparent); }
+}
+.gb-gap-pulse { animation: gb-gap-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gb-gap-pulse { animation: none; } }
+:root.reduce-motion .gb-gap-pulse { animation: none; }
