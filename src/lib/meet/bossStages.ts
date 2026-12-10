@@ -532,8 +532,8 @@ export function stageProblem(kind: ActivityKind, options: string[], config: unkn
     return null
   }
   if (kind === 'predict') {
+    // The code is optional: a plain four-option quiz is a predict stage with no code.
     const c = predictConfig(config)
-    if (!c.code.trim()) return 'Add the code.'
     if (options.length < 2) return 'It needs at least two answers.'
     if (c.answer === null || c.answer >= options.length) return 'Pick the right answer.'
     return null

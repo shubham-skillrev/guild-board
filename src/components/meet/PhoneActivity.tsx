@@ -135,7 +135,7 @@ function PhonePoll({ activity, mine, onMine, post, toast, countdown, code, parti
   return (
     <div>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
-      {quiz && <CodeBlock code={code} size="phone" className="mt-4" />}
+      {quiz && code.trim() && <CodeBlock code={code} size="phone" className="mt-4" />}
       {/* Buttons that press, not radios: one tap locks the vote, so there is
           no moving between options with arrow keys to offer. */}
       <div role="group" aria-label={activity.prompt} className={cn(quiz ? 'mt-4' : 'mt-6', 'grid gap-3', long ? 'grid-cols-1' : 'grid-cols-2')}>

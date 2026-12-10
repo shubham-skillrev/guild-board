@@ -123,7 +123,7 @@
       },
       "prep": {
         "points": [],
-        "opener": "First, a number to guess, from a member’s post.",
+        "opener": "First, a quick quiz, from a member’s post.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -141,7 +141,7 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "duration_s": 45,
-      "cue": "Slide to your guess. Within 10% counts.",
+      "cue": "Pick one on your phone.",
       "prep": {
         "points": [
           "Source: Google, 55 and Deloitte, 30M+ mobile sessions. 45 s."
@@ -164,7 +164,7 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "of": "speed-quiz",
-      "cue": "Higher or lower than you guessed?",
+      "cue": "Did you pick it?",
       "prep": {
         "points": [
           "1 min."
@@ -1164,13 +1164,14 @@
       "segment": "speed-quiz",
       "kind": "predict",
       "prompt": "Mobile pages load 0.1 s faster. Retail conversions rise by…?",
-      "options": [],
+      "options": [
+        "About 0.1%",
+        "About 1%",
+        "About 8%",
+        "About 25%"
+      ],
       "config": {
-        "mode": "guess",
-        "answer": 8.4,
-        "min": 0,
-        "max": 30,
-        "unit": "%"
+        "answer": 2
       },
       "learn": {
         "why": "Across 30M+ mobile sessions, 0.1 s faster on every page lifted retail conversions 8.4% and travel 10.1%.",

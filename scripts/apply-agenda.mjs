@@ -201,7 +201,8 @@ function checkActivity(a) {
   }
   if ((a.kind === 'poll' || (a.kind === 'predict' && !mode)) && (options.length < 2 || options.length > 4)) errs.push('needs 2-4 options')
   if (a.kind === 'predict' && !mode) {
-    if (typeof config.code !== 'string' || !config.code.trim() || config.code.length > 600) errs.push('config.code must be 1-600 characters')
+    // A plain four-option quiz has no code; a "predict the output" one has up to 600 characters.
+    if (config.code !== undefined && (typeof config.code !== 'string' || config.code.length > 600)) errs.push('config.code must be up to 600 characters')
     if (!Number.isInteger(config.answer) || config.answer < 0 || config.answer >= options.length) errs.push('config.answer must be the right option\'s index')
   }
   if (a.kind === 'fill') {

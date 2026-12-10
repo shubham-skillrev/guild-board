@@ -227,6 +227,19 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
   }
   if (a.kind === 'predict') {
     const { code } = predictPublic(a.config)
+    // No code: a plain four-option quiz, the tiles two by two across the stage.
+    if (!code.trim()) {
+      return (
+        <ul className="grid max-w-[96rem] grid-cols-2 gap-4">
+          {a.options.map((o, i) => (
+            <li key={i} className={cn('flex min-h-[clamp(72px,14vh,128px)] items-center gap-6 rounded-[16px] border-2 py-3 pl-4 pr-8', tileFor(i).tile)}>
+              <OptionKey i={i} size="row" />
+              <span className="text-[clamp(26px,2vw,40px)] font-medium leading-snug tracking-[-0.01em] text-ink text-balance">{o}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
     return (
       <div className={cn('grid max-w-[96rem] items-start gap-10', longestLine(code) > 40 ? 'grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]')}>
         <CodeBlock code={code} size="screen" />

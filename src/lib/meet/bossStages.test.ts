@@ -139,7 +139,7 @@ test('a stage is written only once it is complete', () => {
   const p = { kind: 'predict' as const, prompt: 'What prints?', options: ['a', 'b', 'c'], config: { code: 'x', answer: 2 } }
   assert.ok(activityComplete(p))
   assert.equal(activityComplete({ ...p, config: { code: 'x' } }), null)
-  assert.equal(activityComplete({ ...p, config: { code: '', answer: 0 } }), null)
+  assert.ok(activityComplete({ ...p, config: { code: '', answer: 0 } })) // no code: a plain four-option quiz
   assert.equal(activityComplete({ ...p, options: ['a', '', 'c'] }), null) // a gap would move the answer
   const f = { kind: 'fill' as const, prompt: 'Fill it', config: { code: 'a.___()', answers: ['map'], decoys: [] } }
   assert.ok(activityComplete(f))
