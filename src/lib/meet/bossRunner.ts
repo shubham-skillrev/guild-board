@@ -8,7 +8,8 @@ import { BOSS_TEST_MS, judge, timedOut, WORKER_SOURCE, type BossProblem, type Ca
  * the tests one at a time. Each test gets BOSS_TEST_MS: if it doesn't answer
  * by then (an infinite loop, say) the worker is terminate()d, that test is
  * marked timed out, and a fresh worker takes the rest. A syntax error or a
- * missing function fails every test at once and is shown.
+ * missing function fails every test at once and is shown. Python runs the
+ * same way, through lib/meet/bossPyRunner.ts.
  */
 export interface BossRun {
   results: CaseResult[]
@@ -30,8 +31,7 @@ export async function runBoss(code: string, problem: BossProblem, onCase?: (i: n
         worker = null
         results.push(timedOut())
       } else if (reply.kind === 'syntax' || reply.kind === 'missing') {
-        const r = judge(c, reply)
-        return { results: problem.cases.map(() => ({ ok: false })), fatal: r.error ?? 'It didn’t run.' }
+        return { results: problem.cases.map(() => ({ ok: false })), fatal: reply.kind === 'missing' ? `No function called ${problem.fn}.` : reply.error }
       } else {
         results.push(judge(c, reply))
       }
@@ -44,7 +44,8 @@ export async function runBoss(code: string, problem: BossProblem, onCase?: (i: n
   }
 }
 
-function ask(worker: Worker, msg: WorkerAsk): Promise<WorkerReply | 'timeout'> {
+/** One test on a worker: its reply, or 'timeout' after BOSS_TEST_MS (the caller kills the worker). Shared with Python's runner. */
+export function ask(worker: Worker, msg: WorkerAsk): Promise<WorkerReply | 'timeout'> {
   return new Promise(resolve => {
     const done = (r: WorkerReply | 'timeout') => {
       clearTimeout(timer)

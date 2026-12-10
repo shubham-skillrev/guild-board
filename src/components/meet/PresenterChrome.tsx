@@ -153,22 +153,22 @@ export function PresenterMenu({ items, badge, note, open, onOpenChange, classNam
 // ─── Sheets ────────────────────────────────────────────────────────────────
 
 const KEYS: { keys: string; what: string; rehearsal?: boolean }[] = [
-  { keys: '→  PgDn', what: 'Next (closes an open activity)' },
+  { keys: '→  Space', what: 'Next (a slide’s cards come in first)' },
   { keys: '←  PgUp', what: 'Back' },
   { keys: 'C', what: 'Close the open activity' },
   { keys: 'T', what: 'Add 30 seconds' },
+  { keys: 'Enter', what: 'Skip the podium reveal' },
   { keys: 'S', what: 'Spotlight the newest question' },
-  { keys: 'X', what: 'Dismiss it' },
+  { keys: 'X', what: 'Dismiss the newest question' },
   { keys: 'Esc', what: 'Put the spotlit question away' },
-  { keys: 'Q', what: 'All questions' },
-  { keys: 'Click', what: 'A cloud word hides it' },
+  { keys: 'Q', what: 'Open the questions' },
+  { keys: 'Click', what: 'Hide a word in the cloud' },
   { keys: 'F', what: 'Full screen' },
   { keys: 'P', what: 'Notes', rehearsal: true },
   { keys: 'M', what: 'Sound on or off' },
   { keys: 'V', what: 'Phone preview', rehearsal: true },
   { keys: 'E', what: 'Edit slides', rehearsal: true },
-  { keys: '?', what: 'This list' },
-  { keys: 'Esc', what: 'Leave' },
+  { keys: '?', what: 'Show these shortcuts' },
 ]
 
 export function ShortcutsSheet({ rehearsing, onClose, onTour }: { rehearsing: boolean; onClose: () => void; onTour: () => void }) {
@@ -194,7 +194,7 @@ export const REMOTE_PATH = '/meet/present'
 
 export function RemoteSheet({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title="Phone remote" subtitle="Scan, sign in as you: notes, Next and Back in your hand." onClose={onClose} className="bg-paper! backdrop-blur-none! sm:max-w-sm">
+    <Sheet title="Phone remote" subtitle="Scan and sign in: your notes, Next and Back, in your hand." onClose={onClose} className="bg-paper! backdrop-blur-none! sm:max-w-sm">
       <div className="flex justify-center px-(--pad-card) py-6">
         <JoinQr path={REMOTE_PATH} size={200} />
       </div>

@@ -18,14 +18,14 @@ test('withOthersLine', () => {
 test('hurryLine only in the last ten seconds', () => {
   assert.equal(hurryLine(30_000), null)
   assert.equal(hurryLine(0), null)
-  assert.equal(hurryLine(9_200), '10 seconds left. Tap something!')
-  assert.equal(hurryLine(2_500), '3… tap anything!')
+  assert.equal(hurryLine(9_200), '10 seconds left')
+  assert.equal(hurryLine(2_500), '3… lock one in')
 })
 
 test('quizVerdictFor', () => {
   assert.deepEqual(quizVerdictFor(true, 38, 20), { tone: 'right', line: 'Nailed it. Only 38% did.' })
-  assert.equal(quizVerdictFor(false, 30, 20).line, 'Nope. You and 70% of the room.')
-  assert.equal(quizVerdictFor(false, 80, 20).line, 'Nope. 80% saw it coming. Next one’s yours.')
+  assert.equal(quizVerdictFor(false, 30, 20).line, 'Not quite. You and 70% of the room.')
+  assert.equal(quizVerdictFor(false, 80, 20).line, 'Not quite. 80% saw it coming. Next one’s yours.')
   assert.equal(quizVerdictFor(null, 50, 20).tone, 'none')
 })
 

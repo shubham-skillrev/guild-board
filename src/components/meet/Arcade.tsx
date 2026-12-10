@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils/cn'
-import { MOMENT_WORDS, type Moment } from '@/lib/meet/moments'
+import { momentWord, type Moment } from '@/lib/meet/moments'
 
 /**
  * The arcade look's small parts (lib/meet/theme.ts, globals.css "arcade
@@ -136,11 +136,16 @@ const MOMENT_TONE: Record<Moment, string> = {
   allGreen: 'text-matcha-text',
 }
 
-/** One moment's word over the stage, for a beat (the screen unmounts it after MOMENT_MS). Never takes a click. */
+/** How many times each moment has flashed on this screen: the next flash takes the next word. */
+const flashed: Record<Moment, number> = { time: 0, shipped: 0, allGreen: 0 }
+
+/** One moment's word over the stage, for a beat (the screen remounts it per moment and unmounts it after MOMENT_MS). Never takes a click. */
 export function MomentFlash({ moment, className }: { moment: Moment; className?: string }) {
+  // Picked once per mount; Strict Mode's double call only skips a word in dev.
+  const [word] = useState(() => momentWord(moment, flashed[moment]++))
   return (
     <div aria-hidden className={cn('pointer-events-none fixed inset-0 grid place-items-center', className)}>
-      <p className={cn('meet-moment hud text-[clamp(64px,10vw,168px)] font-bold leading-none', MOMENT_TONE[moment])}>{MOMENT_WORDS[moment]}</p>
+      <p className={cn('meet-moment hud text-[clamp(64px,10vw,168px)] font-bold leading-none', MOMENT_TONE[moment])}>{word}</p>
     </div>
   )
 }

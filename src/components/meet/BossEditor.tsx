@@ -5,13 +5,15 @@ import { EditorState, Compartment } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, drawSelection, highlightActiveLine, placeholder as cmPlaceholder } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { bracketMatching, HighlightStyle, indentOnInput, indentService, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { javascript } from '@codemirror/lang-javascript'
 import { tags as t } from '@lezer/highlight'
+import type { BossLang } from '@/lib/meet/boss'
 
 /**
- * The Boss Round's code editor: CodeMirror 6 with JavaScript highlighting,
- * the same on a phone and a laptop. Loaded only when a Boss Round is on
+ * The Boss Round's code editor: CodeMirror 6 with JavaScript or Python
+ * highlighting (`lang`, fixed per mount: the page keys it by language, so
+ * each language keeps its own undo history), the same on a phone and a laptop. Loaded only when a Boss Round is on
  * screen (PhoneActivity imports it lazily and shows a plain textarea until
  * it's here, or if it fails to load). The code never leaves the browser:
  * this only edits; PhoneActivity keeps it in localStorage and runs it.
@@ -32,6 +34,68 @@ const highlight = HighlightStyle.define([
   { tag: [t.operator, t.punctuation, t.bracket], color: 'var(--color-ink-soft)' },
   { tag: t.propertyName, color: 'var(--color-ink)' },
 ])
+
+/**
+ * Python, small and dependency-free: keywords, strings (triple-quoted across
+ * lines too), numbers and comments; four-space indents, one more after a
+ * line ending in a colon.
+ */
+const PY_KEYWORDS = new Set('and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '))
+const PY_ATOMS = new Set(['True', 'False', 'None'])
+const TRIPLE = /^[rRbBuUfF]{0,2}("""|''')/
+const QUOTE = /^[rRbBuUfF]{0,2}(["'])/
+const pythonLanguage = StreamLanguage.define<{ triple: string | null }>({
+  name: 'python',
+  startState: () => ({ triple: null }),
+  token(stream, state) {
+    const closeTriple = (q: string) => {
+      while (!stream.eol()) {
+        if (stream.match(q)) { state.triple = null; return }
+        stream.next()
+      }
+    }
+    if (state.triple) { closeTriple(state.triple); return 'string' }
+    if (stream.eatSpace()) return null
+    if (stream.peek() === '#') { stream.skipToEnd(); return 'comment' }
+    const triple = stream.match(TRIPLE) as RegExpMatchArray | null
+    if (triple) { state.triple = triple[1]; closeTriple(triple[1]); return 'string' }
+    const quote = stream.match(QUOTE) as RegExpMatchArray | null
+    if (quote) {
+      let escaped = false
+      while (!stream.eol()) {
+        const c = stream.next()
+        if (escaped) escaped = false
+        else if (c === '\\') escaped = true
+        else if (c === quote[1]) break
+      }
+      return 'string'
+    }
+    if (stream.match(/^(?:0[xob][\da-f_]+|\d[\d_]*(?:\.\d*)?(?:e[+-]?\d+)?|\.\d+)j?/i)) return 'number'
+    if (stream.match(/^[A-Za-z_]\w*/)) {
+      const w = stream.current()
+      if (PY_KEYWORDS.has(w)) return 'keyword'
+      if (PY_ATOMS.has(w)) return 'atom'
+      return /^\s*\(/.test(stream.string.slice(stream.pos)) ? 'variableName.function' : 'variableName'
+    }
+    if (stream.match(/^[-+*/%=<>!&|^~@]+/)) return 'operator'
+    stream.next()
+    return 'punctuation'
+  },
+  languageData: { commentTokens: { line: '#' } },
+})
+/** Enter after `if x:` indents one more; otherwise the new line keeps the last one's indent. */
+const pythonIndent = indentService.of((cx, pos) => {
+  if (cx.simulatedBreak !== pos) return null
+  const before = cx.lineAt(pos, -1)
+  const text = before.text.slice(0, pos - before.from)
+  const indent = /^\s*/.exec(text)![0].replace(/\t/g, '    ').length
+  return /:\s*(#.*)?$/.test(text) ? indent + cx.unit : indent
+})
+
+const LANG = {
+  js: { extensions: () => [javascript(), indentUnit.of('  '), EditorState.tabSize.of(2)], placeholder: 'function isBalanced(s) { … }' },
+  py: { extensions: () => [pythonLanguage, pythonIndent, indentUnit.of('    '), EditorState.tabSize.of(4)], placeholder: 'def is_balanced(s): …' },
+} as const
 
 const theme = EditorView.theme({
   '&': {
@@ -69,7 +133,10 @@ export function BossEditor({
   readOnly = false,
   label,
   describedBy,
+  lang = 'js',
 }: {
+  /** Fixed for the editor's life: key the editor by it. */
+  lang?: BossLang
   value: string
   onChange: (next: string) => void
   readOnly?: boolean
@@ -97,13 +164,11 @@ export function BossEditor({
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
-          indentUnit.of('  '),
-          EditorState.tabSize.of(2),
           EditorView.lineWrapping,
-          javascript(),
+          LANG[lang].extensions(),
           syntaxHighlighting(highlight),
           theme,
-          cmPlaceholder('function sumEvens(nums) { … }'),
+          cmPlaceholder(LANG[lang].placeholder),
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           ro.current.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
           EditorView.contentAttributes.of({

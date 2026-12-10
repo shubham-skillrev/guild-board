@@ -175,6 +175,14 @@ export interface Segment {
   prep?: Prep | null
   /** Meeting mode's look, set from the presenter's Menu; on the first slide only (lib/meet/theme.ts). */
   look?: MeetTheme
+  /** How far the shown slide has built (lib/meet/builds.ts): on the first slide only, like `look`. */
+  build?: SlideBuild
+}
+
+/** A content slide's build: which slide, and how many of its pieces are on the shared screen. */
+export interface SlideBuild {
+  segment: string
+  step: number
 }
 
 export interface Note {
@@ -385,8 +393,18 @@ export function cleanAgenda(raw: unknown): Segment[] {
       ...(Array.isArray(r.cards) ? { cards: cleanCards(r.cards) } : {}),
       prep: cleanPrep(r.prep),
       ...(isMeetTheme(r.look) ? { look: r.look } : {}),
+      ...(i === 0 && cleanSlideBuild(r.build) ? { build: cleanSlideBuild(r.build)! } : {}),
     }
   })
+}
+
+/** A stored build as it may be kept (lib/meet/builds.ts cleanBuild, kept here so this file imports nothing back). */
+function cleanSlideBuild(raw: unknown): SlideBuild | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const r = raw as Record<string, unknown>
+  const segment = typeof r.segment === 'string' ? r.segment.trim().slice(0, 40) : ''
+  const step = Number(r.step)
+  return segment && Number.isInteger(step) && step >= 0 && step <= 30 ? { segment, step } : null
 }
 
 /**

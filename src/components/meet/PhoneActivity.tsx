@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Check, X } from '@phosphor-icons/react/dist/ssr'
 import { MeetKers } from '@/components/meet/PixelKers'
 import { Button } from '@/components/ui/Button'
@@ -9,11 +9,12 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils/cn'
 import { CLOUD_MAX_WORDS, CLOUD_WORD_MAX, type Mine, type PublicActivity } from '@/lib/meet/activity'
-import { bossProblem, callText, CHEER_GAP_MS, CHEER_MAX, showValue, summarise, type CaseResult } from '@/lib/meet/boss'
+import { BOSS_LANGS, bossProblem, callText, CHEER_GAP_MS, CHEER_MAX, isBossLang, showValue, summarise, type BossLang, type CaseResult } from '@/lib/meet/boss'
 import { bugConfig, fillPublic, formatGuess, guessConfig, numberOf, predictPublic } from '@/lib/meet/bossStages'
 import { looksLikeCode } from '@/lib/meet/highlight'
 import { BlankCode, BugLines, CHIP, CodeBlock, orderPublic, PieceRow, rowsFit } from '@/components/meet/BossStages'
 import { runBoss } from '@/lib/meet/bossRunner'
+import { loadPython, onPyState, PY_FAILED, pyState, runPython, type PyState } from '@/lib/meet/bossPyRunner'
 import { OptionKey, OptionShape, tileFor } from '@/components/meet/tiles'
 import { CountdownRing, useCountdown, type Countdown } from '@/components/meet/CountdownRing'
 import { buzz, Hurry, LockBurst, LockedIn } from '@/components/meet/PhoneFun'
@@ -352,12 +353,13 @@ function PhoneOrder({ activity, mine, onMine, post, toast, countdown, participan
     <div>
       <Prompt countdown={countdown}>{activity.prompt}</Prompt>
       <div className="@container mt-4 min-w-0">
-        <ol aria-label="Your order" className="space-y-2 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
+        {/* While the pool is there, the slots stay in view (sticky) as the pool scrolls under them: a small phone can't show both. */}
+        <ol aria-label="Your order" className={cn('space-y-1.5 font-mono leading-[1.45] text-ink [tab-size:2]', !saved && 'sticky top-0 z-10 -mx-1 border-b border-border bg-parchment px-1 py-2')} style={style}>
           {Array.from({ length: o.count }, (_, k) => {
             const t = shown[k]
             if (t === undefined) {
               return (
-                <li key={k} className="flex h-9 items-center gap-2 rounded-[8px] border-2 border-dashed border-ink/25 px-3">
+                <li key={k} className="flex h-8 items-center gap-2 rounded-[8px] border-2 border-dashed border-ink/25 px-3">
                   <span aria-hidden className={cn('w-[2ch] text-right tabular', k === shown.length ? 'font-semibold text-ink' : 'text-ink-muted')}>{k + 1}</span>
                   <span className="sr-only">Line {k + 1}: empty</span>
                 </li>
@@ -377,7 +379,7 @@ function PhoneOrder({ activity, mine, onMine, post, toast, countdown, participan
           })}
         </ol>
         {!saved && (
-          <ul aria-label="Lines to place" className="mt-4 space-y-2 font-mono leading-[1.5] text-ink [tab-size:2]" style={style}>
+          <ul aria-label="Lines to place" className="mt-3 space-y-2 font-mono leading-[1.45] text-ink [tab-size:2]" style={style}>
             {pool.map(({ p, i }) => (
               <li key={i}>
                 <button type="button" disabled={locked || full} onClick={() => put(i)} aria-label={`${p.trim()}. Tap to place it.`} className="press-sm block w-full transition-opacity duration-200 disabled:cursor-default disabled:opacity-55">
@@ -453,7 +455,8 @@ function PhoneFill({ activity, mine, onMine, post, toast, countdown, participant
               disabled={locked || next < 0}
               onClick={() => tap(c)}
               aria-pressed={shown.includes(c)}
-              className={cn(CHIP, 'press h-14 w-full px-3 text-[17px] transition-opacity duration-200 active:border-b-2 disabled:cursor-default disabled:opacity-50', shown.includes(c) && 'border-b-2 opacity-45')}
+              // A one-character chip (-, +, *, =) is set larger, so it reads at a glance.
+              className={cn(CHIP, 'press h-14 w-full px-3 transition-opacity duration-200 active:border-b-2 disabled:cursor-default disabled:opacity-50', c.trim().length === 1 ? 'text-[26px] font-medium' : 'text-[17px]', shown.includes(c) && 'border-b-2 opacity-45')}
             >
               {c}
             </button>
@@ -559,9 +562,11 @@ function PhoneCloud({ activity, mine, onMine, post, toast, countdown, participan
 }
 
 /**
- * Kers' Boss Round: the problem, one editor (BossEditor, CodeMirror with
- * JavaScript highlighting, the same on a phone and a laptop; a plain
- * textarea while it loads) and "Run tests". Read-only once closed or once its countdown is out: it runs until then,
+ * Kers' Boss Round: the problem, a JavaScript | Python picker (remembered
+ * on this device; Python loads Pyodide on demand, lib/meet/bossPyRunner.ts,
+ * and offers JavaScript if it can't), one editor (BossEditor, CodeMirror,
+ * the same on a phone and a laptop; a plain textarea while it loads) and
+ * "Run tests". Each language keeps its own draft. Read-only once closed or once its countdown is out: it runs until then,
  * and then this person sees "Watch the screen" for Kers' verdict. The
  * tests run in a Web Worker on this device (lib/meet/bossRunner.ts); each
  * run's result replaces the last one on the screen. The code stays here (and
@@ -624,13 +629,22 @@ function PhoneWatch({ activity, mine, onMine, post, toast, countdown, onCode }: 
   )
 }
 
+/** The language picked last on this device (the write stage remembers it). */
+const LANG_KEY = 'gb-boss-lang'
+const PY_IDLE: PyState = { status: 'idle' }
+const pyFailed = new Set<string>(Object.values(PY_FAILED))
+
 function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps) {
   const problem = bossProblem(activity.config)
-  const storeKey = `gb-boss:${activity.id}`
-  const [code, setCode] = useState(problem?.starter ?? '')
+  // Each language keeps its own draft; JavaScript's under the key it always had, so a refresh keeps it.
+  const draftKey = (l: BossLang) => (l === 'js' ? `gb-boss:${activity.id}` : `gb-boss:${activity.id}:${l}`)
+  const [lang, setLang] = useState<BossLang>('js')
+  const [drafts, setDrafts] = useState<Record<BossLang, string>>(() => ({ js: problem?.starter.js ?? '', py: problem?.starter.py ?? '' }))
+  const code = drafts[lang]
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState<CaseResult[] | null>(null)
   const [fatal, setFatal] = useState<string | null>(null)
+  const py = useSyncExternalStore(onPyState, pyState, () => PY_IDLE)
   const escaped = useRef(false)
   // The first edit tells the room this person is coding (the screen's "N coding"), once.
   const told = useRef(false)
@@ -643,16 +657,24 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
     return () => { on = false }
   }, [])
 
-  // Their code survives a refresh.
+  // Their code and their language survive a refresh.
   useEffect(() => {
     const id = setTimeout(() => {
       try {
-        const saved = localStorage.getItem(storeKey)
-        if (saved) setCode(saved)
+        const saved = localStorage.getItem(LANG_KEY)
+        if (isBossLang(saved)) setLang(saved)
+        const js = localStorage.getItem(`gb-boss:${activity.id}`)
+        const pyDraft = localStorage.getItem(`gb-boss:${activity.id}:py`)
+        setDrafts(d => ({ js: js || d.js, py: pyDraft || d.py }))
       } catch {}
     }, 0)
     return () => clearTimeout(id)
-  }, [storeKey])
+  }, [activity.id])
+
+  // Python loads once it's picked (and again after a test hung it); a failure waits for "Try again".
+  useEffect(() => {
+    if (lang === 'py' && py.status === 'idle') loadPython().catch(() => {})
+  }, [lang, py.status])
 
   if (!problem) return <p className="m-auto py-10 text-center text-[16px] text-ink-muted">Kers forgot to pick a problem. Watch the screen.</p>
 
@@ -661,14 +683,24 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
   const sent = last && typeof last.tests === 'number' ? { tests: last.tests as number, of: Number(last.of), passed: last.passed === true } : null
 
   const edit = (next: string) => {
-    setCode(next)
+    setDrafts(d => ({ ...d, [lang]: next }))
     try {
-      localStorage.setItem(storeKey, next)
+      localStorage.setItem(draftKey(lang), next)
     } catch {}
     if (!told.current && activity.status === 'open') {
       told.current = true
       post({ action: 'respond', activity_id: activity.id, value: { started: true } }).catch(() => { told.current = false })
     }
+  }
+
+  const pick = (next: BossLang) => {
+    if (next === lang || running) return
+    setLang(next)
+    setResults(null)
+    setFatal(null)
+    try {
+      localStorage.setItem(LANG_KEY, next)
+    } catch {}
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -677,11 +709,14 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
     if (e.key === 'Tab' && !e.shiftKey && !escaped.current && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault()
       const el = e.currentTarget
-      el.setRangeText('  ', el.selectionStart, el.selectionEnd, 'end')
+      el.setRangeText(lang === 'py' ? '    ' : '  ', el.selectionStart, el.selectionEnd, 'end')
       edit(el.value)
     }
     escaped.current = false
   }
+
+  const pyLoading = lang === 'py' && py.status !== 'ready' && py.status !== 'failed'
+  const pyDown = lang === 'py' && py.status === 'failed'
 
   const run = async () => {
     if (running) return
@@ -689,7 +724,13 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
     setFatal(null)
     setResults([])
     try {
-      const r = await runBoss(code, problem, (i, res) => setResults(prev => [...(prev ?? []).slice(0, i), res]))
+      const onCase = (i: number, res: CaseResult) => setResults(prev => [...(prev ?? []).slice(0, i), res])
+      const r = lang === 'py' ? await runPython(code, problem, onCase) : await runBoss(code, problem, onCase)
+      // Python not loading isn't their code failing: nothing is sent, and the panel below offers JavaScript.
+      if (r.fatal && pyFailed.has(r.fatal)) {
+        setResults(null)
+        return
+      }
       setResults(r.results)
       setFatal(r.fatal)
       const res = await post({ action: 'respond', activity_id: activity.id, value: summarise(r.results, problem.cases.length) })
@@ -706,6 +747,8 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
     ? TIMES_UP
     : running
     ? `Running test ${Math.min((results?.length ?? 0) + 1, problem.cases.length)} of ${problem.cases.length}…`
+    : pyLoading ? 'Loading Python…'
+    : pyDown ? null
     : fatal ? 'It didn’t run. Fix it and try again.'
     : done !== null && results?.length ? (done === problem.cases.length ? `All ${done} passed. The screen knows.` : `${done} of ${problem.cases.length} passed.`)
     : sent ? `Your last run: ${sent.tests} of ${sent.of} passed.`
@@ -719,13 +762,29 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
       </div>
       <Prompt countdown={countdown}>{problem.title}</Prompt>
       <p className="mt-2 text-[16px] leading-relaxed text-ink-soft">{problem.description}</p>
-      <p className="mt-3 font-mono text-[16px] text-ink">
-        <span className="text-ink-muted">function </span>{problem.signature}
-      </p>
+
+      {/* Both run the same tests. Buttons that press (aria-pressed), so Tab reaches each. */}
+      <div role="group" aria-label="Language" className="mt-4 inline-grid grid-cols-2 rounded-[12px] border-2 border-ink/15 p-0.5">
+        {BOSS_LANGS.map(l => {
+          const on = l.id === lang
+          return (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={on}
+              disabled={running}
+              onClick={() => pick(l.id)}
+              className={cn('h-11 min-w-[7.5rem] rounded-[9px] px-4 text-[16px] font-medium transition-colors duration-150 disabled:cursor-default', on ? 'bg-ink text-parchment' : 'text-ink-soft hover:text-ink')}
+            >
+              {l.label}
+            </button>
+          )
+        })}
+      </div>
 
       {Editor ? (
-        <div className="mt-4">
-          <Editor value={code} onChange={edit} readOnly={readOnly} label="Your code" describedBy="boss-code-hint" />
+        <div className="mt-3">
+          <Editor key={lang} lang={lang} value={code} onChange={edit} readOnly={readOnly} label={`Your code, ${lang === 'py' ? 'Python' : 'JavaScript'}`} describedBy="boss-code-hint" />
         </div>
       ) : (
         <>
@@ -744,18 +803,33 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
             autoComplete="off"
             data-gramm="false"
             aria-describedby="boss-code-hint"
-            className="mt-4 min-h-40 overflow-x-auto font-mono leading-relaxed [tab-size:2] pointer-coarse:text-[16px]"
+            className="mt-3 min-h-40 overflow-x-auto font-mono leading-relaxed [tab-size:2] pointer-coarse:text-[16px]"
           />
         </>
       )}
       <p id="boss-code-hint" className="sr-only">Tab indents. Press Escape, then Tab, to leave the editor.</p>
 
-      <div className="mt-3 flex items-center gap-3">
-        <Button onClick={run} disabled={running || readOnly || !code.trim()}>{running ? 'Running…' : 'Run tests'}</Button>
-        <p className="min-w-0 flex-1 text-[16px] text-ink-muted" aria-live="polite">
-          {status}
-        </p>
-      </div>
+      {pyDown ? (
+        <div role="alert" className="mt-3 rounded-(--radius-control) border border-border bg-sumi px-4 py-3">
+          <p className="text-[16px] text-ink">{py.status === 'failed' ? py.why : ''}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Button onClick={() => pick('js')}>Use JavaScript</Button>
+            <Button variant="ghost" onClick={() => loadPython().catch(() => {})}>Try again</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex items-center gap-3">
+          <Button onClick={run} disabled={running || readOnly || !code.trim() || pyLoading}>{running ? 'Running…' : 'Run tests'}</Button>
+          <div className="flex min-w-0 flex-1 items-center gap-3" aria-live="polite">
+            <p className="min-w-0 text-[16px] text-ink-muted">{status}</p>
+            {pyLoading && !running && (
+              <span role="progressbar" aria-label="Loading Python" aria-valuemin={0} aria-valuemax={2} aria-valuenow={py.status === 'loading' ? py.step + 1 : 0} className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-fill-strong">
+                <span className="block h-full rounded-full bg-ink transition-[width] duration-500 ease-(--motion-out) motion-reduce:transition-none" style={{ width: py.status === 'loading' && py.step === 1 ? '70%' : '20%' }} />
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {fatal && <p role="alert" className="mt-4 break-words rounded-(--radius-control) bg-vermillion-light px-3 py-2 font-mono text-[16px] text-vermillion-text">{fatal}</p>}
 
@@ -769,7 +843,7 @@ function BossCoder({ activity, mine, onMine, post, toast, countdown }: KindProps
                 <span className="sr-only">{!r ? 'Not run' : r.ok ? 'Passed' : 'Failed'}</span>
               </span>
               <div className="min-w-0 flex-1 break-words">
-                <p className="text-ink">{callText(problem, c)} <span className="text-ink-muted">→ {showValue(c.expected)}</span></p>
+                <p className="text-ink">{callText(problem, c, lang)} <span className="text-ink-muted">→ {showValue(c.expected, lang)}</span></p>
                 {r && !r.ok && (
                   <p className="text-vermillion-text">{r.error ?? `got ${r.got}`}</p>
                 )}

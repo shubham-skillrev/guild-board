@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowsOutSimple, CaretUp, X } from '@phosphor-icons/react/dist/ssr'
+import { CaretUp, X } from '@phosphor-icons/react/dist/ssr'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/utils/cn'
 import type { PublicQuestion } from '@/lib/meet/questions'
@@ -20,7 +20,7 @@ import { addHandled, duePops, newestPop, pendingPops, popStack, readHandled } fr
  *                      for everyone watching; click, Esc or × puts it away
  *                      and marks it answered
  *
- * The phone remote shows the same cards (PresenterRemote).
+ * The phone remote flashes them its own way (PresenterRemote QuestionFlash).
  */
 
 const TICK_MS = 1000
@@ -90,43 +90,38 @@ export function useQuestionPops({ questions, shownId, storeKey, session, on }: {
 
 /**
  * One question, as a small card: its votes (quiet mono), its words (two
- * lines at most on the screen), Spotlight and Dismiss. On the screen those
- * are two keycaps, [S] and [X]; on the phone remote, two 44px icon buttons.
+ * lines at most), Spotlight and Dismiss as two keycaps, [S] and [X].
  */
-export function QuestionPopCard({ question, onSpotlight, onDismiss, busy, size = 'screen', className }: { question: PublicQuestion; onSpotlight: () => void; onDismiss: () => void; busy?: boolean; size?: 'screen' | 'phone'; className?: string }) {
-  const phone = size === 'phone'
+export function QuestionPopCard({ question, onSpotlight, onDismiss, busy, className }: { question: PublicQuestion; onSpotlight: () => void; onDismiss: () => void; busy?: boolean; className?: string }) {
   return (
-    <li className={cn('meet-card flex items-center gap-3 rounded-(--radius-card) border border-border bg-paper', phone ? 'py-2 pl-4 pr-2' : 'h-14 pl-3 pr-2', className)}>
+    <li className={cn('meet-card flex h-14 items-center gap-3 rounded-(--radius-card) border border-border bg-paper pl-3 pr-2', className)}>
       <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[14px] tabular-nums text-ink-muted">
         <Icon icon={CaretUp} size="sm" weight="bold" />
         {question.votes}
         <span className="sr-only">{question.votes === 1 ? ' upvote' : ' upvotes'}</span>
       </span>
-      <p className={cn('min-w-0 flex-1 leading-5 text-ink text-pretty', phone ? 'text-[16px]' : 'line-clamp-2 text-[15px]')}>{question.text}</p>
+      <p className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-5 text-ink text-pretty">{question.text}</p>
       <div className="flex shrink-0 items-center gap-2">
-        <PopButton label="Spotlight" keyHint={phone ? undefined : 'S'} icon={ArrowsOutSimple} onClick={onSpotlight} disabled={busy} />
-        <PopButton label="Dismiss" keyHint={phone ? undefined : 'X'} icon={X} onClick={onDismiss} />
+        <PopButton label="Spotlight" keyHint="S" onClick={onSpotlight} disabled={busy} />
+        <PopButton label="Dismiss" keyHint="X" onClick={onDismiss} />
       </div>
     </li>
   )
 }
 
-/** The screen: a keycap with its letter. The phone remote: a 44px icon button. Never both. */
-function PopButton({ label, keyHint, icon, onClick, disabled }: { label: string; keyHint?: string; icon: typeof X; onClick: () => void; disabled?: boolean }) {
+/** A keycap with its letter. */
+function PopButton({ label, keyHint, onClick, disabled }: { label: string; keyHint: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={keyHint ? `${label} (${keyHint})` : label}
-      title={keyHint ? `${label} (${keyHint})` : label}
+      aria-label={`${label} (${keyHint})`}
+      title={`${label} (${keyHint})`}
       aria-keyshortcuts={keyHint}
-      className={cn(
-        'meet-key press-sm hit-area relative inline-flex shrink-0 items-center justify-center rounded-full bg-kinu/70 text-ink-soft transition-colors hover:bg-kinu hover:text-ink disabled:opacity-40',
-        keyHint ? 'hud size-8 text-[16px]' : 'size-11',
-      )}
+      className="meet-key press-sm hit-area hud relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-kinu/70 text-[16px] text-ink-soft transition-colors hover:bg-kinu hover:text-ink disabled:opacity-40"
     >
-      {keyHint ?? <Icon icon={icon} size="sm" weight="bold" />}
+      {keyHint}
     </button>
   )
 }

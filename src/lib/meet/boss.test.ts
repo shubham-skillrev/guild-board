@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BOSS_INTRO_MS, BOSS_PROBLEMS, CHEER_GAP_MS, CHEER_MAX, cheerAllowed, bossPhase, bossProblem, bossVerdict, deepEqual, judge, summarise, WORKER_SOURCE, type BossProblem, type WorkerReply } from './boss.ts'
+import { BOSS_INTRO_MS, BOSS_PROBLEMS, CHEER_GAP_MS, CHEER_MAX, callText, cheerAllowed, bossPhase, bossProblem, bossVerdict, deepEqual, fnName, judge, pyRepr, showValue, summarise, WORKER_SOURCE, type BossProblem, type WorkerReply } from './boss.ts'
 import { aggregate, cleanResponse, type ActivityRow } from './activity.ts'
 
 /**
@@ -74,10 +74,39 @@ test('wrong solutions fail', () => {
 
 test('the starter code runs and fails, rather than crashing', () => {
   for (const p of BOSS_PROBLEMS) {
-    const r = runInWorker(p.starter, p.fn, p.cases[0].args)
+    const r = runInWorker(p.starter.js, p.fn, p.cases[0].args)
     assert.deepEqual(r, { kind: 'value', value: undefined }, p.fn)
-    assert.equal(runAll(p, p.starter).passed, false)
+    assert.equal(runAll(p, p.starter.js).passed, false)
   }
+})
+
+test('every problem: one name rule (camelCase in JavaScript, snake_case in Python), a neutral signature, a starter per language', () => {
+  assert.deepEqual(BOSS_PROBLEMS.map(p => fnName(p, 'py')), ['sum_evens', 'reverse_words', 'is_palindrome', 'is_balanced'])
+  assert.deepEqual(BOSS_PROBLEMS.map(p => fnName(p)), ['sumEvens', 'reverseWords', 'isPalindrome', 'isBalanced'])
+  for (const p of BOSS_PROBLEMS) {
+    assert.match(p.signature, /^\(\w+(, \w+)*\) → .+/, p.fn)
+    assert.doesNotMatch(p.signature + p.description, /\b(function|def|array|None|True|False|null|undefined)\b/, p.fn)
+    assert.ok(p.starter.js.startsWith(`function ${p.fn}(${p.params.join(', ')}) {`), p.fn)
+    assert.ok(p.starter.py.startsWith(`def ${fnName(p, 'py')}(${p.params.join(', ')}):`), p.fn)
+  }
+  assert.equal(BOSS_PROBLEMS[3].signature, '(s) → true or false')
+  // Old configs, as the agenda and the seed store them, still resolve.
+  assert.equal(bossProblem({ problem: 4 })?.starter.js, 'function isBalanced(s) {\n  \n}\n')
+  assert.equal(bossProblem({ problem: 4, learn: { why: 'x' } })?.starter.py, 'def is_balanced(s):\n    pass\n')
+})
+
+test('values and calls read in the language picked', () => {
+  const p = BOSS_PROBLEMS[3]
+  assert.equal(callText(p, p.cases[0]), 'isBalanced("()[]{}")')
+  assert.equal(callText(p, p.cases[0], 'py'), 'is_balanced("()[]{}")')
+  assert.equal(callText(BOSS_PROBLEMS[0], BOSS_PROBLEMS[0].cases[0], 'py'), 'sum_evens([1, 2, 3, 4])')
+  assert.equal(showValue(true, 'py'), 'True')
+  assert.equal(showValue(false, 'py'), 'False')
+  assert.equal(showValue(null, 'py'), 'None')
+  assert.equal(showValue(true), 'true')
+  assert.equal(pyRepr([1, 'a', [true, null], { k: 2.5 }]), '[1, "a", [True, None], {"k": 2.5}]')
+  assert.equal(judge({ args: [], expected: true }, { kind: 'value', value: 1 }, 'py').ok, false, '1 is not True')
+  assert.deepEqual(judge({ args: [], expected: true }, { kind: 'value', value: null }, 'py'), { ok: false, got: 'None' })
 })
 
 test('the worker reports syntax errors, missing functions, throws and unclonable values', () => {

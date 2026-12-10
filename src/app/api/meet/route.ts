@@ -7,7 +7,6 @@
 //                        { action: 'ask', text }        an anonymous question (filtered, rate-limited)
 //                        { action: 'vote', question_id, on } upvote a question, or take it back
 //                        { action: 'score', name?, offStage? } scoreboard name / keep me off the stage (052)
-//                        { action: 'pace', pace }       'fast' / 'lost', for the speaker only (rate-limited; migration 053)
 // AUTH: public (src/proxy.ts). Members are recognised by their session, guests
 //       by the httpOnly `gb_meet` cookie set on join (its SHA-256 is stored).
 //       Joining and answering only while the meeting is live, or during a
@@ -17,14 +16,14 @@
 //          are aggregated server-side and broadcast on `meeting:{cycle_id}` at
 //          most once a second (lib/meet/room.ts).
 // DB TABLES: meetings, meeting_participants, meeting_activities, meeting_responses,
-//            meeting_questions, meeting_question_votes, meeting_reactions (051; pace 053)
+//            meeting_questions, meeting_question_votes, meeting_reactions (051)
 
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cleanName, currentMeeting, findParticipant, joinGuest, joinMember, loadActivity, MEET_COOKIE, meetView, respond, roomOpenTo, sessionUserId } from '@/lib/meet/room'
 import { REHEARSAL_COOKIE } from '@/lib/meet/liveRehearsal'
-import { ask, pace, react, vote } from '@/lib/meet/roomExtras'
+import { ask, react, vote } from '@/lib/meet/roomExtras'
 import { setScorePrefs } from '@/lib/meet/scoreboard'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -81,14 +80,12 @@ export async function POST(request: Request) {
     }
     case 'react':
     case 'ask':
-    case 'vote':
-    case 'pace': {
+    case 'vote': {
       const p = await findParticipant(admin, cycleId, userId, token)
       if (!p) return NextResponse.json({ error: 'Join the room first.' }, { status: 403 })
       const r =
         body.action === 'react' ? await react(admin, cycleId, p, body.reaction)
         : body.action === 'ask' ? await ask(admin, cycleId, p, body.text)
-        : body.action === 'pace' ? await pace(admin, cycleId, p, body.pace)
         : await vote(admin, cycleId, p, body.question_id, body.on)
       if (r.ok) return NextResponse.json(r, { headers: NO_STORE })
       // A blocked question is a quiet drop, like a blocked word.

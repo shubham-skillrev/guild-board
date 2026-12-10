@@ -6,7 +6,9 @@ import { createClient } from '@/lib/supabase/server'
 import { MEET_EVENT, meetingChannel } from '@/lib/realtime/channels'
 import { openCycle } from '@/lib/guild/cycle'
 import { isBlocked } from '@/lib/meet/profanity'
-import { activityKeyFor, agendaPostIds, hollowRun, meetingLive, phoneAgenda, type Segment } from '@/lib/meeting'
+import { activityKeyFor, agendaPostIds, hollowRun, meetingDone, meetingLive, phoneAgenda, type Segment } from '@/lib/meeting'
+import { istDate } from '@/lib/cycles/dates'
+import { storedStep } from '@/lib/meet/builds'
 import { gotoPlan, navBlocked, type ActivityRef } from '@/lib/meet/slides'
 import { lookOf } from '@/lib/meet/theme'
 import { resetActivities, roomOpenTo, rowRehearsing, wipeRehearsal } from '@/lib/meet/liveRehearsal'
@@ -89,12 +91,10 @@ export function missing051(error: { message?: string; code?: string } | null | u
  * counts only, never who), the question on screen, and the reaction totals.
  * `{ extrasReady: false }` before 051.
  */
-async function readExtras(admin: Admin, cycleId: string): Promise<{ questions?: PublicQuestion[]; shownQuestion?: PublicQuestion | null; reactions?: ReactionTotals; extrasReady?: boolean; paceReady?: boolean }> {
-  const [qs, rx, pace] = await Promise.all([
+async function readExtras(admin: Admin, cycleId: string): Promise<{ questions?: PublicQuestion[]; shownQuestion?: PublicQuestion | null; reactions?: ReactionTotals; extrasReady?: boolean }> {
+  const [qs, rx] = await Promise.all([
     admin.from('meeting_questions').select('id, body, created_at, answered_at, shown_at, meeting_question_votes(count)').eq('cycle_id', cycleId),
     admin.from('meeting_reactions').select('fire, laugh, clap').eq('cycle_id', cycleId),
-    // Whether migration 053's pace column is there (the phones' pace buttons): one row at most, never sent.
-    admin.from('meeting_reactions').select('pace_at').eq('cycle_id', cycleId).limit(1),
   ])
   if (qs.error || rx.error) {
     if (!missing051(qs.error ?? rx.error)) console.warn('readExtras failed', (qs.error ?? rx.error)?.message)
@@ -109,7 +109,6 @@ async function readExtras(admin: Admin, cycleId: string): Promise<{ questions?: 
     questions: buildQueue(rows),
     shownQuestion: shown ? { id: shown.id, text: shown.body, votes: shown.votes, answered: !!shown.answered_at, at: shown.created_at } : null,
     reactions: sumReactions((rx.data ?? []) as Record<string, unknown>[]),
-    ...(pace.error ? {} : { paceReady: true }),
   }
 }
 
@@ -181,6 +180,8 @@ export async function readRoom(admin: Admin, cycleId: string, row?: MeetingRow |
   const board = onBoard ? await readBoard(admin, cycleId, meeting.agenda) : null
   // The first minutes (nothing opened yet): who just connected, by scoreboard name, for the screen's ticker.
   const joins = scoring && !activities.some(a => !!a.opened_at) ? await readJoins(admin, cycleId) : null
+  // How far the shown content slide has built (lib/meet/builds.ts): the laptop and the phone remote follow it.
+  const step = storedStep(Array.isArray(meeting.agenda) ? (meeting.agenda as Segment[]) : [], segment)
   return {
     cycleId,
     live: isLive(meeting),
@@ -194,6 +195,7 @@ export async function readRoom(admin: Admin, cycleId: string, row?: MeetingRow |
     ...extras,
     ...(scoring ? { scoring: true, scores: board && onBoard ? roomScores(board, onBoard) : null } : {}),
     look: lookOf(Array.isArray(meeting.agenda) ? (meeting.agenda as Segment[]) : []),
+    ...(step ? { step } : {}),
     ...(joins ? { joins } : {}),
   }
 }
@@ -460,6 +462,9 @@ export async function meetView(admin: Admin, userId: string | null, guestToken: 
   if (!m) return { ...empty, member }
   const view: MeetView = { ...empty, cycleId: m.cycle.id, label: m.cycle.label, member }
   if (!m.row) return view
+  // The real meeting ended today (IST): the phone says goodbye, not "no meeting".
+  const endedAt = m.row.ended_at
+  if (endedAt && meetingDone({ startedAt: m.row.started_at, endedAt }, m.cycle.meeting_at) && istDate(new Date(endedAt)) === istDate(new Date())) view.ended = true
   const room = await readRoom(admin, m.cycle.id, m.row)
   if (!room) return { ...view, ready: false, room: { cycleId: m.cycle.id, live: isLive(m.row), participants: 0, segment: null, activity: null, warm: false, at: new Date().toISOString() } }
   const rehearsal = !room.live && !!room.rehearsal && roomOpenTo(m.row, rehearsalCode)

@@ -4,7 +4,8 @@
  * Kers says about the room.
  *
  * Attendees' code runs only in their own browser (lib/meet/bossRunner.ts
- * starts the worker); only { passed, tests, of } is ever sent. The test
+ * starts the worker; Python's, lib/meet/bossPy.ts, runs Pyodide); only
+ * { passed, tests, of } is ever sent. The test
  * inputs and expected values ship to the client, so a pass can be faked.
  * That's accepted: no names, no prizes.
  *
@@ -33,27 +34,60 @@ export interface BossCase {
   expected: unknown
 }
 
+/** The write stage's languages: both run the same tests (Python through Pyodide, ./bossPy.ts). */
+export type BossLang = 'js' | 'py'
+export const BOSS_LANGS: readonly { id: BossLang; label: string }[] = [
+  { id: 'js', label: 'JavaScript' },
+  { id: 'py', label: 'Python' },
+]
+export const isBossLang = (v: unknown): v is BossLang => v === 'js' || v === 'py'
+
 export interface BossProblem {
   id: number
   title: string
+  /** What to write, in plain words: no language's names in it. */
   description: string
-  /** The function the attendee writes. */
+  /**
+   * The function the attendee writes, as JavaScript names it (camelCase).
+   * Python's name is the same in snake_case (fnName): one rule, every problem.
+   */
   fn: string
+  /** Its parameters, the same in both languages. */
+  params: string[]
+  /** The neutral signature, as pseudocode: `(s) → true or false`. */
   signature: string
-  starter: string
+  /** What the editor starts with, per language. */
+  starter: Record<BossLang, string>
   cases: BossCase[]
 }
 
-const starter = (sig: string) => `function ${sig} {\n  \n}\n`
+/** `isBalanced` → `is_balanced`: Python's name for a JavaScript one. */
+export const snakeCase = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
+
+/** The function's name in a language's own convention. */
+export const fnName = (p: Pick<BossProblem, 'fn'>, lang: BossLang = 'js') => (lang === 'py' ? snakeCase(p.fn) : p.fn)
+
+function problem(p: Omit<BossProblem, 'signature' | 'starter'> & { returns: string }): BossProblem {
+  const { returns, ...rest } = p
+  const args = p.params.join(', ')
+  return {
+    ...rest,
+    signature: `(${args}) → ${returns}`,
+    starter: {
+      js: `function ${p.fn}(${args}) {\n  \n}\n`,
+      py: `def ${snakeCase(p.fn)}(${args}):\n    pass\n`,
+    },
+  }
+}
 
 export const BOSS_PROBLEMS: BossProblem[] = [
-  {
+  problem({
     id: 1,
     title: 'Sum of the even numbers',
-    description: 'Return the sum of the even numbers in the array. No even numbers (or no numbers at all) means 0.',
+    description: 'Return the sum of the even numbers in the list. No even numbers (or no numbers at all) means 0.',
     fn: 'sumEvens',
-    signature: 'sumEvens(nums)',
-    starter: starter('sumEvens(nums)'),
+    params: ['nums'],
+    returns: 'a number',
     cases: [
       { args: [[1, 2, 3, 4]], expected: 6 },
       { args: [[]], expected: 0 },
@@ -62,28 +96,28 @@ export const BOSS_PROBLEMS: BossProblem[] = [
       { args: [[0]], expected: 0 },
       { args: [[10]], expected: 10 },
     ],
-  },
-  {
+  }),
+  problem({
     id: 2,
     title: 'Reverse each word, keep the word order',
     description: 'Words are separated by single spaces. Reverse the letters of each word, but keep the words in their places.',
     fn: 'reverseWords',
-    signature: 'reverseWords(s)',
-    starter: starter('reverseWords(s)'),
+    params: ['s'],
+    returns: 'text',
     cases: [
       { args: ['hello world'], expected: 'olleh dlrow' },
       { args: [''], expected: '' },
       { args: ['a'], expected: 'a' },
       { args: ['ab cd ef'], expected: 'ba dc fe' },
     ],
-  },
-  {
+  }),
+  problem({
     id: 3,
     title: 'Is it a palindrome?',
     description: 'Return true if the string reads the same backwards, ignoring case and spaces. The empty string counts.',
     fn: 'isPalindrome',
-    signature: 'isPalindrome(s)',
-    starter: starter('isPalindrome(s)'),
+    params: ['s'],
+    returns: 'true or false',
     cases: [
       { args: ['Racecar'], expected: true },
       { args: ['nurses run'], expected: true },
@@ -91,14 +125,14 @@ export const BOSS_PROBLEMS: BossProblem[] = [
       { args: [''], expected: true },
       { args: ['ab'], expected: false },
     ],
-  },
-  {
+  }),
+  problem({
     id: 4,
     title: 'Balanced brackets',
     description: 'Return true if every (, [ and { is closed by the same kind, in the right order. The string holds only brackets; the empty string counts.',
     fn: 'isBalanced',
-    signature: 'isBalanced(s)',
-    starter: starter('isBalanced(s)'),
+    params: ['s'],
+    returns: 'true or false',
     cases: [
       { args: ['()[]{}'], expected: true },
       { args: ['([{}])'], expected: true },
@@ -109,7 +143,7 @@ export const BOSS_PROBLEMS: BossProblem[] = [
       { args: ['())'], expected: false },
       { args: ['}{'], expected: false },
     ],
-  },
+  }),
 ]
 
 /** The problem an activity's config picks (`{ problem: 1 }`), else null. */
@@ -130,16 +164,31 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   return ka.length === kb.length && ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
 }
 
-/** A value as the phone shows it: `"olleh"`, `6`, `[1,2]`, `undefined`. */
-export function showValue(v: unknown): string {
+/** A value as the phone shows it: `"olleh"`, `6`, `[1,2]`, `undefined`; in Python's words for Python (`True`, `None`). */
+export function showValue(v: unknown, lang: BossLang = 'js'): string {
+  if (lang === 'py') return clip(pyRepr(v))
   if (v === undefined) return 'undefined'
   if (typeof v === 'number' && !Number.isFinite(v)) return String(v)
   try {
     const s = JSON.stringify(v)
-    return s === undefined ? String(v) : s.length > 80 ? `${s.slice(0, 79)}…` : s
+    return s === undefined ? String(v) : clip(s)
   } catch {
     return String(v)
   }
+}
+
+const clip = (s: string) => (s.length > 80 ? `${s.slice(0, 79)}…` : s)
+
+/** A value (as JSON brought it back from Python) the way Python prints it: True, None, [1, 2], {"a": 1}. */
+export function pyRepr(v: unknown): string {
+  if (v === null || v === undefined) return 'None'
+  if (v === true) return 'True'
+  if (v === false) return 'False'
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : Number.isNaN(v) ? 'nan' : v > 0 ? 'inf' : '-inf'
+  if (typeof v === 'string') return JSON.stringify(v)
+  if (Array.isArray(v)) return `[${v.map(pyRepr).join(', ')}]`
+  if (typeof v === 'object') return `{${Object.entries(v as Record<string, unknown>).map(([k, x]) => `${JSON.stringify(k)}: ${pyRepr(x)}`).join(', ')}}`
+  return String(v)
 }
 
 /** What the worker answers for one test. */
@@ -210,11 +259,11 @@ export interface CaseResult {
   timedOut?: boolean
 }
 
-/** A worker's reply to one test, judged against the expected value. */
-export function judge(c: BossCase, reply: WorkerReply): CaseResult {
+/** A worker's reply to one test, judged against the expected value (what came back shown in `lang`'s words). */
+export function judge(c: BossCase, reply: WorkerReply, lang: BossLang = 'js'): CaseResult {
   switch (reply.kind) {
     case 'value':
-      return { ok: deepEqual(reply.value, c.expected), got: showValue(reply.value) }
+      return { ok: deepEqual(reply.value, c.expected), got: showValue(reply.value, lang) }
     case 'unclonable':
       return { ok: false, got: reply.shown }
     case 'threw':
@@ -233,9 +282,9 @@ export function summarise(results: CaseResult[], of: number): { passed: boolean;
   return { passed: tests === of && results.length === of, tests, of }
 }
 
-/** The arguments for one test, shown as a call: `sumEvens([1,2,3,4])`. */
-export function callText(p: BossProblem, c: BossCase): string {
-  return `${p.fn}(${c.args.map(showValue).join(', ')})`
+/** The arguments for one test, shown as a call: `sumEvens([1,2,3,4])`, or Python's `sum_evens([1, 2, 3, 4])`. */
+export function callText(p: BossProblem, c: BossCase, lang: BossLang = 'js'): string {
+  return `${fnName(p, lang)}(${c.args.map(v => showValue(v, lang)).join(', ')})`
 }
 
 export type BossPhase =

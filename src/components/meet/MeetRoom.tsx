@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/useToast'
 import { useAuth } from '@/hooks/useAuth'
 import { PhoneActivity } from '@/components/meet/PhoneActivity'
 import { ActivityResults } from '@/components/meet/ActivityPanel'
-import { SegmentCards } from '@/components/meet/SegmentCards'
+import { SegmentCards, SlideText } from '@/components/meet/SegmentCards'
 import { SURVEY_PATH } from '@/components/meet/TopicBody'
 import { activityKeyFor, isRealCard, sectionsOf, slideKind, type MeetPost, type PresenterNotes, type PublicSegment } from '@/lib/meeting'
 import { newerRoom, useMeetingChannel } from '@/components/meet/useMeetingChannel'
@@ -285,11 +285,20 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
     [send, toast, refresh],
   )
   const extras = live && joined && view.ready && room && room.extrasReady !== false && Array.isArray(room.questions)
+  // The name card stays off the standings and the podium (their own switch is there) and off everything after the podium.
+  const pastStage = stageReached(view.agenda, room?.segment)
 
   let body: React.ReactNode
-  if (!live) {
+  if (!live && view.ended) {
+    // The meeting ended today: a goodbye, and this phone's reading list under it.
     body = (
-      <Notice kers="sleepy" title="No meeting on right now." text={isAdmin ? 'This is the room people join on their phones. It opens when you start meeting mode from the presenter screen.' : 'When the guild meets, the room opens here.'}>
+      <Notice kers="idle" title={MEETING_ENDED.title} text={MEETING_ENDED.text}>
+        {keptReading ? <ReadingList items={keptReading} className="mt-10" /> : <Link href="/board" className="mt-6 inline-block text-[16px] text-ink underline underline-offset-2">Back to the board</Link>}
+      </Notice>
+    )
+  } else if (!live) {
+    body = (
+      <Notice kers="sleepy" title="No meeting right now" text={isAdmin ? 'People join here on their phones. The room opens when you start the meeting on the presenter screen.' : 'When the guild meets, the room opens here.'}>
         {isAdmin ? (
           <div className="mt-6 flex justify-center gap-2">
             <Link href="/meet/present?rehearse=1" className="press hit-area relative inline-flex h-8 items-center rounded-full bg-kinu/70 px-4 text-[16px] font-medium text-ink-soft hover:bg-kinu hover:text-ink">Preview alone</Link>
@@ -302,10 +311,10 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       </Notice>
     )
   } else if (!view.ready) {
-    body = <Notice kers="sleepy" title="The room isn’t set up yet." text="Watch the shared screen for now. (An admin needs to apply migration 046.)" />
+    body = <Notice kers="sleepy" title="The room isn’t set up yet" text="Watch the shared screen for now. (An admin needs to apply migration 046.)" />
   } else if (!joined) {
     body = view.member ? (
-      <Notice kers="excited" title={joining ? `Joining as @${view.member}…` : `Join as @${view.member}`} text="You’ll vote and add words from here. The shared screen never shows who answered.">
+      <Notice kers="excited" title={joining ? `Joining as @${view.member}…` : `Join as @${view.member}`} text="Vote and answer from here. The screen never shows who answered.">
         {!joining && (
           <Button className="mt-6" onClick={() => join()}>Join the room</Button>
         )}
@@ -338,7 +347,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       body = <Notice kers="thinking" title="Kers is setting up…" text={people(room?.participants ?? 0)} />
     } else {
       const verdict = (room?.activity?.kind === 'boss' || isQuiz(room?.activity?.kind)) && room?.activity?.status === 'closed'
-      body = <Notice kers="watching" title="Watch the screen." text={verdict ? 'The answer is up there.' : ''} />
+      body = <Notice kers="watching" title="Watch the screen" text={verdict ? 'The answer is up there.' : ''} />
     }
   }
 
@@ -351,7 +360,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         {live && room && (
           <p className="ml-auto flex items-center gap-2 text-[14px] text-ink-muted">
             <span aria-hidden className="size-2 rounded-full bg-matcha" />
-            <span><span className="tabular-nums text-ink">{room.participants}</span> connected</span>
+            <span><span className="tabular-nums text-ink">{room.participants}</span> joined</span>
           </p>
         )}
       </header>
@@ -371,7 +380,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         )}
         <div className="flex flex-1 flex-col">{body}</div>
         {/* Once per meeting, between activities: under what's on screen, never over it. */}
-        {joined && scoring && !named && score && room?.activity?.status !== 'open' && (
+        {joined && scoring && !named && score && room?.activity?.status !== 'open' && !pastStage && (
           <ScoreName key={score.name ?? ''} name={score.name} offStage={score.offStage} onSave={keepName} onOffStage={offStage} />
         )}
       </main>
@@ -379,6 +388,20 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
       {extras && <RoomDock onReact={react} questions={room!.questions ?? []} voted={view.voted ?? []} shownId={room!.shownQuestion?.id ?? null} onAsk={ask} onVote={vote} />}
     </div>
   )
+}
+
+/** The phone's goodbye when the meeting ended today (one place, for the copy). */
+const MEETING_ENDED = { title: 'That’s a wrap', text: 'Thanks for coming. See you next month.' }
+
+/** Whether `segment` is a Standings or Podium slide, or comes after the podium. */
+function stageReached(agenda: PublicSegment[] | undefined, segment: string | null | undefined): boolean {
+  if (!agenda || !segment) return false
+  const at = agenda.findIndex(s => s.id === segment)
+  if (at < 0) return false
+  const kind = slideKind(agenda[at], false)
+  if (kind === 'standings' || kind === 'podium') return true
+  const podium = agenda.findIndex(s => slideKind(s, false) === 'podium')
+  return podium >= 0 && at > podium
 }
 
 /** A Boss Round stage's name, on the phone's one header line while it's open. */
@@ -421,6 +444,8 @@ function PhoneSlide({
   const here = sections.findIndex(x => index >= x.start && index < x.start + x.slides)
   const last = index === agenda.length - 1
   const real = seg.cards.filter(isRealCard)
+  // The slide's guiding questions ("Look up: …"): under its cards, to look up from here.
+  const questions = seg.cards.filter(c => c.kind === 'note')
   const eyebrow = (text: string) => (
     <p className="flex items-center gap-2 text-[14px] text-ink-muted">
       <span aria-hidden className="size-2 rounded-full bg-matcha" />
@@ -437,7 +462,7 @@ function PhoneSlide({
         <ReadingList items={score.reading} heading="h1" />
         {kind === 'text' && last && (
           <a href={SURVEY_PATH} target="_blank" rel="noopener noreferrer" className="press mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[16px] font-medium text-parchment hover:bg-ink/85">
-            Fill the 2-minute survey
+            Take the 2-minute survey
           </a>
         )}
       </div>
@@ -450,7 +475,7 @@ function PhoneSlide({
     main = (
       <WatchScreen title={seg.title}>
         <a href={SURVEY_PATH} target="_blank" rel="noopener noreferrer" className="press mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[16px] font-medium text-parchment hover:bg-ink/85">
-          Fill the 2-minute survey
+          Take the 2-minute survey
         </a>
       </WatchScreen>
     )
@@ -468,11 +493,12 @@ function PhoneSlide({
     )
   } else {
     // A content slide: watch the screen; its links (Radar news, board posts) are here to tap.
-    main = real.length > 0 ? (
+    main = real.length > 0 || questions.length > 0 ? (
       <div className="pt-5">
         {eyebrow('On screen')}
         <h1 className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{seg.title || 'Watch the screen'}</h1>
-        <SegmentCards cards={real} posts={posts} size="phone" className="mt-4" />
+        {real.length > 0 && <SegmentCards cards={real} posts={posts} size="phone" className="mt-4" />}
+        {questions.length > 0 && <SlideText cards={questions} size="phone" className="mt-5" />}
       </div>
     ) : (
       <WatchScreen title={seg.title} />
@@ -531,7 +557,7 @@ function people(n: number) {
   return n === 1 ? 'Just you in the room so far.' : `${n} people in the room.`
 }
 
-type KersLook = 'sleepy' | 'excited' | 'thinking' | 'watching'
+type KersLook = 'sleepy' | 'excited' | 'thinking' | 'watching' | 'idle'
 
 function Notice({ kers, title, text, children }: { kers: KersLook; title: string; text: string; children?: React.ReactNode }) {
   return (
@@ -539,7 +565,7 @@ function Notice({ kers, title, text, children }: { kers: KersLook; title: string
       <MeetKers
         size={112}
         colour="meeting"
-        expression={kers === 'sleepy' ? 'sleepy' : kers === 'watching' ? 'nosy' : 'excited'}
+        expression={kers === 'sleepy' ? 'sleepy' : kers === 'watching' ? 'nosy' : kers === 'idle' ? 'smug' : 'excited'}
         state={kers === 'thinking' ? 'thinking' : null}
         motion={kers === 'sleepy' ? 'still' : 'idle'}
       />
@@ -562,7 +588,7 @@ function GuestJoin({ busy, error, onJoin }: { busy: boolean; error: string | nul
     >
       <MeetKers size={96} colour="meeting" expression="excited" />
       <p className="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">Join the room</p>
-      <p className="mt-2 max-w-[32ch] text-[16px] text-ink-muted">What should Kers call you? Your name stays here: the shared screen never shows who answered.</p>
+      <p className="mt-2 max-w-[32ch] text-[16px] text-ink-muted">What should Kers call you? The screen never shows who answered.</p>
       <label htmlFor="meet-name" className="sr-only">Your name</label>
       <div className="mt-6 flex w-full gap-2">
         <Input

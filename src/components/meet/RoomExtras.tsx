@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CaretUp, Check, X } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -9,18 +9,18 @@ import { Sheet } from '@/components/ui/Sheet'
 import { cn } from '@/lib/utils/cn'
 import { useReduceMotionSetting } from '@/lib/a11y/motionPreference'
 import { openCount, QUESTION_MAX, type PublicQuestion } from '@/lib/meet/questions'
-import { REACT_GAP_MS, REACTION_EMOJI, REACTION_LABEL, REACTIONS, reactionBursts, type Reaction, type ReactionTotals } from '@/lib/meet/reactions'
-import { PACE_GAP_MS, PACE_LABEL, PACE_WINDOW_MS, PACES, type Pace } from '@/lib/meet/pace'
+import { FLASH_MS, noReactions, planStream, REACT_GAP_MS, REACTION_EMOJI, REACTION_LABEL, REACTIONS, reactionBursts, reactionDelta, riseFrames, STREAM_MS, streamLive, type Reaction, type ReactionTotals, type StreamItem } from '@/lib/meet/reactions'
+import { PixelReaction } from '@/components/meet/PixelReactions'
 
 /**
  * Meeting mode's extras (docs/08-meeting-mode-v2.md, Batch 4, migration 051),
  * kept small and quiet:
  *
  *   phones      RoomDock: one slim row under the page (🔥 😂 👏, "Ask"
- *               opening a sheet to send a question and upvote others',
- *               and "Pace" with the speaker-only pair)
- *   the screen  ReactionFloats (what's new floats up and fades; under
- *               reduced motion only a quiet count), QuestionQueue (the
+ *               opening a sheet to send a question and upvote others')
+ *   the screen  ReactionStream (what's new floats up the edge and fades by
+ *               mid-screen: pixel sprites in arcade, emoji in classic;
+ *               under reduced motion a brief flash in place), QuestionQueue (the
  *               presenter's side panel, Q), HiddenWords (a word cloud's
  *               hidden words, to bring back). New questions popping up and
  *               the spotlit one: QuestionPops.tsx
@@ -45,88 +45,223 @@ function useReducedMotion(): boolean {
 
 // ─── Reactions ─────────────────────────────────────────────────────────────
 
-type Float = { id: number; r: Reaction; x: number; delay: number }
+type Combo = { n: number; at: number }
+type Flash = { id: number; by: ReactionTotals; born: number }
+
+/** The combo count ("x12") stays this long after the last reaction lands, fading out. */
+const COMBO_MS = 2000
+/** The combo count shows from this many in one run. */
+const COMBO_MIN = 3
+
+/** A burst, kinds taken in turn (fire, laugh, clap, fire, ...), so a capped lane still shows the mix. */
+function inTurn(burst: Reaction[]): Reaction[] {
+  const by = REACTIONS.map(r => burst.filter(b => b === r))
+  const out: Reaction[] = []
+  for (let i = 0; out.length < burst.length; i++) for (const k of by) if (k[i]) out.push(k[i])
+  return out
+}
+
+/** One sprite pixel on the shared screen: 3 px on a wide screen (the gutter is wider), else 2. */
+const subscribeResize = (on: () => void) => {
+  window.addEventListener('resize', on)
+  return () => window.removeEventListener('resize', on)
+}
+function useSpritePx(): number {
+  return useSyncExternalStore(subscribeResize, () => (window.innerWidth >= 1720 ? 3 : 2), () => 2)
+}
 
 /**
- * The shared screen's reactions: each new one (the room's totals moved)
- * floats up from the bottom corner and fades, ~2.4 s. Decorative (aria-hidden).
- * Under reduced motion nothing moves: a quiet running count instead.
+ * Where the stream runs: the right gutter, above the footer, outside the
+ * slide (W-40 and in at 1440); in rehearsal, the gap between the slide
+ * (W-420) and the phone preview (W-369). Inline, so
+ * it holds even while a stylesheet is out of date.
  */
-export function ReactionFloats({ totals, className }: { totals: ReactionTotals | null | undefined; className?: string }) {
+const LANE_STYLE: Record<'edge' | 'phone', React.CSSProperties> = {
+  edge: { right: 0, width: 'clamp(40px, calc((100vw - 1600px) / 2 + 40px), 120px)' },
+  phone: { right: 370, width: 48 },
+}
+
+/**
+ * The shared screen's reactions, like a video call's: each new one (the
+ * room's totals moved) floats up from the foot of the stage with a gentle
+ * sway and is faded out by mid-screen, ~2 s, a loose column in a lane at
+ * the edge, never over the slide. At most LANE_CAP at once; a run of them
+ * lifts a small combo count ("x12") at the lane's foot, which fades too.
+ * Arcade: pixel sprites rising in whole-pixel steps; Classic: the emoji,
+ * smooth. Under reduced motion nothing floats: what came in fades in and
+ * out in place, icon over count, ~1 s.
+ *
+ * Every one is out of the DOM within STREAM_TTL_MS (lib/meet/reactions.ts)
+ * by a sweep on a clock and on the tab coming back, whatever its animation
+ * did. Decorative (aria-hidden).
+ */
+export function ReactionStream({ totals, arcade, side }: { totals: ReactionTotals | null | undefined; arcade: boolean; side: 'edge' | 'phone' }) {
   const reduce = useReducedMotion()
+  const px = useSpritePx()
   const prev = useRef<ReactionTotals | null>(null)
   const seq = useRef(0)
-  const [floats, setFloats] = useState<Float[]>([])
+  const [items, setItems] = useState<StreamItem[]>([])
+  const [flash, setFlash] = useState<Flash | null>(null)
+  const [combo, setCombo] = useState<Combo | null>(null)
   useEffect(() => {
     const was = prev.current
     prev.current = totals ? { ...totals } : null
-    if (reduce) return
-    const burst = reactionBursts(was, totals)
-    if (!burst.length) return
-    const add = burst.map((r, i) => ({ id: ++seq.current, r, x: Math.round(Math.random() * 96), delay: i * 140 }))
-    const id = setTimeout(() => setFloats(f => [...f, ...add].slice(-24)), 0)
+    const n = reactionDelta(was, totals)
+    if (!n || !was || !totals) return
+    const by = noReactions()
+    for (const r of REACTIONS) by[r] = Math.max(0, (totals[r] ?? 0) - (was[r] ?? 0))
+    const burst = inTurn(reactionBursts(was, totals))
+    const id = setTimeout(() => {
+      const now = Date.now()
+      if (reduce) {
+        setFlash({ id: ++seq.current, by, born: now })
+        return
+      }
+      setCombo(c => ({ n: (c && now - c.at < COMBO_MS ? c.n : 0) + n, at: now }))
+      setItems(list => {
+        const live = streamLive(list, now)
+        const add = planStream(burst, live.length, now, seq.current + 1)
+        seq.current = Math.max(seq.current, ...add.map(a => a.id))
+        return add.length ? [...live, ...add] : live
+      })
+    }, 0)
     return () => clearTimeout(id)
   }, [totals, reduce])
-  const done = useCallback((id: number) => setFloats(f => f.filter(x => x.id !== id)), [])
+  // The sweep: whatever is past its time goes, on a clock and when a hidden tab comes back.
+  const busy = items.length > 0 || !!flash || !!combo
+  useEffect(() => {
+    if (!busy) return
+    const sweep = () => {
+      const now = Date.now()
+      setItems(list => streamLive(list, now))
+      setFlash(f => (f && now - f.born >= FLASH_MS ? null : f))
+      setCombo(c => (c && now - c.at >= COMBO_MS ? null : c))
+    }
+    const id = setInterval(sweep, 250)
+    document.addEventListener('visibilitychange', sweep)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', sweep)
+    }
+  }, [busy])
+  const done = useCallback((id: number) => setItems(list => list.filter(x => x.id !== id)), [])
 
+  const style: React.CSSProperties = { position: 'fixed', bottom: 72, zIndex: 10, height: 0, pointerEvents: 'none', ...LANE_STYLE[side] }
   if (reduce) {
-    const any = totals && REACTIONS.some(r => totals[r] > 0)
-    if (!any) return null
+    if (!flash) return null
     return (
-      <p className={cn('pointer-events-none flex items-center gap-3 text-footnote text-ink-muted', className)}>
-        <span className="sr-only">Reactions:</span>
-        {REACTIONS.map(r => (
-          <span key={r} className="tabular">
-            <span aria-hidden>{REACTION_EMOJI[r]}</span> {totals![r]}
-            <span className="sr-only"> {REACTION_LABEL[r]}</span>
-          </span>
-        ))}
-      </p>
+      <div aria-hidden data-reaction-stream style={style}>
+        <StreamFlash key={flash.id} by={flash.by} arcade={arcade} px={px} />
+      </div>
     )
   }
+  if (!items.length && !combo) return null
   return (
-    <div aria-hidden className={cn('pointer-events-none relative h-0 w-32', className)}>
-      {floats.map(f => (
-        <FloatingEmoji key={f.id} f={f} onDone={done} />
+    <div aria-hidden data-reaction-stream style={style}>
+      {items.map(s => (
+        <StreamFloat key={s.id} s={s} arcade={arcade} px={px} onDone={done} />
+      ))}
+      {combo && combo.n >= COMBO_MIN && <StreamCombo key={combo.n} n={combo.n} arcade={arcade} px={px} />}
+    </div>
+  )
+}
+
+/** How a reaction looks on the screen: the pixel sprite (arcade) or the emoji. */
+function StreamIcon({ r, arcade, px }: { r: Reaction; arcade: boolean; px: number }) {
+  return arcade ? <PixelReaction r={r} size={12 * px} className="block" /> : <span className="block text-[28px] leading-none">{REACTION_EMOJI[r]}</span>
+}
+
+/** The combo count sits at the lane's foot; floats leave from just above it. */
+const FOOT = 28
+
+function StreamFloat({ s, arcade, px, onDone }: { s: StreamItem; arcade: boolean; px: number; onDone: (id: number) => void }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const size = arcade ? 12 * px : 28
+  // Icon plus sway on both sides fits the narrowest lane (40 px).
+  const sway = arcade ? 2 * px : 6
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof el.animate !== 'function') return
+    // From the foot to mid-screen, gone by then.
+    const rise = Math.max(120, Math.round(el.getBoundingClientRect().bottom - window.innerHeight / 2))
+    const frames = arcade ? riseFrames(rise, sway * s.sway, px, 30, 4) : riseFrames(rise, sway * s.sway, 1, 12)
+    const anim = el.animate(
+      frames.map(f => ({ transform: `translate(${f.x}px, ${f.y}px)`, opacity: f.o, ...(arcade ? { easing: 'steps(1, end)' } : {}) })),
+      { duration: STREAM_MS, delay: s.delay, fill: 'both', easing: 'linear' },
+    )
+    anim.onfinish = () => onDone(s.id)
+    return () => anim.cancel()
+  }, [s, arcade, px, sway, onDone])
+  return (
+    <span
+      ref={ref}
+      style={{ position: 'absolute', bottom: FOOT, left: `calc(${s.x} * (100% - ${size + 2 * sway}px) + ${sway}px)`, opacity: 0 }}
+    >
+      <StreamIcon r={s.r} arcade={arcade} px={px} />
+    </span>
+  )
+}
+
+/** "x12": small, at the foot of the stream; pops in (arcade: a sprite step), holds, fades. */
+function StreamCombo({ n, arcade, px }: { n: number; arcade: boolean; px: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof el.animate !== 'function') return
+    const step = arcade ? { easing: 'steps(1, end)' } : {}
+    const anim = el.animate(
+      [
+        { transform: arcade ? 'scale(1.3)' : 'none', opacity: 1, ...step },
+        { transform: 'none', opacity: 1, offset: 0.08, ...step },
+        { transform: 'none', opacity: 1, offset: 0.6, ...(arcade ? { easing: 'steps(3, end)' } : {}) },
+        { transform: 'none', opacity: 0 },
+      ],
+      { duration: COMBO_MS, fill: 'both', easing: 'linear' },
+    )
+    return () => anim.cancel()
+  }, [arcade])
+  return (
+    <span
+      ref={ref}
+      className={cn('hud whitespace-nowrap leading-none', arcade ? 'text-ink' : 'text-footnote text-ink-muted')}
+      style={{ position: 'absolute', right: 6, bottom: 0, transformOrigin: 'right bottom', ...(arcade ? { fontSize: 10 * px, textShadow: '2px 2px 0 #000000' } : {}) }}
+    >
+      x{n}
+    </span>
+  )
+}
+
+/** Reduced motion: what came in, icon over count, fading in and out in place, ~1 s. */
+function StreamFlash({ by, arcade, px }: { by: ReactionTotals; arcade: boolean; px: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof el.animate !== 'function') return
+    const anim = el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FLASH_MS, fill: 'both' })
+    return () => anim.cancel()
+  }, [])
+  return (
+    <div ref={ref} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, opacity: 0 }}>
+      {REACTIONS.filter(r => by[r] > 0).map(r => (
+        <span key={r} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <StreamIcon r={r} arcade={arcade} px={px} />
+          <span className={cn('hud leading-none', arcade ? 'text-ink' : 'text-footnote text-ink-muted')} style={arcade ? { fontSize: 10 * px, textShadow: '2px 2px 0 #000000' } : undefined}>x{by[r]}</span>
+        </span>
       ))}
     </div>
   )
 }
 
-function FloatingEmoji({ f, onDone }: { f: Float; onDone: (id: number) => void }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const drift = (f.x % 2 ? 1 : -1) * (8 + (f.x % 18))
-    const anim = el.animate(
-      [
-        { transform: 'translate(0, 0) scale(0.6)', opacity: 0 },
-        { transform: `translate(${drift / 2}px, -50px) scale(1)`, opacity: 1, offset: 0.18 },
-        { transform: `translate(${drift}px, -240px) scale(1)`, opacity: 0 },
-      ],
-      { duration: 2400, delay: f.delay, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' },
-    )
-    anim.onfinish = () => onDone(f.id)
-    return () => anim.cancel()
-  }, [f, onDone])
-  return (
-    <span ref={ref} className="absolute bottom-0 text-[28px] leading-none opacity-0" style={{ left: f.x }}>
-      {REACTION_EMOJI[f.r]}
-    </span>
-  )
-}
+/** How long the arcade "+1" stays over a pressed reaction key. */
+const PLUS_MS = 450
 
 /**
  * The phone's dock: one slim row (56 px) under the page, never over it.
- * 🔥 😂 👏, "Ask" (the sheet: send a question, upvote others'), and with
- * `onPace` (migration 053) a small "Pace" button whose popover holds the
- * speaker-only pair, "Too fast" / "Lost me" (lib/meet/pace.ts). A reaction
- * is sent; the server drops one that comes too fast.
+ * 🔥 😂 👏 and "Ask" (the sheet: send a question, upvote others'). A
+ * reaction is sent; the server drops one that comes too fast.
  */
 export function RoomDock({
   onReact,
-  onPace,
   questions,
   voted,
   shownId = null,
@@ -134,7 +269,6 @@ export function RoomDock({
   onVote,
 }: {
   onReact: (r: Reaction) => void
-  onPace?: (p: Pace) => void
   questions: PublicQuestion[]
   voted: string[]
   /** The one on the big screen now: marked in the list. */
@@ -145,19 +279,29 @@ export function RoomDock({
 }) {
   const [cool, setCool] = useState(false)
   const [asking, setAsking] = useState(false)
+  // The arcade look's "+1" over the key just pressed, for a beat.
+  const [plus, setPlus] = useState<{ r: Reaction; n: number } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  const plusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+    if (plusTimer.current) clearTimeout(plusTimer.current)
+  }, [])
   const tap = (r: Reaction) => {
     if (cool) return
     onReact(r)
     setCool(true)
     timer.current = setTimeout(() => setCool(false), REACT_GAP_MS)
+    setPlus(p => ({ r, n: (p?.n ?? 0) + 1 }))
+    if (plusTimer.current) clearTimeout(plusTimer.current)
+    plusTimer.current = setTimeout(() => setPlus(null), PLUS_MS)
   }
   const waiting = openCount(questions)
   return (
     <div className="sticky bottom-0 z-10 border-t border-border bg-parchment pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex h-14 w-full max-w-[440px] items-center gap-1 px-2 @3xl:max-w-[1100px] @3xl:px-8">
-        <div role="group" aria-label="React" className="flex items-center">
+        {/* Classic: the emoji. Arcade: pixel sprites on keycaps that press down 3px, a "+1" popping off. */}
+        <div role="group" aria-label="React" className="meet-rx-keys flex items-center">
           {REACTIONS.map(r => (
             <button
               key={r}
@@ -165,9 +309,12 @@ export function RoomDock({
               aria-label={REACTION_LABEL[r]}
               onClick={() => tap(r)}
               aria-disabled={cool}
-              className={cn('press-sm inline-flex size-11 items-center justify-center rounded-full text-[22px] transition-opacity hover:bg-fill', cool && 'opacity-50')}
+              className="meet-key press-sm relative inline-flex size-11 items-center justify-center rounded-full text-[22px] hover:bg-fill"
             >
-              <span aria-hidden>{REACTION_EMOJI[r]}</span>
+              {/* Cooling down dims the icon, not the key, so the "+1" pops at full strength. */}
+              <span aria-hidden className={cn('meet-classic-only transition-opacity', cool && 'opacity-50')}>{REACTION_EMOJI[r]}</span>
+              <PixelReaction r={r} size={24} className={cn('meet-arcade-only transition-opacity', cool && 'opacity-50')} />
+              {plus?.r === r && <span key={plus.n} aria-hidden className="meet-arcade-only meet-rx-plus hud" style={{ position: 'absolute', left: '50%', top: -10, translate: '-50% 0', pointerEvents: 'none' }}>+1</span>}
             </button>
           ))}
         </div>
@@ -176,73 +323,12 @@ export function RoomDock({
           Ask
           {waiting > 0 && <span className="tabular-nums text-ink-muted" aria-label={`${waiting} ${waiting === 1 ? 'question' : 'questions'}`}>{waiting}</span>}
         </button>
-        {onPace && <PaceMenu onPace={onPace} className="ml-auto" />}
       </div>
       {asking && (
         <Sheet title="Ask anything" subtitle="Anonymous: nobody sees it was you." onClose={() => setAsking(false)} className="bg-paper! backdrop-blur-none!">
           <AskPanel questions={questions} voted={voted} shownId={shownId} onAsk={onAsk} onVote={onVote} />
         </Sheet>
       )}
-    </div>
-  )
-}
-
-/**
- * "Pace": a small button, and a popover with "Too fast" / "Lost me", for the
- * speaker's phone only, never the shared screen. The one tapped stays marked
- * while it counts (a minute); another tap inside the server's gap is ignored.
- */
-function PaceMenu({ onPace, className }: { onPace: (p: Pace) => void; className?: string }) {
-  const [open, setOpen] = useState(false)
-  const [sent, setSent] = useState<{ pace: Pace; at: number } | null>(null)
-  const [said, setSaid] = useState('')
-  const clear = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const menuId = useId()
-  useEffect(() => () => { if (clear.current) clearTimeout(clear.current) }, [])
-  useEffect(() => {
-    if (!open) return
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [open])
-  // `now`: the click's own time stamp (page time), enough to space taps.
-  const tap = (p: Pace, now: number) => {
-    setOpen(false)
-    if (sent && now - sent.at < PACE_GAP_MS) return
-    onPace(p)
-    setSent({ pace: p, at: now })
-    setSaid(`${PACE_LABEL[p]}: sent to the speaker only.`)
-    if (clear.current) clearTimeout(clear.current)
-    clear.current = setTimeout(() => setSent(null), PACE_WINDOW_MS)
-  }
-  return (
-    <div ref={box} className={cn('relative', className)}>
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
-        aria-controls={menuId}
-        className={cn('meet-key press-sm inline-flex h-11 items-center rounded-full px-4 text-[16px] font-medium', sent ? 'bg-ink text-parchment' : 'bg-kinu/70 text-ink-soft hover:bg-kinu hover:text-ink')}
-      >
-        {sent ? PACE_LABEL[sent.pace] : 'Pace'}
-      </button>
-      {open && (
-        <div id={menuId} role="group" aria-label="Pace, for the speaker only" className="meet-card absolute bottom-full right-0 mb-2 w-48 rounded-[12px] border border-border bg-paper p-2 shadow-[0_8px_24px_var(--shadow-tint)]">
-          {PACES.map(p => (
-            <button key={p} type="button" onClick={e => tap(p, e.timeStamp)} aria-pressed={sent?.pace === p} className="flex h-11 w-full items-center rounded-[8px] px-3 text-left text-[16px] text-ink hover:bg-fill">
-              {PACE_LABEL[p]}
-            </button>
-          ))}
-          <p className="px-3 pb-1 pt-0.5 text-[13px] text-ink-muted">Only the speaker sees it.</p>
-        </div>
-      )}
-      <span role="status" className="sr-only">{said}</span>
     </div>
   )
 }
@@ -362,7 +448,7 @@ export function QuestionQueue({
         {!ready ? (
           <p className="text-footnote text-ink-muted">Ask-anything needs migration 051.</p>
         ) : !questions.length ? (
-          <p className="text-footnote text-ink-muted">No questions yet. Phones ask from /meet.</p>
+          <p className="text-footnote text-ink-muted">No questions yet. Phones send them with Ask</p>
         ) : (
           <ul className="space-y-3">
             {questions.map(q => (

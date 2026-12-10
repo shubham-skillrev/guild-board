@@ -509,6 +509,16 @@ body {
   50% { opacity: 0.6; }
 }
 .animate-fade-up { animation: fadeUp 0.4s ease-out both; }
+/* Meeting builds (lib/meet/builds.ts): a piece keeps its place, invisible,
+   until its press, then fades up 8px. Its own keyframes, so a piece that
+   already ran the list's stagger still animates when it arrives. Reduced
+   motion: the global rule below makes it instant. */
+.meet-build-wait { visibility: hidden; opacity: 0; }
+.meet-build-in { animation: meetBuildIn 220ms var(--motion-out) both; }
+@keyframes meetBuildIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 /* Two beats, then still: anything that blinks for more than five seconds
    needs a way to stop it (WCAG 2.2.2), so it simply does not. */
 .animate-pulse-soft { animation: pulse-soft 2s ease-in-out 2; }
@@ -545,12 +555,16 @@ body {
 .stagger-children > *:nth-child(8) { animation-delay: 0.30s; }
 
 /* ─── Prose styling for markdown descriptions ─── */
-.prose-guild {
-  color: var(--color-ink-soft);
-  font-size: 14px;
-  line-height: 1.7;
-  /* A readable line (WCAG 1.4.8): about 70 characters, never wider. */
-  max-width: 70ch;
+/* In the components layer, so a utility on the same element (the meeting
+   screen's text-[…], max-w-none) wins over these defaults. */
+@layer components {
+  .prose-guild {
+    color: var(--color-ink-soft);
+    font-size: 14px;
+    line-height: 1.7;
+    /* A readable line (WCAG 1.4.8): about 70 characters, never wider. */
+    max-width: 70ch;
+  }
 }
 .prose-guild h1, .prose-guild h2, .prose-guild h3 {
   color: var(--color-ink);
@@ -1797,6 +1811,11 @@ body {
 @keyframes gb-caret { 50% { opacity: 0; } }
 .meet-caret { animation: gb-caret 900ms steps(1, end) infinite; }
 
+/* The phone remote's question flash (PresenterRemote): a bar running out
+   its seconds before it goes; gone under reduced motion (the card still goes). */
+@keyframes gb-flash-clock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.meet-flash-clock { transform-origin: left center; animation: gb-flash-clock 9s linear both; }
+
 /* The podium, arcade (Scoreboard.tsx Podium): the end-of-round screen.
    Pixel-built blocks: stepped corners, rack panels (a seam every 40px, a
    screw each side) in neutral steps, a hard shade inside the right and
@@ -1862,12 +1881,29 @@ body {
 }
 .meet-confetti > * { position: absolute; left: 0; top: 0; opacity: 0; animation: gb-pixel-confetti 1300ms steps(13, end) var(--d, 0ms) both; }
 
+/* Reactions, arcade (RoomExtras.tsx RoomDock, PixelReactions.tsx). The
+   shared screen's stream (ReactionStream) moves by WAAPI with inline
+   placement, so it needs nothing here.
+   The phone: keycaps a little apart, and the "+1" hopping off the key just pressed. */
+[data-meet-theme="arcade"] .meet-rx-keys { gap: 8px; }
+.meet-rx-plus {
+  color: var(--color-saffron-text);
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 2px 2px 0 #000000;
+  animation: gb-rx-plus 420ms steps(3, end) both;
+}
+@keyframes gb-rx-plus { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
 @media (prefers-reduced-motion: reduce) {
   .meet-coin, .meet-moment, .meet-caret, .meet-coins-in, .meet-rise, [data-meet-theme="arcade"] .meet-xp-pop { animation: none; }
-  .meet-coin-pop, .meet-confetti { display: none; }
+  .meet-coin-pop, .meet-confetti, .meet-flash-clock { display: none; }
   [data-meet-theme="arcade"] .meet-pod-rise, .meet-pod-ride, .meet-pod-leap-x, .meet-pod-leap-y { animation: none; }
+  .meet-rx-plus { animation: none; }
 }
+:root.reduce-motion .meet-rx-plus { animation: none; }
 :root.reduce-motion :is(.meet-coin, .meet-moment, .meet-caret, .meet-coins-in, .meet-rise, [data-meet-theme="arcade"] .meet-xp-pop) { animation: none; }
-:root.reduce-motion :is(.meet-coin-pop, .meet-confetti) { display: none; }
+:root.reduce-motion :is(.meet-coin-pop, .meet-confetti, .meet-flash-clock) { display: none; }
 :root.reduce-motion :is([data-meet-theme="arcade"] .meet-pod-rise, .meet-pod-ride, .meet-pod-leap-x, .meet-pod-leap-y) { animation: none; }
 

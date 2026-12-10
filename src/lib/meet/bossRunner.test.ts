@@ -70,7 +70,7 @@ test('runner: a syntax error or a missing function fails the run at once', async
   assert.equal(syntax.results.length, 6)
   assert.ok(syntax.results.every(x => !x.ok))
   const missing = await runBoss('function sumOdds(nums) { return 0 }', sumEvens)
-  assert.equal(missing.fatal, 'No function by that name.')
+  assert.equal(missing.fatal, 'No function called sumEvens.')
   assert.equal(started, 2)
   assert.equal(killed, 2)
 })

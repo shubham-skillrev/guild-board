@@ -43,7 +43,17 @@ function columns(n: number): number {
   return n <= 4 ? Math.max(1, n) : 3
 }
 
-export function SegmentCards({ cards, posts, size, className }: { cards: Card[]; posts: Record<string, MeetPost>; size: CardsSize; className?: string }) {
+/**
+ * A build's piece (lib/meet/builds.ts) on the shared screen: waiting, it keeps
+ * its place but is invisible and out of reach (aria-hidden, inert); shown, it
+ * fades up (globals.css .meet-build-in). `shown` undefined: not building.
+ */
+export function pieceProps(shown: boolean | undefined, className?: string): { className?: string; 'aria-hidden'?: true; inert?: boolean } {
+  if (shown === undefined) return { className }
+  return shown ? { className: cn(className, 'meet-build-in') } : { className: cn(className, 'meet-build-wait'), 'aria-hidden': true, inert: true }
+}
+
+export function SegmentCards({ cards, posts, size, reveal, className }: { cards: Card[]; posts: Record<string, MeetPost>; size: CardsSize; /** The shared screen's build: how many cards are in (undefined: all, at once). */ reveal?: number; className?: string }) {
   // Real content only; a post card whose post is gone (deleted, another month) just isn't shown.
   const shown = cards.filter(isRealCard).filter(c => c.kind !== 'post' || posts[c.postId])
   if (!shown.length) return null
@@ -67,11 +77,11 @@ export function SegmentCards({ cards, posts, size, className }: { cards: Card[];
   return (
     <ul
       aria-label="On this segment"
-      className={cn('stagger-children grid', screen ? 'gap-5' : 'gap-3 @3xl:grid-cols-2 @3xl:gap-4', className)}
+      className={cn(reveal === undefined && 'stagger-children', 'grid', screen ? 'gap-5' : 'gap-3 @3xl:grid-cols-2 @3xl:gap-4', className)}
       style={screen ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
     >
       {shown.map((c, i) => (
-        <li key={`${c.kind}-${i}`} className="flex min-w-0">
+        <li key={`${c.kind}-${i}`} {...pieceProps(reveal === undefined ? undefined : i < reveal, 'flex min-w-0')}>
           <CardView card={c} tone={tone[i]} posts={posts} screen={screen} dense={screen && cols >= 4} shownCount={shown.length} />
         </li>
       ))}
@@ -154,7 +164,7 @@ function CardView({ card: c, tone, posts, screen, dense, shownCount }: { card: E
  * columns (a label and its line), notes as a compact list ("Git history ·
  * a linked list"). On the shared screen big and quiet; on a phone small.
  */
-export function SlideText({ cards, size, className }: { cards: Card[]; size: 'screen' | 'phone'; className?: string }) {
+export function SlideText({ cards, size, reveal, className }: { cards: Card[]; size: 'screen' | 'phone'; /** The shared screen's build: how many sides and notes are in (undefined: all). */ reveal?: { sides: number; notes: number }; className?: string }) {
   const sides = cards.filter((c): c is Extract<Card, { kind: 'side' }> => c.kind === 'side')
   const notes = cards.filter((c): c is Extract<Card, { kind: 'note' }> => c.kind === 'note')
   if (!sides.length && !notes.length) return null
@@ -164,7 +174,7 @@ export function SlideText({ cards, size, className }: { cards: Card[]; size: 'sc
       {sides.length > 0 && (
         <dl className={cn('grid', screen ? 'gap-x-14 gap-y-4' : 'gap-x-4 gap-y-3')} style={{ gridTemplateColumns: `repeat(${Math.min(sides.length, 3)}, minmax(0, 1fr))` }}>
           {sides.map((c, i) => (
-            <div key={i} className={cn('border-l-2', i % 2 ? 'border-matcha/60' : 'border-vermillion/60', screen ? 'pl-5' : 'pl-3')}>
+            <div key={i} {...pieceProps(reveal && i < reveal.sides, cn('border-l-2', i % 2 ? 'border-matcha/60' : 'border-vermillion/60', screen ? 'pl-5' : 'pl-3'))}>
               <dt className={cn('font-semibold tracking-[-0.015em] text-ink', screen ? 'text-[clamp(22px,1.4vw,27px)]' : 'text-[15px]')}>{c.label}</dt>
               <dd className={cn('text-ink-soft text-pretty', screen ? 'mt-2 text-[clamp(17px,1.05vw,20px)] leading-[1.45]' : 'mt-0.5 text-[13px] leading-snug')}>{c.text}</dd>
             </div>
@@ -174,7 +184,7 @@ export function SlideText({ cards, size, className }: { cards: Card[]; size: 'sc
       {notes.length > 0 && (
         <ul className={cn(screen ? 'space-y-3' : 'space-y-2')}>
           {notes.map((c, i) => (
-            <li key={i} className={cn('flex items-baseline gap-3 text-ink', screen ? 'text-[clamp(20px,1.3vw,25px)]' : 'text-[14px]')}>
+            <li key={i} {...pieceProps(reveal && i < reveal.notes, cn('flex items-baseline gap-3 text-ink', screen ? 'text-[clamp(20px,1.3vw,25px)]' : 'text-[14px]'))}>
               <span aria-hidden className={cn('shrink-0 translate-y-[-0.15em] rounded-full bg-ink-muted/60', screen ? 'size-2' : 'size-1.5')} />
               <span className="min-w-0">
                 <span className="font-semibold tracking-[-0.015em]">{c.title}</span>

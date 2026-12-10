@@ -36,9 +36,14 @@
 //                          for the screen, every phone and the remote (kept
 //                          on the agenda's first slide; lib/meet/theme.ts)
 //            take_over     the caller presents from now on
-//            goto          { segment } the presenter moves the shared screen
+//            goto          { segment, step? } the presenter moves the shared screen
 //                          to a slide: an open activity closes, and an
-//                          activity slide's activity opens (if it never has)
+//                          activity slide's activity opens (if it never has).
+//                          `step`: how much of it is built (lib/meet/builds.ts;
+//                          Back arrives fully built), else 0
+//            step          { segment, step } a content slide's build: how many
+//                          of its pieces are on screen (kept on the agenda's
+//                          first slide). Ignored once the screen has moved on
 //            end           meeting mode off: closes any open activity and
 //                          expires every guest's token (in a rehearsal:
 //                          rehearse_end, so it never sets ended_at). A run
@@ -72,7 +77,8 @@
 import { after, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminId } from '@/lib/guild/staff'
-import { agendaMessage, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveLook, saveMeeting, saveSegmentPrep } from '@/lib/guild/meeting'
+import { agendaMessage, agendaWithBuild, autoRecap, draftAgenda, draftRecap, getMeeting, mergeAgenda, missing045, openCycle, recapMessage, saveLook, saveMeeting, saveSegmentPrep } from '@/lib/guild/meeting'
+import { clampStep, MAX_STEP } from '@/lib/meet/builds'
 import { draftPrep, ensurePrepBeforeMeeting } from '@/lib/guild/meetingPrep'
 import { keepDraft, resetToDraft, rewriteSlide, saveEditedAgenda, syncActivities } from '@/lib/guild/meetingEditor'
 import { editLocked, LOCKED_MESSAGE } from '@/lib/meet/agendaEdit'
@@ -303,13 +309,28 @@ export async function POST(request: Request) {
       if (await gotoLocked(createAdminClient(), cycle.id, m.agenda, m.currentSegment, String(body.segment))) {
         return NextResponse.json({ error: NAV_LOCKED_MESSAGE, ...(await state(cycle, adminId)) }, { status: 409 })
       }
-      const { error } = await saveMeeting(cycle.id, { current_segment: body.segment, segment_started_at: now })
+      // The slide arrives at step 0, or as built as Back asks (lib/meet/builds.ts): in the same write.
+      const built = await agendaWithBuild(cycle.id, String(body.segment), clampStep(Number(body.step ?? 0), MAX_STEP))
+      const { error } = await saveMeeting(cycle.id, { current_segment: body.segment, segment_started_at: now, ...(built ? { agenda: built } : {}) })
       // Moving on closes whatever was open; arriving on an activity slide opens its activity.
       if (!error) {
         await activitiesOnGoto(createAdminClient(), cycle.id, m.agenda, String(body.segment))
         nudgeRoom(cycle.id)
       }
       return fail(error) ?? NextResponse.json(await state(cycle, adminId))
+    }
+    case 'step': {
+      const m = await getMeeting(cycle.id)
+      if (!meetingLive(m) && !rehearsalOn(m)) return NextResponse.json({ error: 'Meeting mode isn’t on.' }, { status: 409 })
+      if (!m.presenterReady) return NextResponse.json({ error: 'Apply migration 045 first.' }, { status: 500 })
+      if (m.presenterId !== adminId) return NextResponse.json({ error: 'Someone else is presenting. Take over first.' }, { status: 409 })
+      // A step for a slide the screen has left (a late press): nothing to do.
+      if (typeof body.segment !== 'string' || body.segment !== m.currentSegment) return NextResponse.json({ ok: true, ignored: true })
+      const built = await agendaWithBuild(cycle.id, body.segment, clampStep(Number(body.step), MAX_STEP))
+      if (!built) return NextResponse.json({ ok: true, ignored: true })
+      const { error } = await saveMeeting(cycle.id, { agenda: built })
+      if (!error) nudgeRoom(cycle.id)
+      return fail(error) ?? NextResponse.json({ ok: true })
     }
     case 'end': {
       const m = await getMeeting(cycle.id)

@@ -148,10 +148,10 @@ export interface RoomState {
   scoring?: boolean
   /** On a Standings or Podium slide: the top names and totals (never anything answered). */
   scores?: RoomScores | null
-  /** True once migration 053 is applied: phones show the pace pair (lib/meet/pace.ts). The signals themselves never ride the room. */
-  paceReady?: boolean
   /** Meeting mode's look (lib/meet/theme.ts), the presenter's choice: every phone and the remote follow it. */
   look?: MeetTheme
+  /** How many of the shown content slide's pieces are on the shared screen (lib/meet/builds.ts). Missing: 0. Phones show them all anyway. */
+  step?: number
   /** The scoreboard names that joined most recently, newest last (never off-stage ones): the screen's "▸ jolly-otter connected". */
   joins?: string[]
 }
@@ -170,6 +170,8 @@ export interface MeetView {
   ready: boolean
   /** In a live rehearsal, with its code: the room is open to this person, marked "Rehearsal". */
   rehearsal?: boolean
+  /** The real meeting ended today (IST): the phone shows the goodbye. */
+  ended?: boolean
   room: RoomState | null
   /** Signed in: their handle. They join with their account. */
   member: string | null

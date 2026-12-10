@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils/cn'
 import { pollRevealed, type PublicActivity, type RoomKind } from '@/lib/meet/activity'
-import { bossProblem, bossVerdict } from '@/lib/meet/boss'
+import { bossProblem, bossVerdict, callText, showValue } from '@/lib/meet/boss'
 import { activityKeyFor, type MeetingState, type Segment } from '@/lib/meeting'
 import { PollResultTiles, WordCloud } from '@/components/meet/Results'
 import { CountdownRing, useCountdown } from '@/components/meet/CountdownRing'
 import { EXTEND_S } from '@/lib/meet/timer'
 import { isQuiz } from '@/lib/meet/bossStages'
-import { RightBadge, StageQuestion, StageReveal } from '@/components/meet/BossStages'
+import { fitStyle, Highlighted, RightBadge, StageQuestion, StageReveal } from '@/components/meet/BossStages'
 import { HiddenWords } from '@/components/meet/RoomExtras'
 import { prefersReducedMotion } from '@/lib/a11y/motionPreference'
 import { AnswerMeter } from '@/components/meet/AnswerMeter'
@@ -25,7 +25,7 @@ import { revealPct } from '@/lib/meet/results'
 import { learnOf } from '@/lib/meet/learn'
 import { LearnIt } from '@/components/meet/LearnLink'
 
-export const KIND_NAME: Record<RoomKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Predict the output', fill: 'Fill the blank', ...QUIZ_LABELS }
+export const KIND_NAME: Record<RoomKind, string> = { poll: 'Poll', cloud: 'Word cloud', boss: 'Boss Round', predict: 'Quiz', fill: 'Fill the blank', ...QUIZ_LABELS }
 /** The presenter's close button, by kind. */
 export const CLOSE_LABEL: Record<RoomKind, string> = { poll: 'Close voting', cloud: 'Close the cloud', boss: 'Close the round', predict: 'Close answers', fill: 'Close answers', bug: 'Close answers', guess: 'Close answers', order: 'Close answers' }
 const EASE = 'ease-(--motion-out)'
@@ -94,8 +94,8 @@ export function ActivityResults({ activity: a, mine = null, mineValue = null, sc
       {a.kind === 'cloud' && <WordCloud activity={a} size="phone" />}
       {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="phone" mine={mineValue} scored={false} /> : <p className="text-[16px] text-ink-muted">The answer shows when time’s up.</p>)}
       {a.kind === 'boss' && (
+        // Kers' verdict says the pass rate itself ("62% of you…"): not again beside it.
         <div className="flex items-center gap-4">
-          <p className="num shrink-0 text-[26px] font-semibold tracking-[-0.03em] text-matcha-text">{trying ? `${pct}%` : '–'}</p>
           <p className="rounded-2xl rounded-bl-md border border-border bg-sumi px-4 py-2 text-[15px] leading-snug text-ink text-pretty">
             <span className="sr-only">Kers’ verdict: </span>{bossVerdict(pct, trying)}
           </p>
@@ -202,10 +202,11 @@ export function ActivityHero({
         <div className="min-w-0 flex-1">
           <h1 className="max-w-[32ch] text-[clamp(30px,min(2.7vw,5.4vh),52px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt}</h1>
           {problem ? (
-            <p className="mt-2 max-w-[70ch] text-[clamp(16px,min(1vw,2.4vh),19px)] leading-relaxed text-ink-soft">
-              {problem.description} <span className="whitespace-nowrap rounded-(--radius-control) bg-fill px-2 py-0.5 font-mono text-[0.9em] text-ink">{problem.signature}</span>
-              <span className="text-ink-muted"> · {problem.cases.length} tests</span>
-            </p>
+            // The write stage: one line of the problem and the room's live state; the tests below say the rest (so no cue).
+            <>
+              <p className="mt-2 max-w-[70ch] text-[clamp(16px,min(1.1vw,2.4vh),20px)] leading-snug text-ink-soft">{firstSentence(problem.description)}</p>
+              {!ready && <BossStatus activity={a} />}
+            </>
           ) : cue ? (
             <p className="mt-2 text-[clamp(17px,min(1.15vw,2.7vh),22px)] text-ink-muted">{cue}</p>
           ) : null}
@@ -247,7 +248,7 @@ export function ActivityHero({
         {a.kind === 'poll' && <ScreenPoll activity={a} at={t ?? 0} />}
         {a.kind === 'cloud' && <ScreenCloud activity={a} moderation={presenting ? moderation : null} />}
         {isQuiz(a.kind) && (a.status === 'closed' ? <StageReveal activity={a} size="screen" /> : <StageQuestion activity={a} />)}
-        {a.kind === 'boss' && <BossTally activity={a} participants={participants} verdict={false} />}
+        {a.kind === 'boss' && <BossLive activity={a} participants={participants} />}
       </div>
       {/* The room waking up, one tick per person, and Kers' quip: one slim line. */}
       {!ready && <AnswerMeter className="mt-[clamp(8px,1.8vh,18px)] shrink-0" answered={a.answered} total={participants} seed={a.id} open={open} unit={unit} quip={quip} ticks={a.kind !== 'boss'} />}
@@ -302,24 +303,18 @@ function ScreenPoll({ activity, at }: { activity: PublicActivity; at: number }) 
  * counts drawn as dots. No clock: Kers' verdict shows once it's closed.
  */
 function BossTally({ activity, participants, verdict }: { activity: PublicActivity; participants: number; verdict: boolean }) {
-  const { passed = 0, trying = 0, pct = 0, coding, cheers = 0 } = activity.tally ?? {}
+  const { passed = 0, trying = 0, pct = 0 } = activity.tally ?? {}
   const closed = activity.status === 'closed'
-  // "Coding": started typing or ran, not passed yet (an old round's tally has none: those still trying).
-  const still = coding ?? Math.max(0, trying - passed)
   const blank = !closed && passed === 0
-  const room = Math.max(participants, trying, passed + still, 1)
-  const shown = Math.min(room, 60)
-  const passedDots = Math.round((passed / room) * shown)
-  const tryingDots = Math.round((Math.min(room, passed + still) / room) * shown)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="grid max-w-[72rem] grid-cols-2 gap-5">
         <div className="flex flex-col rounded-(--radius-card) border border-border bg-paper px-6 pb-6 pt-5">
           <p className="eyebrow">Passed every test</p>
           {blank ? (
-            // "–" until someone passes: a quiet dash at the number's height, not a big 0%.
-            <p role="img" aria-label="Nobody has passed yet" className="mt-3 flex h-[clamp(72px,5.4vw,104px)] items-center">
-              <span className="block h-2 w-24 rounded-full bg-ink-muted/30" />
+            // "–" until someone passes, in the number's own font and size: not a big 0%, and not a loading bar.
+            <p className="num mt-3 text-[clamp(72px,6vw,116px)] leading-[0.92] tracking-[-0.05em] text-ink-soft">
+              <span aria-hidden>–</span><span className="sr-only">Nobody has passed yet</span>
             </p>
           ) : (
             <p className="num relative mt-3 text-[clamp(72px,6vw,116px)] leading-[0.92] tracking-[-0.05em] text-ink">
@@ -333,26 +328,7 @@ function BossTally({ activity, participants, verdict }: { activity: PublicActivi
             </div>
           </div>
         </div>
-        <div className="flex flex-col rounded-(--radius-card) border border-border bg-paper px-6 pb-6 pt-5">
-          <p className="eyebrow">The room</p>
-          <ul aria-hidden className="mt-4 flex flex-wrap content-start gap-2">
-            {Array.from({ length: shown }, (_, i) => (
-              <li
-                key={i}
-                className={cn(
-                  'size-5 rounded-full transition-colors duration-700 ease-(--motion-out)',
-                  i < passedDots ? 'bg-matcha' : i < tryingDots ? 'border-2 border-ink/45' : 'bg-fill-strong',
-                )}
-              />
-            ))}
-          </ul>
-          <p className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-4 font-mono text-[15px] tabular text-ink-muted">
-            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-matcha" /><Tween value={passed} /> passed</span>
-            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full border-2 border-ink/45" /><Tween value={still} /> coding</span>
-            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-fill-strong" /><Tween value={Math.max(0, participants - still - passed)} /> watching</span>
-            {cheers > 0 && <span className="inline-flex items-center gap-2"><Tween value={cheers} /> {cheers === 1 ? 'cheer' : 'cheers'}</span>}
-          </p>
-        </div>
+        <BossRoom activity={activity} participants={participants} />
       </div>
       {closed && verdict && (
         <figure className="gb-verdict mt-6 max-w-[46rem]">
@@ -362,6 +338,94 @@ function BossTally({ activity, participants, verdict }: { activity: PublicActivi
           </blockquote>
         </figure>
       )}
+    </div>
+  )
+}
+
+/** "Coding": started typing or ran, not passed yet (an old round's tally has none: those still trying). */
+function bossCounts(activity: PublicActivity) {
+  const { passed = 0, trying = 0, pct = 0, coding, cheers = 0 } = activity.tally ?? {}
+  return { passed, trying, pct, cheers, still: coding ?? Math.max(0, trying - passed) }
+}
+
+/** The problem's first sentence: the write slide's one line (the tests say the rest). */
+const firstSentence = (text: string) => text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text
+
+/**
+ * The write stage's live line, under the title: what the room is doing, at a
+ * glance from across the room ("▸ Laptops are coding · 3 coding · 1 passed"),
+ * the pass rate folded in once someone has passed. Not live to screen
+ * readers: a running count would talk over the room.
+ */
+function BossStatus({ activity }: { activity: PublicActivity }) {
+  const { passed, trying, pct, still } = bossCounts(activity)
+  const open = activity.status === 'open'
+  return (
+    <p className="meet-label mt-[clamp(8px,1.6vh,16px)] flex flex-wrap items-baseline gap-x-3 font-mono text-[clamp(16px,min(1.25vw,2.6vh),24px)] leading-tight text-ink">
+      <span><span aria-hidden className={cn('mr-2', open ? 'text-matcha-text' : 'text-ink-muted')}>▸</span>{open ? 'Laptops are coding' : 'Round closed'}</span>
+      <span aria-hidden className="text-ink-muted">·</span>
+      <span className="tabular"><Tween value={still} /> coding</span>
+      <span aria-hidden className="text-ink-muted">·</span>
+      <span className="tabular text-matcha-text"><Tween value={passed} /> passed{trying > 0 && passed > 0 ? ` (${pct}%)` : ''}</span>
+    </p>
+  )
+}
+
+/**
+ * The write stage while it runs: the tests as code (what a laptop must pass,
+ * the neutral JavaScript-cased name, arrows aligned), and the room's dots.
+ * Sized to the screen's height, like the bug stage's rows, so it fits a
+ * 768 px projector with the notes open.
+ */
+function BossLive({ activity, participants }: { activity: PublicActivity; participants: number }) {
+  const problem = bossProblem(activity.config)
+  if (!problem) return <BossRoom activity={activity} participants={participants} />
+  const calls = problem.cases.map(c => callText(problem, c))
+  const width = Math.max(...calls.map(c => c.length))
+  const code = problem.cases.map((c, i) => `${calls[i].padEnd(width)}  → ${showValue(c.expected)}`).join('\n')
+  // Fitted to the widest line: the call, the arrow (wider than a cell where the mono face lacks it) and "false".
+  const rows = problem.cases.length
+  // ~430 px of a short screen go to the chrome, the title, the status line and the meter; a row is 1.55 of its font.
+  const tall = `min(26px, 3.1vh, max(13px, calc((100dvh - 430px) / ${(rows * 1.55 + 1.6).toFixed(1)})))`
+  return (
+    <div className="grid max-w-[96rem] grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-5">
+      <div className="@container min-w-0">
+        <pre aria-label={`${rows} tests`} className="whitespace-pre rounded-(--radius-card) border border-border bg-sumi px-7 py-[clamp(12px,2.2vh,22px)] font-mono leading-[1.55] text-ink [tab-size:2]" style={fitStyle('screen', width + 10, tall)}>
+          <code><Highlighted code={code} /></code>
+        </pre>
+      </div>
+      <BossRoom activity={activity} participants={participants} />
+    </div>
+  )
+}
+
+/** The room as a dot per person (passed, coding, watching), with its legend. Anonymous: counts drawn as dots. */
+function BossRoom({ activity, participants }: { activity: PublicActivity; participants: number }) {
+  const { passed, trying, still, cheers } = bossCounts(activity)
+  const room = Math.max(participants, trying, passed + still, 1)
+  const shown = Math.min(room, 60)
+  const passedDots = Math.round((passed / room) * shown)
+  const tryingDots = Math.round((Math.min(room, passed + still) / room) * shown)
+  return (
+    <div className="flex flex-col rounded-(--radius-card) border border-border bg-paper px-6 pb-6 pt-5">
+      <p className="eyebrow">The room</p>
+      <ul aria-hidden className="mt-4 flex flex-wrap content-start gap-[clamp(5px,0.6vw,8px)]">
+        {Array.from({ length: shown }, (_, i) => (
+          <li
+            key={i}
+            className={cn(
+              'size-[clamp(12px,min(1.5vw,2.4vh),20px)] rounded-full transition-colors duration-700 ease-(--motion-out)',
+              i < passedDots ? 'bg-matcha' : i < tryingDots ? 'border-2 border-ink/45' : 'bg-fill-strong',
+            )}
+          />
+        ))}
+      </ul>
+      <p className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-4 font-mono text-[15px] tabular text-ink-muted">
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-matcha" /><Tween value={passed} /> passed</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full border-2 border-ink/45" /><Tween value={still} /> coding</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-fill-strong" /><Tween value={Math.max(0, participants - still - passed)} /> watching</span>
+        {cheers > 0 && <span className="inline-flex items-center gap-2"><Tween value={cheers} /> {cheers === 1 ? 'cheer' : 'cheers'}</span>}
+      </p>
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { meetingLive, type Meeting, type MeetingState } from '@/lib/meeting'
 import type { RoomState } from '@/lib/meet/activity'
 import { newerRoom, useMeetingChannel } from '@/components/meet/useMeetingChannel'
 import { rehearsalOn } from '@/lib/meet/liveRehearsal'
+import { storedStep } from '@/lib/meet/builds'
 
 /** Without the live channel (or before it joins). */
 const POLL_MS = 3000
@@ -54,7 +55,8 @@ export function useMeetingLive(initial: MeetingState) {
 
   const onRoom = useCallback((room: RoomState) => {
     const m = latest.current.meeting
-    const moved = room.segment !== m.currentSegment || room.live !== meetingLive(m) || !!room.rehearsal !== rehearsalOn(m)
+    // A step from the other device (the phone remote or the laptop) moves too: the build is on the meeting's agenda.
+    const moved = room.segment !== m.currentSegment || room.live !== meetingLive(m) || !!room.rehearsal !== rehearsalOn(m) || (room.step ?? 0) !== storedStep(m.agenda, room.segment)
     setState(s => ({ ...s, room: newerRoom(s.room, room) }))
     if (moved) fetchNow.current()
   }, [])

@@ -8,7 +8,7 @@
  *   node --env-file=.env.local   scripts/meet-stress.mjs --base https://guildboard.skillrev.in --rehearsal <code> [--n 60]
  *
  * --rehearsal <code>: target a live rehearsal (lib/meet/liveRehearsal.ts):
- *   an admin starts "Rehearse live (with phones)" on /meet/present and copies
+ *   an admin starts "Rehearse with phones" on /meet/present and copies
  *   the code from the link (/meet?r=<code>). Every request carries the code
  *   as the gb_meet_r cookie, as a phone that opened the link would. The
  *   meeting is never made live (started_at is not touched, so no banner);

@@ -33,10 +33,10 @@ interface Step {
 }
 
 export const TOUR_STEPS: Step[] = [
-  { id: 'nav', target: 'nav', title: 'Move the slides', text: 'Arrow keys or a clicker; every phone follows. → also closes an open poll.' },
+  { id: 'nav', target: 'nav', title: 'Move the slides', text: 'Arrow keys or a clicker; every phone follows. → also closes an open activity.' },
   { id: 'room', target: 'room', title: 'Who’s here', text: 'Everyone who joins on their phone is counted here, never named.' },
   { id: 'questions', target: 'questions', title: 'Questions', text: 'They pop up here. Spotlight one (S) or dismiss it (X).' },
-  { id: 'remote', target: 'menu', title: 'Your phone as a remote', text: 'Scan and sign in as you: your notes, Next and Back, right in your hand.' },
+  { id: 'remote', target: 'menu', title: 'Your phone as a remote', text: 'Scan and sign in: your notes, Next and Back, in your hand.' },
   { id: 'menu', target: 'menu', title: 'Everything else', text: 'Full screen, notes, shortcuts (?) and End meeting live in this menu.' },
 ]
 

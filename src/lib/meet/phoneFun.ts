@@ -28,7 +28,7 @@ export const HURRY_MS = 10_000
 export function hurryLine(leftMs: number): string | null {
   if (leftMs <= 0 || leftMs > HURRY_MS) return null
   const s = Math.ceil(leftMs / 1000)
-  return s <= 3 ? `${s}… tap anything!` : `${s} seconds left. Tap something!`
+  return s <= 3 ? `${s}… lock one in` : `${s} seconds left`
 }
 
 export type Verdict = { tone: 'right' | 'wrong' | 'none'; line: string }
@@ -37,15 +37,15 @@ export type Verdict = { tone: 'right' | 'wrong' | 'none'; line: string }
 export function quizVerdictFor(right: boolean | null, pct: number, answered: number): Verdict {
   if (right === null) return { tone: 'none', line: answered ? `You sat this one out. ${pct}% got it.` : 'You sat this one out. So did everyone.' }
   if (right) {
-    if (answered <= 1) return { tone: 'right', line: 'Nailed it. And you were the only one playing.' }
+    if (answered <= 1) return { tone: 'right', line: 'Nailed it. You were the only one to answer.' }
     if (pct <= 40) return { tone: 'right', line: `Nailed it. Only ${pct}% did.` }
     if (pct >= 90) return { tone: 'right', line: 'Nailed it. So did nearly everyone, to be fair.' }
     return { tone: 'right', line: `Nailed it, with ${pct}% of the room.` }
   }
   const wrong = 100 - pct
-  if (pct === 0) return { tone: 'wrong', line: 'Nope. Nobody got it, so you’re in good company.' }
-  if (wrong >= 50) return { tone: 'wrong', line: `Nope. You and ${wrong}% of the room.` }
-  return { tone: 'wrong', line: `Nope. ${pct}% saw it coming. Next one’s yours.` }
+  if (pct === 0) return { tone: 'wrong', line: 'Not quite. Nobody got it, so you’re in good company.' }
+  if (wrong >= 50) return { tone: 'wrong', line: `Not quite. You and ${wrong}% of the room.` }
+  return { tone: 'wrong', line: `Not quite. ${pct}% saw it coming. Next one’s yours.` }
 }
 
 /** A poll once it closes, for this person: with the crowd, or not. */

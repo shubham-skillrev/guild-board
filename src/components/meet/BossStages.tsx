@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
 import { bugConfig, codeLines, fillPublic, formatGuess, guessBins, guessConfig, guessStats, predictPublic, splitBlanks } from '@/lib/meet/bossStages'
@@ -7,7 +8,7 @@ import { PollResultTiles } from '@/components/meet/Results'
 import { CoinBurst, PixelCoin } from '@/components/meet/Arcade'
 import { revealPct } from '@/lib/meet/results'
 import { OptionKey, tileFor } from '@/components/meet/tiles'
-import { highlight, longestLine, looksLikeCode, type TokenKind } from '@/lib/meet/highlight'
+import { highlightCode, highlightPseudo, longestLine, looksLikeCode, type Token, type TokenKind } from '@/lib/meet/highlight'
 
 /**
  * The Boss Round's quiz stages (lib/meet/bossStages.ts), drawn the same on
@@ -47,26 +48,47 @@ const TOKEN_CLASS: Record<TokenKind, string> = {
   flag: 'text-wisteria-text',
 }
 
-/**
- * The code, coloured (lib/meet/highlight.ts). Each run of non-space
- * characters is kept whole, so a line too long for its box wraps at a space,
- * never after the hyphen in `--soft`.
- */
 /** A fill-the-blank chip on a phone: a key, so it reads as something to tap. */
 export const CHIP = 'meet-keycap inline-flex items-center justify-center rounded-[12px] border-2 border-ink/15 border-b-[4px] bg-paper font-mono text-ink'
 /** The same chips on the shared screen: flat (the screen doesn't press). */
 const CHIP_FLAT = 'inline-flex items-center justify-center rounded-[8px] border border-border-strong bg-paper font-mono text-ink'
 
-export function Highlighted({ code }: { code: string }) {
+/**
+ * Tokens (lib/meet/highlight.ts) as coloured runs. Each run of non-space
+ * characters is kept whole, so a line too long for its box wraps at a space,
+ * never after the hyphen in `--soft`.
+ */
+function Spans({ tokens }: { tokens: Token[] }) {
   return (
     <>
-      {highlight(code).map((t, i) => (
+      {tokens.map((t, i) => (
         <span key={i} className={t.kind === 'plain' ? undefined : TOKEN_CLASS[t.kind]}>
           {t.text.split(/(\s+)/).map((part, j) => (part && !/\s/.test(part) && part.includes('-') ? <span key={j} className="whitespace-nowrap">{part}</span> : part))}
         </span>
       ))}
     </>
   )
+}
+
+/**
+ * A snippet, coloured: the house pseudocode (docs/pseudocode.md: keywords
+ * and numbers only, comments and sentences plain), or a shell session.
+ */
+export function Highlighted({ code }: { code: string }) {
+  return <Spans tokens={highlightCode(code)} />
+}
+
+/** Fill-the-blank code, coloured as a whole (a gap mid-line keeps its line's sense), cut at its gaps. */
+function blankParts(code: string): Token[][] {
+  const GAP = '\u0000'
+  const groups: Token[][] = [[]]
+  for (const t of highlightPseudo(splitBlanks(code).join(GAP))) {
+    t.text.split(GAP).forEach((text, i) => {
+      if (i > 0) groups.push([])
+      if (text) groups[groups.length - 1].push({ text, kind: t.kind })
+    })
+  }
+  return groups
 }
 
 /**
@@ -89,6 +111,13 @@ export function fitStyle(size: Size, chars: number, max: string = FIT[size].max)
 /** Code as a list of rows (spot the bug, order the lines) stays smaller on the screen: up to 12 rows must fit the stage. */
 export const ROWS_MAX = 'min(23px, 2.75vh)'
 export const rowsFit = (size: Size, chars: number) => fitStyle(size, chars, size === 'screen' ? ROWS_MAX : FIT.phone.max)
+/**
+ * The screen's rows also shrink with the stage's height, so a dozen of them
+ * (the fix and the why too, at the reveal) fit above the cue on a 768 px
+ * projector: about 380 px go to the chrome, the title and the cue; a row is
+ * 1.9 of its font tall with its padding. Never under 13 px.
+ */
+const rowsTall = (rows: number) => `min(${ROWS_MAX}, max(13px, calc((100dvh - 380px) / ${(Math.max(1, rows) * 1.9).toFixed(1)})))`
 const ROW = { screen: 'gap-4 px-4 py-[clamp(2px,0.5vh,4px)]', phone: 'min-h-11 gap-2 px-3 py-2' } as const
 const ROWS_GAP = { screen: 'space-y-[clamp(4px,0.8vh,8px)]', phone: 'space-y-2' } as const
 
@@ -128,17 +157,37 @@ export function BlankCode({
   className?: string
 }) {
   const parts = splitBlanks(code)
+  const coloured = blankParts(code)
+  const phone = size === 'phone'
+  const pre = useRef<HTMLPreElement>(null)
+  // A phone's code doesn't wrap (it scrolls sideways): keep the gap the next chip fills in view.
+  useEffect(() => {
+    const box = pre.current
+    const gap = active === undefined ? null : box?.querySelector<HTMLElement>(`[data-gap="${active}"]`)
+    if (!box || !gap || box.scrollWidth <= box.clientWidth) return
+    const left = gap.offsetLeft - 16
+    const right = gap.offsetLeft + gap.offsetWidth + 16
+    if (left < box.scrollLeft || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
+  }, [active])
   // Fit to the longest line as it will show: each gap as wide as what fills it (5ch at least, plus its padding).
   const shown = parts.map((p, i) => p + (i < parts.length - 1 ? 'x'.repeat(Math.max(5, (filled[i] ?? '').length) + 2) : '')).join('')
   return (
     <div className={cn('@container min-w-0', className)}>
-    <pre className={cn(PRE, 'leading-[1.9]', FIT[size].cls)} style={fitStyle(size, longestLine(shown))}>
+    <pre
+      ref={pre}
+      // A phone: no wrapping (a wrapped line of code reads as two), so below the font's floor it scrolls sideways.
+      className={cn(PRE, 'leading-[1.9]', FIT[size].cls, phone && 'relative overflow-x-auto overscroll-x-contain whitespace-pre [overflow-wrap:normal]')}
+      style={fitStyle(size, longestLine(shown))}
+      tabIndex={phone ? 0 : undefined}
+      aria-label={phone ? 'The code' : undefined}
+    >
       <code>
-        {parts.map((p, i) => {
+        {parts.map((_, i) => {
           const last = i === parts.length - 1
           const t = filled[i]
           const gap = (
             <span
+              data-gap={i}
               className={cn(
                 'mx-0.5 inline-block min-w-[5ch] rounded-[6px] border-2 px-2 text-center align-baseline leading-[1.35] transition-colors duration-200',
                 t ? (right ? 'border-matcha bg-matcha/[0.14] text-ink' : 'border-ink/40 bg-fill text-ink') : 'border-dashed border-ink/40 text-ink-muted',
@@ -150,7 +199,7 @@ export function BlankCode({
           )
           return (
             <span key={i}>
-              <Highlighted code={p} />
+              <Spans tokens={coloured[i] ?? []} />
               {!last &&
                 (onBlank && t ? (
                   <button type="button" onClick={() => onBlank(i)} aria-label={`Blank ${i + 1}: ${t}. Tap to clear.`} className="press-sm">
@@ -199,7 +248,7 @@ export function StageQuestion({ activity: a }: { activity: PublicActivity }) {
       {f.chips.length > 0 && (
         <ul aria-label="Chips on every phone" className="mt-[clamp(12px,2.4vh,24px)] flex flex-wrap gap-3">
           {f.chips.map(c => (
-            <li key={c} className={cn(CHIP_FLAT, 'h-[clamp(44px,7vh,56px)] px-6 text-[clamp(19px,1.25vw,24px)]')}>
+            <li key={c} className={cn(CHIP_FLAT, 'h-[clamp(44px,7vh,56px)] px-6', c.trim().length === 1 ? 'min-w-[clamp(56px,4.4vw,72px)] text-[clamp(26px,1.8vw,34px)] font-medium' : 'text-[clamp(19px,1.25vw,24px)]')}>
               {c}
             </li>
           ))}
@@ -315,7 +364,7 @@ function PhoneReveal({ activity: a, mine }: { activity: PublicActivity; mine: Re
     return (
       <ol aria-label="The right words" className="flex flex-wrap gap-2">
         {answers.map((w, i) => (
-          <li key={i} className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border-2 border-matcha/60 bg-matcha/[0.12] px-3 font-mono text-[16px] text-ink">
+          <li key={i} className={cn('inline-flex min-h-11 items-center gap-2 rounded-[12px] border-2 border-matcha/60 bg-matcha/[0.12] px-3 font-mono text-ink', w.trim().length === 1 ? 'min-w-11 justify-center text-[24px] font-medium' : 'text-[16px]')}>
             {answers.length > 1 && <span className="font-sans text-[13px] tabular text-ink-muted">{i + 1}</span>}
             {w}
           </li>
@@ -391,7 +440,7 @@ export function BugLines({
     const row = 'flex items-start gap-4 pr-4 py-[clamp(2px,0.6vh,6px)]'
     return (
       <div className={cn('@container min-w-0', className)}>
-        <ol className="overflow-hidden rounded-(--radius-card) border border-border bg-sumi font-mono leading-[1.5] text-ink [tab-size:2]" style={rowsFit(size, chars)}>
+        <ol className="overflow-hidden rounded-(--radius-card) border border-border bg-sumi font-mono leading-[1.5] text-ink [tab-size:2]" style={fitStyle(size, chars, rowsTall(lines.length + (reveal ? (fix ? 1 : 0) + (why ? 1.4 : 0) : 0)))}>
           {lines.map((l, i) => {
             const n = i + 1
             const bug = reveal && n === answer
@@ -467,7 +516,8 @@ function BugReveal({ activity: a, mine }: { activity: PublicActivity; mine: Reco
   const c = bugConfig(a.config)
   const picked = typeof mine?.line === 'number' ? mine.line : null
   // The shared screen: one thing, the code panel; the share that found it and the why sit on the bug and its fix.
-  return <div className="max-w-[80rem]"><BugLines code={c.code} size="screen" answer={c.answer} fix={c.fix} counts={a.counts} picked={picked} badge={<RightBadge activity={a} />} why={c.why} /></div>
+  // min-h-0 and its own scroll: never under the cue, even on a short screen.
+  return <div className="min-h-0 max-w-[80rem] overflow-y-auto"><BugLines code={c.code} size="screen" answer={c.answer} fix={c.fix} counts={a.counts} picked={picked} badge={<RightBadge activity={a} />} why={c.why} /></div>
 }
 
 // ─── Order the lines ──────────────────────────────────────────────────────

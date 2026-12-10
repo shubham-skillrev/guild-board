@@ -10,6 +10,7 @@ import { cleanAgenda, cleanCards, cleanMeme, cleanUrl, LIMITS, recapDue, section
 import { AGENDA_SCHEMA, AGENDA_SYSTEM, exampleFor, type ReferenceAgenda } from '@/lib/meetingPrompts'
 import { prepFromDraft, withPrep } from '@/lib/meet/notesEdit'
 import { isMeetTheme, withLook } from '@/lib/meet/theme'
+import { withBuild } from '@/lib/meet/builds'
 import { readBoard } from '@/lib/meet/scoreboard'
 import { ordinal, PODIUM_TOP, publicTop } from '@/lib/meet/scoring'
 import reference from '../../../docs/agendas/2026-11.json'
@@ -117,6 +118,16 @@ export async function saveSegmentPrep(cycleId: string, segmentId: unknown, raw: 
  * the stored agenda's first slide, nothing else touched. Allowed while live:
  * it's how the room looks, not what's in it.
  */
+/**
+ * The stored agenda with the shown slide's build on its first slide
+ * (lib/meet/builds.ts), for the same write as a move or a step. Null with no
+ * agenda. Only `build` changes: everything else is stored as it was.
+ */
+export async function agendaWithBuild(cycleId: string, segment: string, step: number): Promise<StoredSegment[] | null> {
+  const stored = await storedAgenda(cycleId)
+  return stored.length ? withBuild(stored, { segment, step }) : null
+}
+
 export async function saveLook(cycleId: string, raw: unknown): Promise<{ error: string | null; status?: number }> {
   if (!isMeetTheme(raw)) return { error: 'No such look.', status: 400 }
   const stored = await storedAgenda(cycleId)

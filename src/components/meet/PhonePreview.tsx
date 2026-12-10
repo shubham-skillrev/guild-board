@@ -77,7 +77,7 @@ export function PhonePreview({
       activity,
       warm: true,
       at: new Date().toISOString(),
-      ...(questions ? { questions, shownQuestion: shownQuestion ?? null, paceReady: true } : {}),
+      ...(questions ? { questions, shownQuestion: shownQuestion ?? null } : {}),
       ...(stage ? { scoring: stage.on, scores: stage.scores } : {}),
       look,
     }),
@@ -123,8 +123,6 @@ export function PhonePreview({
           if (isReaction(body.reaction)) extrasRef.current?.react(body.reaction)
           return { ok: true, sent: true }
         }
-        // Pace goes to the speaker's remote only: nothing to show here.
-        if (body.action === 'pace') return { ok: true, sent: true }
         if (body.action === 'ask') {
           const c = checkQuestion(body.text)
           if (!c.ok) {

@@ -150,9 +150,12 @@ const HOST_MOOD: Record<HostPhase, KersMood> = {
  * pixel confetti over 1st. Ties share a rank: same height, rising together.
  *
  * Classic: the calm version (soft steps, a small burst; the screen's corner
- * Kers stays). "Skip" (or reduced motion) shows the end state at once.
+ * Kers stays). "Skip" (or reduced motion) shows the end state at once. On
+ * the live shared screen (`skipButton` false) the room never sees a Skip:
+ * the presenter's Enter or → skips the reveal (PresenterScreen clicks the
+ * hidden button, `data-key="skip"`).
  */
-export function Podium({ data, title, cue, section }: { data: StageScores; title: string; cue: string | null; section?: string }) {
+export function Podium({ data, title, cue, section, skipButton = true }: { data: StageScores; title: string; cue: string | null; section?: string; skipButton?: boolean }) {
   const top = data.scores?.top ?? []
   const showing = data.on && top.length > 0
   const reduced = useReducedMotion()
@@ -202,11 +205,14 @@ export function Podium({ data, title, cue, section }: { data: StageScores; title
     <section aria-label="Podium" className="flex min-h-0 w-full flex-1 flex-col py-2">
       <div className="flex items-start justify-between gap-6">
         <Heading section={section} arcadeLabel="Top contributors" title={title || 'The podium'} cue={cue} />
-        {showing && !skip && !done && (
-          <Button variant="ghost" onClick={() => setSkip(true)} className="hit-area relative shrink-0 motion-reduce:hidden">
+        {showing && !skip && !done && (skipButton ? (
+          <Button variant="ghost" data-key="skip" onClick={() => setSkip(true)} className="hit-area relative shrink-0 motion-reduce:hidden">
             Skip
           </Button>
-        )}
+        ) : (
+          // The live screen: no Skip in the room's view, only the presenter's key (PresenterScreen).
+          <button type="button" hidden data-key="skip" tabIndex={-1} onClick={() => setSkip(true)} />
+        ))}
       </div>
       {!data.on ? (
         <Quiet>XP is off for this meeting.</Quiet>

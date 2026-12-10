@@ -179,7 +179,7 @@ function StartSheet({ s, now, initial, busy, onClose, onGo }: { s: MeetingState;
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Not yet</Button>
           <Button icon={Play} disabled={busy || (mode === 'rehearse' && noRehearsal)} onClick={() => onGo(mode)}>
-            {busy ? 'Starting…' : mode === 'live' ? 'Start, go live' : 'Start rehearsing'}
+            {busy ? 'Starting…' : mode === 'live' ? 'Go live' : 'Start rehearsing'}
           </Button>
         </div>
       </div>

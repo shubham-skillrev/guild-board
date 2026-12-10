@@ -548,16 +548,16 @@ export function stageProblem(kind: ActivityKind, options: string[], config: unkn
   return null
 }
 
-/** The stages `+ Add` › Boss Round inserts, as each slide's activity. */
+/** The stages `+ Add` › Boss Round inserts, as each slide's activity. Code in the house pseudocode (docs/pseudocode.md). */
 export const STAGE_SAMPLES = {
   predict: {
-    prompt: 'What does this print?',
-    options: ['3', '4', 'undefined', 'TypeError'],
-    config: { code: 'const a = [1, 2, 3]\nconst b = a\nb.push(4)\nconsole.log(a.length)', answer: 1 },
+    prompt: 'What does this show?',
+    options: ['3', '4', 'nothing', 'an error'],
+    config: { code: 'a = [1, 2, 3]\nb = a\nappend 4 to b\nshow length of a', answer: 1 },
   },
   fill: {
     prompt: 'Fill the blanks: the sum of the even numbers',
-    config: { code: 'const total = nums\n  .___(n => n % 2 === 0)\n  .___((sum, n) => sum + n, 0)', answers: ['filter', 'reduce'], decoys: ['map', 'forEach', 'find', 'some'] },
+    config: { code: 'function sum of evens(nums)\n  total = 0\n  for each n in nums\n    if remainder of n / 2 == 0\n      total = total ___ n\n  ___ total', answers: ['+', 'return'], decoys: ['-', '*', '=', 'show'] },
   },
   boss: {
     prompt: 'Write it',
@@ -569,7 +569,7 @@ export const STAGE_SAMPLES = {
 export const QUIZ_SAMPLES = {
   bug: {
     prompt: 'Which line is the bug?',
-    config: { mode: 'bug', code: 'const total = (prices) => {\n  let sum = 0\n  for (let i = 0; i <= prices.length; i++) {\n    sum += prices[i]\n  }\n  return sum\n}', answer: 3, fix: 'for (let i = 0; i < prices.length; i++) {', why: 'prices[prices.length] is undefined, so the sum is NaN.' },
+    config: { mode: 'bug', code: '-- positions start at 0\nfunction total(prices)\n  sum = 0\n  i = 0\n  while i <= length of prices\n    sum = sum + prices[i]\n    i = i + 1\n  return sum', answer: 5, fix: 'while i < length of prices', why: 'The last position is length - 1, so the loop reads one past the end.' },
   },
   guess: {
     prompt: 'Your best guess',
@@ -577,7 +577,7 @@ export const QUIZ_SAMPLES = {
   },
   order: {
     prompt: 'Put the lines in order',
-    config: { mode: 'order', lines: ['function sum(nums) {', '  let total = 0', '  for (const n of nums) total += n', '  return total', '}'], decoy: '  return nums' },
+    config: { mode: 'order', lines: ['function sum(nums)', '  total = 0', '  for each n in nums', '    total = total + n', '  return total'], decoy: '  return nums' },
   },
 } as const
 
@@ -594,7 +594,7 @@ export function quizVerdict(pct: number, answered: number, kind?: RoomKind): str
   }
   if (pct === 100) return answered === 1 ? 'One answer, and right. Suspicious.' : 'Everyone got it. I’ll make the next one harder.'
   if (pct === 0) return 'Nobody got it. That one was a trap, to be fair.'
-  if (pct < 40) return `${pct}% got it. JavaScript wins this round.`
+  if (pct < 40) return `${pct}% got it. A tricky one.`
   if (pct < 70) return `${pct}% got it. A respectable split.`
   return `${pct}% got it. Fine. You know your stuff.`
 }
