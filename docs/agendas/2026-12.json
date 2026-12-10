@@ -18,14 +18,14 @@
         "points": [
           "Start once the room count passes ten. Read it out as it climbs: people join faster when they hear it. 90 s."
         ],
-        "opener": "Morning, everyone. Last meeting of 2026. Open GuildBoard on your phone and tap the banner to join.",
+        "opener": "Morning, everyone. Last meeting of 2026. Open GuildBoard on your phone and tap the banner to join. Today: the tools we trust, what they do for us, what they do without asking, and one we never see. Then a round with no tools.",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "kers-hello",
+      "id": "meme-tools",
       "kind": "warmup",
       "slide": "meme",
       "section": "Your tools",
@@ -34,19 +34,16 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "panels": [
-          {
-            "label": "Kers · your host",
-            "text": "December’s theme is niche tools. Today: the tools we trust, and how far.",
-            "face": "excited"
-          }
-        ]
+        "src": "https://media.giphy.com/media/P8ef3Dkynk0xLx1h1T/giphy.gif",
+        "alt": "A cat hammering a laptop keyboard in front of a wall of green hacker screens",
+        "top": "Me running my 12-line shell alias in front of the whole team",
+        "caption": "Next: Your tools"
       },
       "prep": {
         "points": [
-          "30 s."
+          "15 s."
         ],
-        "opener": "This month’s theme was niche tools. Today is about the tools we trust: what they do for us, what they do without asking, and one we never see. Then a round with no tools at all.",
+        "opener": "December’s theme was niche tools. Here’s your chance to show off yours.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -86,7 +83,7 @@
       "cue": "Rarest tool: what does it do for you?",
       "prep": {
         "points": [
-          "Have a volunteer ready in case nobody goes first: you go, with your own tool. 4 min."
+          "If nobody goes first, you go: your own tool, 30 s. Talk only, no screen share. 4 min."
         ],
         "opener": "Biggest word first, then the rarest. Whose is it? 30 seconds: what it does and when you reach for it. Two or three people.",
         "by": "admin",
@@ -95,7 +92,7 @@
       }
     },
     {
-      "id": "kers-faster",
+      "id": "meme-faster",
       "kind": "topic",
       "slide": "meme",
       "section": "Faster",
@@ -104,25 +101,16 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "panels": [
-          {
-            "label": "Built by agents",
-            "text": "AWS’s new local emulator: 29,684 commits in its first three weeks.",
-            "face": "proud"
-          },
-          {
-            "label": "Today’s first question",
-            "text": "The tools got faster. Did your work? Did your users?",
-            "face": "nosy"
-          }
-        ],
+        "src": "https://media.giphy.com/media/UeT0nnRnkuaUo/giphy.gif",
+        "alt": "A woman staring in confusion while geometry formulas float around her",
+        "top": "Me reviewing the 2,000-line PR the agent wrote in four minutes",
         "caption": "Next: Faster"
       },
       "prep": {
         "points": [
-          "Source: Simon Willison, 11 Nov (simonwillison.net/2026/Nov/11/aws-emulator). 30 s."
+          "Source: Simon Willison, 11 Nov (simonwillison.net/2026/Nov/11/aws-emulator). 20 s."
         ],
-        "opener": "Even the tools are built by agents now. AWS’s emulator, for testing against AWS locally, took 29,684 commits in three weeks. So: did all this speed make our work better?",
+        "opener": "Tools got fast this year. Even AWS’s new local emulator was written by agents: 29,684 commits in its first three weeks. So, did all this speed make our work better? And our users’ lives?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -353,7 +341,7 @@
       }
     },
     {
-      "id": "kers-ask",
+      "id": "meme-ask",
       "kind": "radar",
       "slide": "meme",
       "section": "Without asking",
@@ -362,23 +350,14 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "panels": [
-          {
-            "label": "Your agent, politely",
-            "text": "May I run this command? Yes, no, or don’t ask again.",
-            "face": "nosy"
-          },
-          {
-            "label": "After “don’t ask again”",
-            "text": "I save the exact command to a file. Password included.",
-            "face": "dramatic"
-          }
-        ],
+        "src": "https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif",
+        "alt": "A cartoon dog in a hat sipping coffee while the room around him burns",
+        "top": "My repo, 30 seconds after I clicked “Don’t ask again”",
         "caption": "Next: Without asking"
       },
       "prep": {
         "points": [
-          "30 s."
+          "20 s."
         ],
         "opener": "Your agent asks before it runs things. Until you click “don’t ask again”. Then it saves the command, exactly as typed, to a file in your project.",
         "by": "admin",
@@ -500,7 +479,7 @@
       }
     },
     {
-      "id": "kers-padlock",
+      "id": "meme-padlock",
       "kind": "radar",
       "slide": "meme",
       "section": "The padlock",
@@ -509,23 +488,14 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "panels": [
-          {
-            "label": "The tool you trust most",
-            "text": "You never see it. The padlock on every request you send.",
-            "face": "proud"
-          },
-          {
-            "label": "5 December",
-            "text": "Two AI labs said their models found cracks in some of the maths behind it.",
-            "face": "nosy"
-          }
-        ],
+        "src": "https://media.giphy.com/media/l3fZLMbuCOqJ82gec/giphy.gif",
+        "alt": "Zach Galifianakis squinting while maths equations float around his head",
+        "top": "Me reading “weaknesses in the underlying mathematics”",
         "caption": "Next: The padlock"
       },
       "prep": {
         "points": [
-          "30 s."
+          "20 s."
         ],
         "opener": "Last one. The tool we all use and never look at: the cryptography behind HTTPS. Last week two AI labs said something about it.",
         "by": "admin",
@@ -580,11 +550,11 @@
       "kind": "radar",
       "slide": "content",
       "section": "The padlock",
-      "title": "Who knows where your TLS lives?",
+      "title": "Two labs, one statement",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Name the place first: CDN, load balancer or app.",
+      "cue": "Then one opinion: switch now, or wait for the default?",
       "cards": [
         {
           "kind": "news",
@@ -602,7 +572,7 @@
         },
         {
           "kind": "note",
-          "title": "If TLS had to change in your stack by June, who would know where it lives?"
+          "title": "Heard about this before today? Where?"
         }
       ],
       "prep": {
@@ -610,14 +580,14 @@
           "Probe: which of our data must stay secret for ten years? Traffic recorded today can be decrypted later.",
           "Fact: 73% of human connections to Cloudflare already use post-quantum key agreement (Cloudflare, 3 Dec). 3 min."
         ],
-        "opener": "Let both cards land. Then the question: if TLS had to change in your stack by June, who would know where it lives? Ask for the place first, CDN, load balancer or app code, then who owns it.",
+        "opener": "Let both cards land. Then: who heard about this before today, and where? Hands first, then one or two people. Then one opinion: move to post-quantum now, or wait until your libraries make it the default?",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "kers-boss",
+      "id": "meme-boss",
       "kind": "boss",
       "slide": "meme",
       "section": "Boss Round",
@@ -626,18 +596,9 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "panels": [
-          {
-            "label": "All year",
-            "text": "Your tools wrote, tested and reviewed. You mostly pressed Accept.",
-            "face": "smug"
-          },
-          {
-            "label": "Now",
-            "text": "No tools, no agent. Four stages. Can you still code?",
-            "face": "excited"
-          }
-        ],
+        "src": "https://media.giphy.com/media/DUuyU3KyYGLNS/giphy.gif",
+        "alt": "SpongeBob biting his nails, sweating",
+        "top": "Me, writing code with no autocomplete and no agent",
         "caption": "Next: Boss Round"
       },
       "prep": {
@@ -935,13 +896,10 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "panels": [
-          {
-            "label": "That’s 2026",
-            "text": "Thanks, guild. One check is pinned on your phone. See you in January.",
-            "face": "relieved"
-          }
-        ]
+        "src": "https://media.giphy.com/media/obKQ9VKZt0sL6dOo7m/giphy.gif",
+        "alt": "A cartoon blue cat holding a microphone, with the words My work here is done",
+        "top": "That’s 2026. Thanks, guild.",
+        "caption": "The check and your reading list are on your phone. See you in January."
       },
       "prep": {
         "points": [

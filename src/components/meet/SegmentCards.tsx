@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUpRight, Newspaper } from '@phosphor-icons/react/dist/ssr'
+import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr'
 import { Icon } from '@/components/ui/Icon'
 import { TOPIC_CARD_CLASS, TopicCardCounts, TopicCardHead } from '@/components/topics/TopicCard'
 import { cn } from '@/lib/utils/cn'
@@ -82,7 +82,7 @@ export function SegmentCards({ cards, posts, size, reveal, className }: { cards:
     >
       {shown.map((c, i) => (
         <li key={`${c.kind}-${i}`} {...pieceProps(reveal === undefined ? undefined : i < reveal, 'flex min-w-0')}>
-          <CardView card={c} tone={tone[i]} posts={posts} screen={screen} dense={screen && cols >= 4} shownCount={shown.length} />
+          <CardView card={c} posts={posts} screen={screen} dense={screen && cols >= 4} shownCount={shown.length} />
         </li>
       ))}
     </ul>
@@ -95,43 +95,43 @@ function stripLabel(c: Extract<Card, { kind: 'news' | 'post' }>, posts: Record<s
 
 const lift = 'transition-[transform,box-shadow,border-color] duration-200 ease-(--motion-out) motion-safe:hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-18px_var(--shadow-tint-strong)]'
 
-function CardView({ card: c, tone, posts, screen, dense, shownCount }: { card: Extract<Card, { kind: 'news' | 'post' }>; tone: Tone; posts: Record<string, MeetPost>; screen: boolean; dense: boolean; shownCount: number }) {
-  const t = TONES[tone]
-  const shell = cn('flex w-full min-w-0 flex-col rounded-(--radius-card) border', t.card, lift, screen ? (dense ? 'px-5 pb-4 pt-4' : 'px-6 pb-[clamp(14px,2.4vh,24px)] pt-[clamp(12px,2vh,20px)]') : 'px-4 pb-4 pt-4')
-  const eyebrow = cn('font-mono', screen ? 'text-[14px]' : 'text-[12px]', t.ink)
+function CardView({ card: c, posts, screen, dense, shownCount }: { card: Extract<Card, { kind: 'news' | 'post' }>; posts: Record<string, MeetPost>; screen: boolean; dense: boolean; shownCount: number }) {
   const title = cn('font-semibold tracking-[-0.018em] text-ink text-balance', screen ? (dense ? 'mt-3 text-[21px] leading-[1.25]' : 'mt-3 text-[clamp(21px,1.3vw,25px)] leading-[1.22]') : 'mt-2 text-[17px] leading-snug')
   const body = cn('text-ink-soft text-pretty', screen ? 'mt-3 text-[clamp(16px,0.95vw,18px)] leading-[1.5]' : 'mt-2 text-[14px] leading-relaxed')
 
   switch (c.kind) {
     case 'news': {
+      // A citation, not a widget: a hairline above, the source in mono, the
+      // headline, one plain line of why, and where it lives. No box, no icon.
       const where = c.source || host(c.url)
+      const cite = cn('flex w-full min-w-0 flex-col border-t border-border-strong', screen ? 'max-w-[46rem] pt-[clamp(14px,2.2vh,22px)]' : 'pt-3 pb-1')
+      const meta = cn('font-mono text-ink-muted', screen ? 'text-[14px]' : 'text-[12px]')
       const inner = (
         <>
-          <p className={cn(eyebrow, 'flex items-center gap-2')}>
-            <Icon icon={Newspaper} size="sm" />
-            <span className="min-w-0 truncate">{where || 'Radar'}</span>
-            {c.from === 'member' && <span className={cn('ml-auto shrink-0 rounded-full px-2 py-0.5 font-sans text-[11px] normal-case tracking-normal', t.chip)}>A member’s pick</span>}
+          <p className={cn(meta, 'truncate')}>
+            {where || 'Radar'}
+            {c.from === 'member' && ' · a member’s pick'}
           </p>
-          <p className={title}>{c.title}</p>
+          <p className={cn(title, screen && !dense && 'text-[clamp(23px,1.45vw,28px)]')}>{c.title}</p>
           {c.image && (
             // eslint-disable-next-line @next/next/no-img-element -- the article's own preview picture, hotlinked
             <img src={c.image} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn('w-full rounded-(--radius-control) border border-border object-cover object-top', screen ? (dense ? 'mt-3 max-h-[min(150px,14vh)]' : 'mt-4 max-h-[min(220px,19vh)]') : 'mt-3 max-h-[160px]')} onError={e => { e.currentTarget.style.display = 'none' }} />
           )}
           {c.why && <p className={body}>{c.why}</p>}
           {c.url && (
-            <p className={cn('mt-auto flex items-center gap-2 pt-3 text-ink-muted', screen ? 'text-[14px]' : 'text-[13px]')}>
+            <p className={cn(meta, 'mt-auto flex items-center gap-1.5 pt-3')}>
               <span className="truncate">{host(c.url)}</span>
-              <Icon icon={ArrowUpRight} size="sm" />
+              {!screen && <Icon icon={ArrowUpRight} size="sm" />}
             </p>
           )}
         </>
       )
       return !screen && c.url ? (
-        <a href={c.url} target="_blank" rel="noopener noreferrer" className={cn(shell, 'press')} aria-label={`${c.title}, ${where} (opens in a new tab)`}>
+        <a href={c.url} target="_blank" rel="noopener noreferrer" className={cn(cite, 'press')} aria-label={`${c.title}, ${where} (opens in a new tab)`}>
           {inner}
         </a>
       ) : (
-        <article className={shell}>{inner}</article>
+        <article className={cite}>{inner}</article>
       )
     }
     case 'post': {
