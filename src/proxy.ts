@@ -49,6 +49,8 @@ export async function proxy(request: NextRequest) {
     pathname === '/meet' ||
     pathname === '/api/meet' ||
     pathname === '/api/meet/live' ||
+    // The meeting's own images (memes, diagrams): a guest's phone shows them too.
+    /^\/meet\/memes\/[\w.\-]+\.(png|jpe?g|gif|webp|svg)$/i.test(pathname) ||
     // The meeting mock: fake data, nothing written, 404 in production.
     (process.env.NODE_ENV !== 'production' && (pathname === '/meet/mock' || pathname.startsWith('/meet/mock/'))) ||
     pathname === '/favicon.ico' ||

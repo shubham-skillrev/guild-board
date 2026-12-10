@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aggregate, cleanResponse, cleanWord, pollRevealed, type ActivityRow } from './activity.ts'
+import { aggregate, cleanResponse, cleanWord, pollRevealed, stageEyebrow, type ActivityRow } from './activity.ts'
 
 const poll: ActivityRow = { id: 'a', cycle_id: 'c', segment_id: 'radar', kind: 'poll', prompt: 'Q?', options: ['Yes', 'No', 'Maybe'], config: {}, status: 'open', opened_at: '2026-11-12T10:00:00Z', closed_at: null }
 const cloud: ActivityRow = { ...poll, id: 'b', kind: 'cloud', options: [] }
@@ -109,4 +109,12 @@ test('a word that Kers blocks never shows, even if it was stored before the filt
     { participant_id: 'p2', slot: 0, value: { word: 'class' } },
   ]
   assert.deepEqual(aggregate(cloud, rows).words?.map(w => w.word), ['class'])
+})
+
+test('stageEyebrow: a Boss stage is labelled by its slide title; other kinds, or a title that repeats the question, are not', () => {
+  for (const kind of ['bug', 'order', 'fill', 'boss'] as const) assert.equal(stageEyebrow(kind, ' Off by one ', 'Which line is the bug?'), 'Off by one', kind)
+  for (const kind of ['poll', 'cloud', 'predict', 'guess'] as const) assert.equal(stageEyebrow(kind, 'Off by one', 'Q'), null, kind)
+  assert.equal(stageEyebrow('bug', 'Which line?', 'Which line?'), null)
+  assert.equal(stageEyebrow('bug', '  ', 'Q'), null)
+  assert.equal(stageEyebrow('bug', undefined), null)
 })

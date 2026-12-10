@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils/cn'
 import { learnDomain, type Learn } from '@/lib/meet/learn'
 import type { ReadingItem } from '@/lib/meet/scoring'
+import type { MonthTask } from '@/lib/meeting'
 
 /**
  * "Learn it" on a phone (lib/meet/learn.ts): a scored round's one link to
@@ -30,6 +31,18 @@ export function LearnIt({ learn, missed, className }: { learn: Learn; missed: bo
       <p className="meet-label text-[13px] text-ink-muted">Learn it</p>
       <p className="mt-1 text-[15px] leading-snug text-ink-soft text-pretty">{learn.why}</p>
       <LearnAnchor title={learn.title} url={learn.url} className="mt-1" />
+    </section>
+  )
+}
+
+/** The month's task (lib/meeting.ts monthTask): pinned on every phone from its slide on, and on the goodbye. */
+export function TaskCard({ task, className }: { task: MonthTask; className?: string }) {
+  return (
+    <section aria-labelledby="meet-task" className={cn('meet-card w-full rounded-(--radius-card) border border-border bg-paper px-4 py-3 text-left', className)}>
+      {/* A label, not a heading: it sits above the page's own h1 (the reading list after the podium). */}
+      <p id="meet-task" className="meet-label text-[14px] text-ink-muted">This month’s task</p>
+      <LearnAnchor title={task.title} url={task.url} className="mt-1" />
+      <p className="mt-1 text-[15px] leading-snug text-ink-soft text-pretty">{task.why}</p>
     </section>
   )
 }

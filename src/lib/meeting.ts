@@ -1,7 +1,7 @@
 import type { ActivityKind, RoomState } from '@/lib/meet/activity'
 import { cleanDuration } from './meet/timer.ts'
 import { modeOf } from './meet/bossStages.ts'
-import { learnDraft } from './meet/learn.ts'
+import { cleanLearn, learnDraft, type Learn } from './meet/learn.ts'
 import { isMeetTheme, type MeetTheme } from './meet/theme.ts'
 
 /**
@@ -177,7 +177,16 @@ export interface Segment {
   look?: MeetTheme
   /** How far the shown slide has built (lib/meet/builds.ts): on the first slide only, like `look`. */
   build?: SlideBuild
+  /** The month's task, set on the slide that introduces it: every phone pins it from that slide on, and on the goodbye (monthTask). */
+  task?: MonthTask
 }
+
+/**
+ * A month's task ("Build a tiny agent: one loop, one tool, under 100 lines"):
+ * a title (≤ 80), why it's worth doing (≤ 140) and an http(s) link, the same
+ * shape and rules as a round's learn link (lib/meet/learn.ts cleanLearn).
+ */
+export type MonthTask = Learn
 
 /** A content slide's build: which slide, and how many of its pieces are on the shared screen. */
 export interface SlideBuild {
@@ -394,6 +403,8 @@ export function cleanAgenda(raw: unknown): Segment[] {
       prep: cleanPrep(r.prep),
       ...(isMeetTheme(r.look) ? { look: r.look } : {}),
       ...(i === 0 && cleanSlideBuild(r.build) ? { build: cleanSlideBuild(r.build)! } : {}),
+      // A task that doesn't fit (a field missing or too long, not a web link) is dropped, never cut.
+      ...(cleanLearn(r.task) ? { task: cleanLearn(r.task)! } : {}),
     }
   })
 }
@@ -535,6 +546,21 @@ export function agendaPostIds(agenda: Pick<Segment, 'cards' | 'topicIds'>[]): st
   return [...new Set(agenda.flatMap(s => [...(s.topicIds ?? []), ...segmentCards(s).flatMap(c => (c.kind === 'post' ? [c.postId] : []))]))]
 }
 
+/**
+ * The month's task a phone pins (Segment.task): the latest one at or before
+ * the slide on screen (`segment`), so it shows from its own slide on. With
+ * `segment` null: the agenda's first task, whatever the slide (the
+ * goodbye once the meeting has ended). Null when there's none yet.
+ */
+export function monthTask(agenda: readonly Pick<Segment, 'id' | 'task'>[] | null | undefined, segment: string | null | undefined): MonthTask | null {
+  if (!agenda?.length) return null
+  if (segment === null) return agenda.find(s => s.task)?.task ?? null
+  const at = agenda.findIndex(s => s.id === segment)
+  if (at < 0) return null
+  for (let i = at; i >= 0; i--) if (agenda[i].task) return agenda[i].task!
+  return null
+}
+
 /** The slide on the shared screen, as the live banner names it: its title, else its section's. Null when there's none. */
 export function liveSlideTitle(storedAgenda: unknown, currentSegment: string | null | undefined): string | null {
   if (!currentSegment) return null
@@ -543,7 +569,7 @@ export function liveSlideTitle(storedAgenda: unknown, currentSegment: string | n
 }
 
 /** A slide as every phone may see it: no prep, ever (the presenter's notes go separately, to them alone). */
-export type PublicSegment = Pick<Segment, 'id' | 'kind' | 'title' | 'minutes' | 'slide' | 'section' | 'of' | 'meme'> & { cue: string | null; cards: Card[]; detail: string }
+export type PublicSegment = Pick<Segment, 'id' | 'kind' | 'title' | 'minutes' | 'slide' | 'section' | 'of' | 'meme' | 'task'> & { cue: string | null; cards: Card[]; detail: string }
 
 export function publicSegments(agenda: Segment[]): PublicSegment[] {
   return agenda.map(s => ({
@@ -553,6 +579,7 @@ export function publicSegments(agenda: Segment[]): PublicSegment[] {
     ...(s.section ? { section: s.section } : {}),
     ...(s.of ? { of: s.of } : {}),
     ...(s.meme ? { meme: s.meme } : {}),
+    ...(s.task ? { task: s.task } : {}),
     title: s.title,
     minutes: s.minutes,
     cue: s.cue ?? null,

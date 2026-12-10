@@ -10,6 +10,7 @@ import { useBodyLook } from '@/components/meet/Arcade'
 import { CLOSE_LABEL, KIND_NAME } from '@/components/meet/ActivityPanel'
 import { CountdownRing, useCountdown } from '@/components/meet/CountdownRing'
 import { buzz } from '@/components/meet/PhoneFun'
+import { upNext } from '@/components/meet/MemeSlide'
 import { remoteNav } from '@/lib/meet/clicker'
 import { isQuiz } from '@/lib/meet/bossStages'
 import { EXTEND_S } from '@/lib/meet/timer'
@@ -126,7 +127,7 @@ export function PresenterRemote({
       )}
 
       <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4">
-        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance">{own?.prompt || seg?.title || 'Untitled slide'}</h1>
+        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance">{own?.prompt || seg?.title || memeName(seg) || 'Untitled slide'}</h1>
 
         {own && nav.action === 'close' && (
           <section aria-label={KIND_NAME[own.kind]} className="mt-4">
@@ -358,4 +359,12 @@ function RemoteButton({ label, icon, disabled, onClick, trailing }: { label: str
       {trailing && <Icon icon={icon} size="md" weight="bold" />}
     </button>
   )
+}
+
+/** A meme slide has no title: name it by who's up next, else its caption, else just "Meme". */
+function memeName(seg: Segment | null | undefined): string | null {
+  if (seg?.slide !== 'meme') return null
+  const caption = seg.meme?.caption?.trim()
+  const next = upNext(caption)
+  return next ? `Up next: ${next.name}` : caption || 'Meme'
 }

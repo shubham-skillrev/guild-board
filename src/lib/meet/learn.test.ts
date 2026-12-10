@@ -140,7 +140,7 @@ test('reading list: each phone’s own missed rounds with a learn link, in agend
     // After the podium: counts for nothing, listed for nobody.
     { id: 'late', segment_id: 's-late', prompt: 'Late quiz', kind: 'predict' as const, config: { code: 'x', answer: 0, learn: good }, status: 'closed' as const, opened_at: iso(900_000), closes_at: iso(960_000) },
   ]
-  const slides = [{ id: 's-quiz' }, { id: 's-bug' }, { id: 's-fill' }, { id: 's-write' }, { id: 's-poll' }, { id: 'pod', slide: 'podium' }, { id: 's-late' }, { id: 'thanks', slide: 'meme' }]
+  const slides = [{ id: 's-quiz', title: 'What prints?' }, { id: 's-bug' }, { id: 's-fill', title: 'Fill the gaps' }, { id: 's-write' }, { id: 's-poll' }, { id: 'pod', slide: 'podium' }, { id: 's-late' }, { id: 'thanks', slide: 'meme' }]
   const rows = [
     // a: right on the quiz, wrong on fill, passed the write stage.
     { activity_id: 'quiz', participant_id: 'a', slot: 0, value: { option: 1 }, created_at: iso(5_000) },
@@ -158,7 +158,9 @@ test('reading list: each phone’s own missed rounds with a learn link, in agend
   const people = ['a', 'b', 'c', 'd'].map(id => ({ id, nickname: id }))
   const board = boardFrom(acts, people, rows, slides)
   assert.deepEqual(board.rounds?.map(r => r.id), ['quiz', 'fill', 'write'])
-  assert.deepEqual(readingList(board, 'a'), [{ activityId: 'fill', prompt: 'Fill the blanks', title: 'Other read', url: 'https://example.com/other' }])
+  assert.deepEqual(readingList(board, 'a'), [{ activityId: 'fill', prompt: 'Fill the gaps', title: 'Other read', url: 'https://example.com/other' }])
+  // No slide title: the round's own prompt.
+  assert.deepEqual(readingList(board, 'b').map(r => r.prompt), ['What prints?', 'Write it'])
   assert.deepEqual(readingList(board, 'b').map(r => r.activityId), ['quiz', 'write'])
   assert.deepEqual(readingList(board, 'c'), [])
   // Joined late, answered nothing: every round.
@@ -167,10 +169,11 @@ test('reading list: each phone’s own missed rounds with a learn link, in agend
   assert.deepEqual(Object.keys(readingList(board, 'b')[0]).sort(), ['activityId', 'prompt', 'title', 'url'])
 })
 
-test('readingSlide: slides after the podium (or the last slide), never an activity, results or scoreboard', () => {
+test('readingSlide: only the last slide, never an activity, results or scoreboard', () => {
   const agenda = [{ id: 'q', slide: 'activity' }, { id: 'st', slide: 'standings' }, { id: 'pod', slide: 'podium' }, { id: 'rate', slide: 'activity' }, { id: 'rate-r', slide: 'results' }, { id: 'm', slide: 'meme' }, { id: 'thanks', slide: 'meme' }]
   assert.equal(readingSlide(agenda, 'thanks'), true)
-  assert.equal(readingSlide(agenda, 'm'), true)
+  // The first slide after the podium: not yet.
+  assert.equal(readingSlide(agenda, 'm'), false)
   assert.equal(readingSlide(agenda, 'rate'), false)
   assert.equal(readingSlide(agenda, 'rate-r'), false)
   assert.equal(readingSlide(agenda, 'pod'), false)
@@ -178,8 +181,9 @@ test('readingSlide: slides after the podium (or the last slide), never an activi
   assert.equal(readingSlide(agenda, 'q'), false)
   assert.equal(readingSlide(agenda, 'nope'), false)
   assert.equal(readingSlide(null, 'thanks'), false)
-  // No podium: only the last slide.
+  // No podium: the last slide too; never a last slide that's an activity.
   const plain = [{ id: 'a', slide: 'meme' }, { id: 'q', slide: 'activity' }, { id: 'end', slide: 'text' }]
   assert.equal(readingSlide(plain, 'a'), false)
   assert.equal(readingSlide(plain, 'end'), true)
+  assert.equal(readingSlide([{ id: 'a', slide: 'meme' }, { id: 'q', slide: 'activity' }], 'q'), false)
 })

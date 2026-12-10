@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Check, X } from '@phosphor-icons/react/dist/ssr'
 import { MeetKers } from '@/components/meet/PixelKers'
 import { Button } from '@/components/ui/Button'
@@ -36,10 +36,15 @@ interface Props {
   phone?: boolean
   /** People in the room (the room pulse under a locked answer). */
   participants?: number
+  /** A Boss stage's slide title, small above the question (stageEyebrow). */
+  eyebrow?: string | null
 }
 
 /** What each kind gets: the countdown (null when untimed). At zero it stops taking answers. */
-type KindProps = Omit<Props, 'now' | 'onExpire' | 'phone'> & { countdown: Countdown | null }
+type KindProps = Omit<Props, 'now' | 'onExpire' | 'phone' | 'eyebrow'> & { countdown: Countdown | null }
+
+/** The eyebrow, for every kind's Prompt without threading it through each. */
+const Eyebrow = createContext<string | null>(null)
 
 /** Said once the countdown is out, before the room catches up. */
 const TIMES_UP = 'Time’s up. Watch the screen.'
@@ -50,7 +55,15 @@ const TIMES_UP = 'Time’s up. Watch the screen.'
  * this person has answered (`mine`). The Boss Round runs its tests in a Web
  * Worker on this device and sends only { passed, tests, of }, never the code.
  */
-export function PhoneActivity({ now, onExpire, phone, ...props }: Props) {
+export function PhoneActivity({ eyebrow, ...props }: Props) {
+  return (
+    <Eyebrow.Provider value={eyebrow ?? null}>
+      <ByKind {...props} />
+    </Eyebrow.Provider>
+  )
+}
+
+function ByKind({ now, onExpire, phone, ...props }: Omit<Props, 'eyebrow'>) {
   const countdown = useCountdown(props.activity, now, onExpire)
   switch (props.activity.kind) {
     case 'poll':
@@ -90,9 +103,13 @@ function usePhone(forced?: boolean): boolean {
 
 /** The question, with the small countdown ring beside it (the same clock as the shared screen's). */
 function Prompt({ children, countdown }: { children: React.ReactNode; countdown: Countdown | null }) {
+  const eyebrow = useContext(Eyebrow)
   return (
     <div className="mt-6 flex items-start gap-3">
-      <h1 className="min-w-0 flex-1 text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{children}</h1>
+      <div className="min-w-0 flex-1">
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance @3xl:text-[36px]">{children}</h1>
+      </div>
       {countdown && <CountdownRing countdown={countdown} size="phone" />}
     </div>
   )

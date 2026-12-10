@@ -60,7 +60,7 @@ function memeBody(meme: Meme, screen: boolean, caption: string | null | undefine
       <figure className="gb-meme-in flex min-h-0 flex-1 flex-col items-center justify-center">
         {meme.top && <p className={cn('mb-5 max-w-[48ch] text-center font-semibold tracking-[-0.02em] text-ink text-balance', screen ? 'text-[clamp(28px,2.1vw,40px)] leading-[1.2]' : 'text-[19px] leading-snug')}>{meme.top}</p>}
         {/* eslint-disable-next-line @next/next/no-img-element -- a local file, an upload or a GIF host's link; any size, animated */}
-        <img src={meme.src} alt={meme.alt || 'A meme'} referrerPolicy="no-referrer" className={cn('min-h-0 rounded-(--radius-card) border border-border object-contain', screen ? (headed ? (meme.top ? 'max-h-[44vh]' : 'max-h-[54vh]') : meme.top ? 'max-h-[52vh]' : 'max-h-[62vh]') + ' max-w-full' : 'max-h-[52vh] w-full')} />
+        <img src={meme.src} alt={meme.alt || 'A meme'} referrerPolicy="no-referrer" className={cn('min-h-0 rounded-(--radius-card) border border-border object-contain', screen ? (headed ? (meme.top ? 'max-h-[44vh]' : 'max-h-[54vh]') : meme.top ? 'max-h-[52vh]' : 'max-h-[62vh]') + ' h-auto min-w-[min(40vw,100%)] max-w-full [image-rendering:auto]' : 'max-h-[52vh] w-full')} />
         {caption && <figcaption className={cn('mt-6 text-center font-semibold tracking-[-0.02em] text-ink text-balance', screen ? 'text-[clamp(26px,1.9vw,36px)]' : 'text-[20px]')}>{caption}</figcaption>}
       </figure>
     )

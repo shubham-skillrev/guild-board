@@ -16,7 +16,7 @@ import { bossProblem } from './boss.ts'
 import { isBlocked } from './profanity.ts'
 import { bugConfig, cleanBugLine, cleanFill, cleanGuess, cleanOrder, codeLines, fillConfig, guessConfig, modeOf, orderConfig, predictConfig, publicConfig, quizTally, roomKind } from './bossStages.ts'
 import { sharesOf } from './results.ts'
-import type { MeetPost, PresenterNotes, PublicSegment } from '../meeting.ts'
+import type { MeetPost, MonthTask, PresenterNotes, PublicSegment } from '../meeting.ts'
 import type { PublicQuestion } from './questions.ts'
 import type { ReactionTotals } from './reactions.ts'
 import type { MyScore, RoomScores } from './scoring.ts'
@@ -172,6 +172,8 @@ export interface MeetView {
   rehearsal?: boolean
   /** The real meeting ended today (IST): the phone shows the goodbye. */
   ended?: boolean
+  /** With `ended`: the month's task (lib/meeting.ts monthTask), pinned on the goodbye for everyone. */
+  task?: MonthTask | null
   room: RoomState | null
   /** Signed in: their handle. They join with their account. */
   member: string | null
@@ -192,6 +194,18 @@ export interface MeetView {
   voted?: string[]
   /** Points on: this person's scoreboard name, last points and rank (only ever their own). */
   score?: MyScore | null
+}
+
+/**
+ * A Boss stage's small label above its question (bug, order, fill, write):
+ * the slide's title ("Off by one"), since the question itself is generic
+ * ("Which line is the bug?"). Null for other kinds, or a title that just
+ * repeats the question.
+ */
+export function stageEyebrow(kind: RoomKind, title: string | null | undefined, prompt?: string): string | null {
+  if (kind !== 'bug' && kind !== 'order' && kind !== 'fill' && kind !== 'boss') return null
+  const t = title?.trim()
+  return t && t !== prompt?.trim() ? t : null
 }
 
 /** Whatever the presenter or the seed stored as options, as strings. */

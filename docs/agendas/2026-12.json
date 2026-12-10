@@ -2,7 +2,7 @@
   "cycle": "December 2026",
   "meetingAt": "2026-12-11T05:30:00+00:00",
   "theme": "git log 2026 · learn it, argue it, code it",
-  "about": "The year’s last meeting, rewritten 2026-12-10 by a writer pass: discussion and learning first, about 45 minutes of content, the rest buffer. Warm-up; the board (a speed quiz and its post, writers or reviewers, post-quantum bytes), each with guiding questions; halfway standings; AI engineering (what an agent is, tied to the “Don’t ask again” leak); a general-CS Boss Round (an OS bug, a page load, a rate limiter, code); podium; feedback; reading lists on phones. Every scored round links one thing to read. Timings live only in the presenter notes.",
+  "about": "The year’s last meeting, rewritten 2026-12-10: discussion and learning first, about 47 minutes of content. Warm-up; the board (a speed quiz and its post, a 2027 vote then two posts on agents writing code, post-quantum bytes), each topic with a story question and a trade-off; halfway standings; AI engineering (what an agent is, in five growing diagrams, the .env quiz, the “Don’t ask again” leak, and January’s task: build a tiny agent); a general-CS Boss Round; podium; feedback; reading lists on phones. Timings live only in the presenter notes.",
   "agenda": [
     {
       "id": "hello",
@@ -16,8 +16,7 @@
       "cue": "Your phone is the controller: open GuildBoard and tap the banner.",
       "prep": {
         "points": [
-          "Start once the room count passes ten. Read it out as it climbs: people join faster when they hear it.",
-          "2 min."
+          "Start once the room count passes ten. Read it out as it climbs: people join faster when they hear it. 90 s."
         ],
         "opener": "Morning, guild. Last meeting of 2026. Phones out, tap the banner. Today you vote, guess, argue and write a little code.",
         "by": "admin",
@@ -81,10 +80,9 @@
       "cue": "Whose is the odd one out?",
       "prep": {
         "points": [
-          "Then: one thing you want to learn in 2027?",
-          "2 min."
+          "90 s."
         ],
-        "opener": "Biggest word first. Now the oddest one: whose is it?",
+        "opener": "Biggest word first. Now the oddest one: whose is it? Ask for the one-sentence story.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -108,28 +106,6 @@
       "prep": null
     },
     {
-      "id": "next-speed-quiz",
-      "kind": "topic",
-      "slide": "meme",
-      "section": "From the board",
-      "title": "",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [],
-      "meme": {
-        "src": "https://media.giphy.com/media/l3fZLMbuCOqJ82gec/giphy.gif",
-        "alt": "Zach Galifianakis squinting while maths equations float around his head",
-        "caption": "Next: Quiz"
-      },
-      "prep": {
-        "points": [],
-        "opener": "First, a quick quiz, from a member’s post.",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
       "id": "speed-quiz",
       "kind": "topic",
       "slide": "activity",
@@ -141,7 +117,7 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "duration_s": 45,
-      "cue": "Pick one on your phone.",
+      "cue": "Slide to your guess. Within 10% counts.",
       "prep": {
         "points": [
           "Source: Google, 55 and Deloitte, 30M+ mobile sessions. 45 s."
@@ -164,12 +140,12 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "of": "speed-quiz",
-      "cue": "Did you pick it?",
+      "cue": "Higher or lower than you guessed?",
       "prep": {
         "points": [
           "1 min."
         ],
-        "opener": "8.4% for retail, 10.1% for travel, from 30 million mobile sessions. The catch: every page in the flow had to get faster, not just the home page.",
+        "opener": "8.4% for retail, 10.1% for travel, across 37 brands and 30M+ mobile sessions. The catch: every page in the flow had to get 0.1 s faster, not just the home page.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -180,13 +156,13 @@
       "kind": "topic",
       "slide": "content",
       "section": "From the board",
-      "title": "Has speed ever moved your numbers?",
+      "title": "Slow pages you’ve shipped",
       "detail": "",
       "minutes": 0,
       "topicIds": [
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
-      "cue": "Pick a question. Argue it or look it up.",
+      "cue": "Tell your neighbour first, then share.",
       "cards": [
         {
           "kind": "post",
@@ -194,91 +170,19 @@
         },
         {
           "kind": "note",
-          "title": "Have you made something faster and seen a number move?"
+          "title": "The slowest page or endpoint you’ve shipped: what made it slow?"
         },
         {
           "kind": "note",
-          "title": "Look up: the study measured First Meaningful Paint. What replaced it?"
-        },
-        {
-          "kind": "note",
-          "title": "One page much faster, or every page a little? Pick one."
+          "title": "A speed budget that fails the PR, or fix it when users complain?"
         }
       ],
       "prep": {
         "points": [
-          "Look-up answer: Largest Contentful Paint. First Meaningful Paint is deprecated.",
-          "3 min."
+          "Probe: did anyone measure before and after? Who owns that number in your team?",
+          "Fact: only 0.1 s faster on every page moved conversions (web.dev, Milliseconds make millions). 2 min."
         ],
-        "opener": "The post ends on the real question: has anyone here made something faster and seen a number move? Or did nobody notice?",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "topic-post",
-      "kind": "topic",
-      "slide": "content",
-      "section": "From the board",
-      "title": "Agents write it. Who reviews it?",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [
-        "72429366-bbb9-4d1a-ada8-04a2a5616b30"
-      ],
-      "cue": "Pick a question. Argue it or look it up.",
-      "cards": [
-        {
-          "kind": "post",
-          "postId": "72429366-bbb9-4d1a-ada8-04a2a5616b30"
-        },
-        {
-          "kind": "note",
-          "title": "Look up: how does Shopify check agent code before a human reads it?"
-        },
-        {
-          "kind": "note",
-          "title": "Can you review code you couldn’t have written?"
-        }
-      ],
-      "prep": {
-        "points": [
-          "Answer: CI fails on architecture breaks, an agent reviews every PR, a human still approves. 2 min."
-        ],
-        "opener": "Shopify rebuilt its app in 12 weeks with agents writing most of the code. Would you take the reviewer’s job?",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "topic-solo",
-      "kind": "topic",
-      "slide": "content",
-      "section": "From the board",
-      "title": "One founder, agents as the team",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [
-        "ef964ee3-2f9e-45d9-862b-10d02a2b0370"
-      ],
-      "cue": "Pick a question. Argue it or look it up.",
-      "cards": [
-        {
-          "kind": "post",
-          "postId": "ef964ee3-2f9e-45d9-862b-10d02a2b0370"
-        },
-        {
-          "kind": "note",
-          "title": "2,899 PRs in October. What’s still hard?"
-        }
-      ],
-      "prep": {
-        "points": [
-          "Answer: the hard part is deciding what deserves to exist. 2 min, then the vote."
-        ],
-        "opener": "One founder runs a company with agents as the team. Would you take that job?",
+        "opener": "Go first, 15 s: the slowest thing you’ve shipped and why. Then 30 s with your neighbour, and ask two pairs to share.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -300,7 +204,7 @@
       },
       "prep": {
         "points": [],
-        "opener": "Quick vote before we argue it out.",
+        "opener": "Vote first. Then two posts that might change your mind.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -340,10 +244,88 @@
       "cue": "Smallest camp: what do you see that the rest of us don’t?",
       "prep": {
         "points": [
-          "Then: an agent ships a bug at 2 am. Whose name is on the postmortem?",
-          "2 min."
+          "1 min."
         ],
-        "opener": "Read the split, smallest camp first.",
+        "opener": "Read the split. Smallest camp speaks first: one reason, one sentence.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "topic-post",
+      "kind": "topic",
+      "slide": "content",
+      "section": "From the board",
+      "title": "Agents write it. Who reviews it?",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [
+        "72429366-bbb9-4d1a-ada8-04a2a5616b30"
+      ],
+      "cue": "Tell your neighbour first, then share.",
+      "cards": [
+        {
+          "kind": "post",
+          "postId": "72429366-bbb9-4d1a-ada8-04a2a5616b30"
+        },
+        {
+          "kind": "note",
+          "title": "The last bug a code review caught that tests missed: what was it?"
+        },
+        {
+          "kind": "note",
+          "title": "Writing the code, or building the checks agent code must pass: which job?"
+        }
+      ],
+      "prep": {
+        "points": [
+          "Probe: what would CI have to check before you’d merge an agent’s PR unread?",
+          "Fact: 30 engineers, 12 weeks, agents wrote most of the code. Agents review every PR, a human still approves (Shopify Engineering). 2 min."
+        ],
+        "opener": "30 s with your neighbour on the bug a review caught. Ask two pairs. Then the job: tie it to their vote.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "topic-solo",
+      "kind": "topic",
+      "slide": "content",
+      "section": "From the board",
+      "title": "Groupthink: one founder, rebuilt with agents",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [
+        "ef964ee3-2f9e-45d9-862b-10d02a2b0370"
+      ],
+      "cue": "Hands up first, then one story.",
+      "cards": [
+        {
+          "kind": "post",
+          "postId": "ef964ee3-2f9e-45d9-862b-10d02a2b0370"
+        },
+        {
+          "kind": "note",
+          "title": "Source",
+          "text": "Not shutting down: Danielle Morrill rebuilt it solo with agents, 2,899 merged PRs in October 2026."
+        },
+        {
+          "kind": "note",
+          "title": "Something you built that nobody ended up using: how did you find out?"
+        },
+        {
+          "kind": "note",
+          "title": "With agents writing the code, is your edge knowing how, or knowing what?"
+        }
+      ],
+      "prep": {
+        "points": [
+          "Probe: who decides what gets built in your team, and how would you know it was wrong?",
+          "Fact: one founder, no human reviewer since May, 2,899 merged PRs in October. The hard part: “deciding what deserves to exist”. 2 min."
+        ],
+        "opener": "Hands up: who has built something nobody used? Ask one hand for the story. Then the edge: how, or what?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -354,7 +336,7 @@
       "kind": "radar",
       "slide": "content",
       "section": "From the board",
-      "title": "Cloudflare moved its deadline to 2027",
+      "title": "The migration deadline just got two years closer",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -372,7 +354,7 @@
         "points": [
           "30 s."
         ],
-        "opener": "Three bytes, one argument. First: Cloudflare pulls its post-quantum deadline in by two years.",
+        "opener": "Three bytes, one argument. First: Cloudflare pulls its fully post-quantum deadline in by two years, authentication included.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -383,7 +365,7 @@
       "kind": "radar",
       "slide": "content",
       "section": "From the board",
-      "title": "The new attacks are still theory",
+      "title": "No quantum computer can run these attacks yet",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -394,14 +376,14 @@
           "source": "Cloudflare",
           "url": "https://blog.cloudflare.com/pq-is-still-safe/",
           "from": "digest",
-          "why": "New papers on the lattice maths behind ML-KEM need quantum computers far beyond today’s. Deployed systems aren’t affected."
+          "why": "New quantum attacks on the lattice maths behind ML-KEM and ML-DSA need billions of logical qubits. Deployed systems aren’t affected."
         }
       ],
       "prep": {
         "points": [
           "30 s."
         ],
-        "opener": "Same company, same season: the new attacks need quantum computers far beyond today’s.",
+        "opener": "Same company, same week: today’s machines have thousands of physical qubits, the new attacks need billions of logical ones.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -412,7 +394,7 @@
       "kind": "radar",
       "slide": "content",
       "section": "From the board",
-      "title": "Stripe: post-quantum by 31 December",
+      "title": "Payments are switching this month",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -423,14 +405,14 @@
           "source": "Stripe",
           "url": "https://stripe.com/blog/pqc",
           "from": "digest",
-          "why": "Post-quantum key exchange on its dashboard and API by 31 December 2026, paced so payments stay reliable."
+          "why": "Expects post-quantum key exchange for compatible clients on its dashboard and API by 31 December 2026."
         }
       ],
       "prep": {
         "points": [
           "30 s."
         ],
-        "opener": "Payments too: Stripe switches its dashboard and API this month.",
+        "opener": "Payments too: Stripe expects to switch its dashboard and API by the end of this month.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -441,30 +423,27 @@
       "kind": "radar",
       "slide": "content",
       "section": "From the board",
-      "title": "Post-quantum: panic or plan?",
+      "title": "Post‑quantum: now or later?",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Pick a question. Argue it or look it up.",
+      "cue": "Hands up first, then one story.",
       "cards": [
         {
           "kind": "note",
-          "title": "“Still safe” and “move faster”, the same week. Which do you believe?"
+          "title": "The last certificate or key you rotated: what broke, or nearly did?"
         },
         {
           "kind": "note",
-          "title": "Look up: does our app’s TLS handshake use X25519MLKEM768? DevTools shows it."
-        },
-        {
-          "kind": "note",
-          "title": "Which of our data must stay secret for ten years?"
+          "title": "Post-quantum now, or wait until your libraries make it the default?"
         }
       ],
       "prep": {
         "points": [
-          "2 min."
+          "Probe: which of our data must stay secret for ten years? Traffic recorded today can be decrypted once the maths breaks.",
+          "Fact: Cloudflare moved 2029 to 2027 though the attacks are theory; Stripe’s target is 31 Dec. 2 min."
         ],
-        "opener": "Panic, or plan? Why deadlines move: harvest now, decrypt later. Traffic recorded today can be read once the maths breaks.",
+        "opener": "Hands up: who rotated a certificate or key this year? Ask one hand what broke. Then now or later: let the smallest camp speak first.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -482,8 +461,7 @@
       "cue": "Plenty of XP still to come.",
       "prep": {
         "points": [
-          "100 XP to take part, +200 for right, up to +50 for speed. Phones can rename or stay off the screen.",
-          "30 s."
+          "100 XP to take part, +200 for right, up to +50 for speed. Phones can rename or stay off the screen. 30 s."
         ],
         "opener": "Halfway. Here’s who’s been paying attention.",
         "by": "admin",
@@ -501,127 +479,80 @@
       "minutes": 0,
       "topicIds": [],
       "meme": {
-        "src": "https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif",
-        "alt": "A cartoon dog in a hat sipping coffee while the room around him burns",
-        "top": "My repo after one “Yes, and don’t ask again”",
+        "src": "https://media.giphy.com/media/9vk7uNCSJaOqI/giphy.gif",
+        "alt": "A crowd of identical Agent Smiths in black suits and sunglasses, from The Matrix",
+        "top": "This month: let’s understand agents",
         "caption": "Next: AI engineering"
       },
       "prep": null
     },
     {
-      "id": "ai-agent",
+      "id": "agent-1",
       "kind": "radar",
-      "slide": "content",
+      "slide": "meme",
       "section": "AI engineering",
-      "title": "An agent is a model in a loop",
+      "title": "",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "A model, tools and context, in a loop.",
-      "cards": [
-        {
-          "kind": "note",
-          "title": "The model",
-          "text": "Reads text, writes text. To act, it asks for a tool by name."
-        },
-        {
-          "kind": "note",
-          "title": "Context",
-          "text": "Everything the model sees on this turn. It knows nothing else."
-        }
-      ],
+      "meme": {
+        "src": "/meet/memes/agent-1.svg",
+        "alt": "A goal, Fix the failing test, goes into a model, and only text comes out",
+        "top": "A model alone only predicts text"
+      },
       "prep": {
         "points": [
-          "30 s."
+          "Precisely: it predicts the next token, one at a time, from what’s in front of it. Nothing runs. 45 s."
         ],
-        "opener": "One idea today: an agent is a model, tools and context, in a loop. The model only writes text, and sees only its context.",
+        "opener": "Five pictures, one agent. Start with the model alone. Give it a goal, “Fix the failing test”, and it writes a plausible fix, as text. It can’t open the file or run the test.",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "ai-tools",
+      "id": "agent-2",
       "kind": "radar",
-      "slide": "content",
+      "slide": "meme",
       "section": "AI engineering",
-      "title": "Tools do the work, one turn at a time",
+      "title": "",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cards": [
-        {
-          "kind": "note",
-          "title": "Tools",
-          "text": "What the harness lets it run: read a file, run a command, git push."
-        },
-        {
-          "kind": "note",
-          "title": "The loop",
-          "text": "Ask for a tool, get the result back, decide again, until it’s done."
-        }
-      ],
+      "meme": {
+        "src": "/meet/memes/agent-2.svg",
+        "alt": "The model outputs a call to run_tests; your code, the harness, runs it against the tools",
+        "top": "Tools: the model asks, your code runs them"
+      },
       "prep": {
         "points": [
-          "30 s."
+          "The model never runs anything. Your code, the harness, reads the call and runs it. In the APIs it’s a tool call, or function call. 1 min."
         ],
-        "opener": "The harness on your machine runs the tools, and each result goes back in as context.",
+        "opener": "Now describe some tools to it: a name, what it does, the input it takes. read_file, run_tests, search. The model can now answer with a structured call instead: run_tests.",
         "by": "admin",
         "at": null,
         "ask": []
       }
     },
     {
-      "id": "ai-permissions",
+      "id": "agent-3",
       "kind": "radar",
-      "slide": "content",
+      "slide": "meme",
       "section": "AI engineering",
-      "title": "Permissions decide what waits for you",
+      "title": "",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cards": [
-        {
-          "kind": "note",
-          "title": "Permissions",
-          "text": "Which tool calls wait for a human. “Don’t ask again” saves a rule that skips the wait."
-        }
-      ],
+      "meme": {
+        "src": "/meet/memes/agent-3.svg",
+        "alt": "The result, 1 failed, goes back into the model, which calls again until it is done",
+        "top": "The loop: results go back in until it’s done"
+      },
       "prep": {
         "points": [
-          "30 s."
+          "Simon Willison: “An LLM agent runs tools in a loop to achieve a goal.” ReAct (2022) named it: reason, act, observe. 1 min."
         ],
-        "opener": "Permissions are the one part you control: what runs, and what waits for you.",
-        "by": "admin",
-        "at": null,
-        "ask": []
-      }
-    },
-    {
-      "id": "ai-questions",
-      "kind": "radar",
-      "slide": "content",
-      "section": "AI engineering",
-      "title": "Who watches the loop?",
-      "detail": "",
-      "minutes": 0,
-      "topicIds": [],
-      "cue": "Pick a question. Argue it or look it up.",
-      "cards": [
-        {
-          "kind": "note",
-          "title": "Have you watched an agent loop ten times on one bug?"
-        },
-        {
-          "kind": "note",
-          "title": "Which tool call should always wait for you?"
-        }
-      ],
-      "prep": {
-        "points": [
-          "1 min."
-        ],
-        "opener": "Hands up: who has watched an agent loop ten times on one bug?",
+        "opener": "Your code sends the result back, “1 failed”. The model reads it and asks for the next tool: read the test, edit, run again. It ends when it answers without a tool call.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -643,7 +574,7 @@
       },
       "prep": {
         "points": [],
-        "opener": "One question on what you just saw.",
+        "opener": "Predict first, then the next picture explains it.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -664,7 +595,7 @@
         "points": [
           "45 s."
         ],
-        "opener": "The agent read .env to debug a test. Where is the password now?",
+        "opener": "You’ve seen the loop: every tool result goes back to the model. So the agent reads .env to debug a test. Where is the password now?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -680,13 +611,91 @@
       "minutes": 0,
       "topicIds": [],
       "of": "ai-quiz",
-      "cue": "What should an agent never be allowed to read?",
+      "cue": "Whatever a tool returns, the model reads.",
       "prep": {
         "points": [
-          "Then: does your agent’s ignore list match your .gitignore?",
-          "2 min."
+          "20 s."
         ],
-        "opener": "A tool’s output goes back to the model as context. Read .env, and the password is now in the conversation, on the model provider’s servers.",
+        "opener": "In the context, sent to the model provider. Let’s see it.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "agent-4",
+      "kind": "radar",
+      "slide": "meme",
+      "section": "AI engineering",
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "meme": {
+        "src": "/meet/memes/agent-4.svg",
+        "alt": "A context window that collects the goal, every call and every result, a password included",
+        "top": "Context: every call and result, resent each turn"
+      },
+      "prep": {
+        "points": [
+          "It fills up, so long runs get summarised or trimmed. Probe: does your agent’s deny list cover .env? 90 s."
+        ],
+        "opener": "Here’s why. The model remembers nothing between calls. Each turn, your code sends the whole conversation again: the goal, every call, every result, the password too. That’s the context window.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "agent-5",
+      "kind": "radar",
+      "slide": "meme",
+      "section": "AI engineering",
+      "title": "",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "meme": {
+        "src": "/meet/memes/agent-5.svg",
+        "alt": "A gate between your code and the tools allows, asks or denies each call; the loop stops when done or at max steps",
+        "top": "A gate on every call, and a stop"
+      },
+      "prep": {
+        "points": [
+          "And a stop: done (it answers without a tool call), or max steps. Anthropic: “include stopping conditions”. 1 min."
+        ],
+        "opener": "Last piece, in your code: a gate between the call and the tool. Allow, ask a human, or deny. In Claude Code, deny rules win, then ask, then allow.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "ai-questions",
+      "kind": "radar",
+      "slide": "content",
+      "section": "AI engineering",
+      "title": "Your agent, step by step",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "Hands up first, then one story.",
+      "cards": [
+        {
+          "kind": "note",
+          "title": "The last task you gave a coding agent: did it finish, or did you stop it?"
+        },
+        {
+          "kind": "note",
+          "title": "Approve every tool call, or let it run and review the diff at the end?"
+        }
+      ],
+      "prep": {
+        "points": [
+          "Probe: where did it go wrong: the goal, a tool, missing context, or no stop?",
+          "Fact: Anthropic says agents need “ground truth” from the environment at each step: test results, not guesses. 2 min."
+        ],
+        "opener": "Hands up: who used a coding agent this week? Ask one hand: finished, or stopped? Then the trade-off: smallest camp first.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -703,7 +712,7 @@
       "topicIds": [
         "cd108fbf-b50a-4eb6-8330-6d249535ead5"
       ],
-      "cue": "Pick a question. Argue it or look it up.",
+      "cue": "On call for a leak? You first.",
       "cards": [
         {
           "kind": "post",
@@ -711,23 +720,19 @@
         },
         {
           "kind": "note",
-          "title": "Model, tools or permissions: which one failed here?"
+          "title": "The last secret you found somewhere it shouldn’t be: where was it?"
         },
         {
           "kind": "note",
-          "title": "Look up: is .claude/settings.local.json in our repos’ .gitignore?"
-        },
-        {
-          "kind": "note",
-          "title": "Name one command you’d never let an agent run unasked."
+          "title": "Allow exact commands, or broad patterns like npm run *: which is safer?"
         }
       ],
       "prep": {
         "points": [
-          "It got committed because the file is ignored in your global git config, not the repo’s .gitignore. The fix: rotate, git rm --cached, ignore it.",
-          "2 min, then the vote."
+          "Probe: would our scanner catch a password inside a command? Gitleaks and TruffleHog missed 215 of these files.",
+          "Fact: 1,122 public copies of .claude/settings.local.json held 1,379 secrets. It’s only in global git excludes (Apiiro). 2 min."
         ],
-        "opener": "“Yes, and don’t ask again” saves the exact command as an allow rule, password included, in .claude/settings.local.json. 1,122 public copies of that file held a secret.",
+        "opener": "Name a role: anyone who’s handled a leaked key goes first. Then 30 s with your neighbour on exact or patterns, and ask two pairs.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -789,10 +794,43 @@
       "cue": "Biggest camp: is that safe, or just convenient?",
       "prep": {
         "points": [
-          "Then: when an agent acts alone, what should be logged? Grafana’s agento11y, in this month’s bytes, records each session’s tools, tokens and cost.",
-          "2 min."
+          "Probe: what should be logged when it acts alone? Grafana’s agento11y logs tools, tokens and cost, and can deny .env reads. 90 s."
         ],
-        "opener": "Read the split. It’s anonymous, so it’s honest.",
+        "opener": "Read the split. Biggest camp: one person, one reason.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "ai-task",
+      "kind": "radar",
+      "slide": "content",
+      "section": "AI engineering",
+      "title": "This month: build a tiny agent",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "One loop, one tool, under 100 lines, any language. Show it in January.",
+      "cards": [
+        {
+          "kind": "news",
+          "title": "Tutorial: Build a tool-using agent",
+          "source": "Anthropic docs",
+          "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/build-a-tool-using-agent",
+          "why": "From one tool call to the full loop, in Python, TypeScript, Go, Java, C#, PHP or Ruby. Rings 1 and 2 are enough."
+        }
+      ],
+      "task": {
+        "title": "Build a tiny agent: one loop, one tool, under 100 lines",
+        "why": "Any language. Show it in January. Rings 1 and 2 of this tutorial are enough.",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/build-a-tool-using-agent"
+      },
+      "prep": {
+        "points": [
+          "Pinned on every phone. Prefer Go? Thorsten Ball’s “How to build an agent”. 1 min."
+        ],
+        "opener": "Homework, and it’s small: one loop, one tool, under 100 lines, any language. Show it in January.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -818,10 +856,10 @@
     {
       "id": "boss-intro",
       "kind": "boss",
-      "slide": "title",
+      "slide": "content",
       "section": "Boss Round",
       "title": "Can you still code?",
-      "detail": "OS · Networking · System design · Data structures",
+      "detail": "",
       "minutes": 0,
       "topicIds": [],
       "cue": "Phones: stages 1 to 3. Laptops: stage 4.",
@@ -841,7 +879,7 @@
       "kind": "boss",
       "slide": "activity",
       "section": "Boss Round",
-      "title": "Stage 1: one queue, many workers",
+      "title": "Stage 1 · Operating systems",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -867,13 +905,12 @@
       "minutes": 0,
       "topicIds": [],
       "of": "boss-bug",
-      "cue": "Where have you seen check-then-act go wrong?",
+      "cue": "The last race condition you chased: how did you find it?",
       "prep": {
         "points": [
-          "Then: one thread, but an await between the check and the act. Can it still bite? (Yes.)",
-          "90 s."
+          "Probe: one thread, but an await between the check and the act. Can it still bite? (Yes.) 1 min."
         ],
-        "opener": "Line 4. Between the notify and the wake-up, another worker can take the item. So check again: while, not if.",
+        "opener": "Line 4. Between the notify and the wake-up, another worker can take the item. So check again: while, not if. Then ask one person for their race story.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -884,7 +921,7 @@
       "kind": "boss",
       "slide": "activity",
       "section": "Boss Round",
-      "title": "Stage 2: opening a page",
+      "title": "Stage 2 · Networking",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -910,13 +947,12 @@
       "minutes": 0,
       "topicIds": [],
       "of": "boss-order",
-      "cue": "Which of these steps would you cut first to load faster?",
+      "cue": "The last time DNS or TLS broke something for you: what was it?",
       "prep": {
         "points": [
-          "Then: HTTP/3 runs over QUIC. Which two handshakes does it merge? (TCP and TLS.)",
-          "90 s."
+          "Probe: HTTP/3 runs over QUIC. Which two handshakes does it merge? (Transport and TLS.) 1 min."
         ],
-        "opener": "DNS, TCP, TLS, then HTTP, then render. The decoy: DHCP ran when you joined the Wi-Fi, not for each URL.",
+        "opener": "DNS, TCP, TLS, then HTTP, then render. The decoy: DHCP ran when you joined the Wi-Fi, not for each URL. Then: anyone been on call for an expired certificate?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -927,7 +963,7 @@
       "kind": "boss",
       "slide": "activity",
       "section": "Boss Round",
-      "title": "Stage 3: a rate limiter",
+      "title": "Stage 3 · System design",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -953,13 +989,12 @@
       "minutes": 0,
       "topicIds": [],
       "of": "boss-fill",
-      "cue": "Per user, per IP or per API key: where would you put this limiter?",
+      "cue": "Limit per user, per IP or per API key: pick one and defend it.",
       "prep": {
         "points": [
-          "Then: two servers behind a load balancer. Where does the bucket live now?",
-          "90 s."
+          "Probe: two servers behind a load balancer. Where does the bucket live now? 1 min."
         ],
-        "opener": "min caps the refill, so an idle client can burst to the cap and no further. - spends one token per request. max would let everything through.",
+        "opener": "min caps the refill, so an idle client can burst to the cap and no further. - spends one token per request. max would let everything through. Smallest camp defends first.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -970,7 +1005,7 @@
       "kind": "boss",
       "slide": "activity",
       "section": "Boss Round",
-      "title": "Stage 4: balanced brackets",
+      "title": "Stage 4 · Data structures",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -996,13 +1031,12 @@
       "minutes": 0,
       "topicIds": [],
       "of": "boss-write",
-      "cue": "Stack, counter or regex: whose would you ship?",
+      "cue": "Where did you last use a stack in real code?",
       "prep": {
         "points": [
-          "Then: a single counter passes “(]” wrongly. Who tried one?",
-          "90 s."
+          "Probe: a single counter passes “(]” wrongly. Who tried one? 1 min."
         ],
-        "opener": "Read the pass rate. Anyone brave enough to paste theirs in chat?",
+        "opener": "Read the pass rate. Then: undo, a parser, a call stack? One example from the room.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -1020,8 +1054,7 @@
       "cue": "A round of applause.",
       "prep": {
         "points": [
-          "Then: four quick taps, and each phone gets its reading list.",
-          "1 min."
+          "Then four quick taps, and each phone gets its reading list. 1 min."
         ],
         "opener": "The three who took part most and got the most right. Round of applause.",
         "by": "admin",
@@ -1148,7 +1181,7 @@
         "src": "https://media.giphy.com/media/obKQ9VKZt0sL6dOo7m/giphy.gif",
         "alt": "A cartoon blue cat holding a microphone, with the words My work here is done",
         "top": "That’s 2026. Thanks, guild.",
-        "caption": "Your reading list is on your phone. See you in January."
+        "caption": "Your reading list and this month’s task are on your phone. See you in January."
       },
       "prep": null
     }
@@ -1164,14 +1197,13 @@
       "segment": "speed-quiz",
       "kind": "predict",
       "prompt": "Mobile pages load 0.1 s faster. Retail conversions rise by…?",
-      "options": [
-        "About 0.1%",
-        "About 1%",
-        "About 8%",
-        "About 25%"
-      ],
+      "options": [],
       "config": {
-        "answer": 2
+        "mode": "guess",
+        "answer": 8.4,
+        "min": 0,
+        "max": 30,
+        "unit": "%"
       },
       "learn": {
         "why": "Across 30M+ mobile sessions, 0.1 s faster on every page lifted retail conversions 8.4% and travel 10.1%.",
@@ -1242,7 +1274,7 @@
     {
       "segment": "boss-order",
       "kind": "predict",
-      "prompt": "On the office Wi-Fi, you open https://example.com. Put the steps in order.",
+      "prompt": "Your laptop is online. You open https://example.com. Put the steps in order.",
       "options": [],
       "config": {
         "mode": "order",
@@ -1265,10 +1297,10 @@
     {
       "segment": "boss-fill",
       "kind": "fill",
-      "prompt": "Fill the blanks: a token-bucket rate limiter",
+      "prompt": "Fill the blanks: a rate limiter",
       "options": [],
       "config": {
-        "code": "-- elapsed: seconds since the last call\nfunction allow(elapsed)\n  tokens = ___(cap, tokens + elapsed * rate)\n  if tokens >= 1\n    tokens = tokens ___ 1\n    return true\n  return false",
+        "code": "-- dt: seconds since the last call\nfunction allow(dt)\n  tokens = ___(cap, tokens + rate * dt)\n  if tokens >= 1\n    tokens = tokens ___ 1\n    return true\n  return false",
         "answers": [
           "min",
           "-"

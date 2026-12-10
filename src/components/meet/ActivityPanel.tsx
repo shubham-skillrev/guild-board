@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils/cn'
 import { pollRevealed, type PublicActivity, type RoomKind } from '@/lib/meet/activity'
-import { bossProblem, bossVerdict, callText, showValue } from '@/lib/meet/boss'
+import { bossProblem, bossVerdict, showValue } from '@/lib/meet/boss'
 import { activityKeyFor, type MeetingState, type Segment } from '@/lib/meeting'
 import { PollResultTiles, WordCloud } from '@/components/meet/Results'
 import { CountdownRing, useCountdown } from '@/components/meet/CountdownRing'
@@ -155,6 +155,7 @@ function rightFor(a: PublicActivity, mine: Record<string, unknown> | null): bool
 export function ActivityHero({
   activity: a,
   cue,
+  eyebrow,
   participants,
   presenting,
   now,
@@ -169,6 +170,8 @@ export function ActivityHero({
   activity: PublicActivity
   /** The slide's one line under the question. */
   cue?: string | null
+  /** A Boss stage's slide title, small above the question (stageEyebrow). */
+  eyebrow?: string | null
   participants: number
   presenting: boolean
   now: () => number
@@ -200,6 +203,7 @@ export function ActivityHero({
       <p role="status" className="sr-only">{ready ? `${KIND_NAME[a.kind]}, not open yet` : `${verb} ${open ? 'open' : 'closed'}`}</p>
       <div className="flex shrink-0 items-start gap-8">
         <div className="min-w-0 flex-1">
+          {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
           <h1 className="max-w-[32ch] text-[clamp(30px,min(2.7vw,5.4vh),52px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{a.prompt}</h1>
           {problem ? (
             // The write stage: one line of the problem and the room's live state; the tests below say the rest (so no cue).
@@ -379,14 +383,15 @@ function BossStatus({ activity }: { activity: PublicActivity }) {
  */
 function BossLive({ activity, participants }: { activity: PublicActivity; participants: number }) {
   const problem = bossProblem(activity.config)
-  if (!problem) return <BossRoom activity={activity} participants={participants} />
-  const calls = problem.cases.map(c => callText(problem, c))
+  if (!problem) return <BossRoom activity={activity} participants={participants} live />
+  // Language-neutral: the input and the expected value only (the description names the function), true/false as in the pseudocode.
+  const calls = problem.cases.map(c => c.args.map(v => showValue(v)).join(', '))
   const width = Math.max(...calls.map(c => c.length))
   const code = problem.cases.map((c, i) => `${calls[i].padEnd(width)}  → ${showValue(c.expected)}`).join('\n')
-  // Fitted to the widest line: the call, the arrow (wider than a cell where the mono face lacks it) and "false".
+  // Fitted to the widest line: the input, the arrow (wider than a cell where the mono face lacks it) and "false".
   const rows = problem.cases.length
-  // ~430 px of a short screen go to the chrome, the title, the status line and the meter; a row is 1.55 of its font.
-  const tall = `min(26px, 3.1vh, max(13px, calc((100dvh - 430px) / ${(rows * 1.55 + 1.6).toFixed(1)})))`
+  // ~560 px of the screen go to the chrome, the eyebrow, the title, the status line and the presenter's notes panel below; a row is 1.55 of its font.
+  const tall = `min(26px, 3.1vh, max(13px, calc((100dvh - 560px) / ${(rows * 1.55 + 1.6).toFixed(1)})))`
   return (
     <div className="grid max-w-[96rem] grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-5">
       <div className="@container min-w-0">
@@ -394,13 +399,13 @@ function BossLive({ activity, participants }: { activity: PublicActivity; partic
           <code><Highlighted code={code} /></code>
         </pre>
       </div>
-      <BossRoom activity={activity} participants={participants} />
+      <BossRoom activity={activity} participants={participants} live />
     </div>
   )
 }
 
 /** The room as a dot per person (passed, coding, watching), with its legend. Anonymous: counts drawn as dots. */
-function BossRoom({ activity, participants }: { activity: PublicActivity; participants: number }) {
+function BossRoom({ activity, participants, live = false }: { activity: PublicActivity; participants: number; /** The write slide: its status line already counts passed and coding, so the legend only names them. */ live?: boolean }) {
   const { passed, trying, still, cheers } = bossCounts(activity)
   const room = Math.max(participants, trying, passed + still, 1)
   const shown = Math.min(room, 60)
@@ -421,8 +426,8 @@ function BossRoom({ activity, participants }: { activity: PublicActivity; partic
         ))}
       </ul>
       <p className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-4 font-mono text-[15px] tabular text-ink-muted">
-        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-matcha" /><Tween value={passed} /> passed</span>
-        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full border-2 border-ink/45" /><Tween value={still} /> coding</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-matcha" />{!live && <Tween value={passed} />} passed</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full border-2 border-ink/45" />{!live && <Tween value={still} />} coding</span>
         <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-fill-strong" /><Tween value={Math.max(0, participants - still - passed)} /> watching</span>
         {cheers > 0 && <span className="inline-flex items-center gap-2"><Tween value={cheers} /> {cheers === 1 ? 'cheer' : 'cheers'}</span>}
       </p>

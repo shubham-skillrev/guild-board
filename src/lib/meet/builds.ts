@@ -24,8 +24,10 @@ export const MAX_STEP = 30
 
 /**
  * A slide's pieces, in the order they arrive. Empty for any slide that isn't
- * a content slide. `hasPost` (the screen's posts) leaves out a post card
- * whose post is gone, as SegmentCards does, so no press reveals nothing.
+ * a content slide, and for one with a single piece (it appears whole: one
+ * press to show one thing is a wasted press). `hasPost` (the screen's posts)
+ * leaves out a post card whose post is gone, as SegmentCards does, so no
+ * press reveals nothing.
  */
 export function buildSteps(seg: Pick<Segment, 'slide' | 'cards' | 'topicIds'> | null | undefined, opts: { hasActivity?: boolean; hasPost?: (id: string) => boolean } = {}): BuildPiece[] {
   if (!seg || slideKind(seg, !!opts.hasActivity) !== 'content') return []
@@ -33,11 +35,22 @@ export function buildSteps(seg: Pick<Segment, 'slide' | 'cards' | 'topicIds'> | 
   const real = cards.filter(isRealCard).filter(c => c.kind !== 'post' || !opts.hasPost || opts.hasPost(c.postId))
   const sides = cards.filter(c => c.kind === 'side')
   const notes = cards.filter(c => c.kind === 'note')
-  return [
+  const pieces = [
     ...real.map((_, index) => ({ kind: 'card' as const, index })),
     ...sides.map((_, index) => ({ kind: 'side' as const, index })),
     ...notes.map((_, index) => ({ kind: 'note' as const, index })),
   ]
+  return pieces.length > 1 ? pieces : []
+}
+
+/**
+ * Whether the ▸ cue is up at `step`. On a slide of questions only (no cards)
+ * the cue would point at an empty stage, so it waits for the first question
+ * (its space stays reserved). Otherwise it's there from step 0.
+ */
+export function cueShown(pieces: BuildPiece[], step: number | undefined): boolean {
+  if (step === undefined || !pieces.length || pieces.some(p => p.kind === 'card')) return true
+  return clampStep(step, pieces.length) > 0
 }
 
 /** How many of each group are shown at `step` (undefined: everything, as on a phone or in the editor). */

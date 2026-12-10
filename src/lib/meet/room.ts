@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { MEET_EVENT, meetingChannel } from '@/lib/realtime/channels'
 import { openCycle } from '@/lib/guild/cycle'
 import { isBlocked } from '@/lib/meet/profanity'
-import { activityKeyFor, agendaPostIds, hollowRun, meetingDone, meetingLive, phoneAgenda, type Segment } from '@/lib/meeting'
+import { activityKeyFor, agendaPostIds, cleanAgenda, hollowRun, meetingDone, meetingLive, monthTask, phoneAgenda, type Segment } from '@/lib/meeting'
 import { istDate } from '@/lib/cycles/dates'
 import { storedStep } from '@/lib/meet/builds'
 import { gotoPlan, navBlocked, type ActivityRef } from '@/lib/meet/slides'
@@ -464,7 +464,12 @@ export async function meetView(admin: Admin, userId: string | null, guestToken: 
   if (!m.row) return view
   // The real meeting ended today (IST): the phone says goodbye, not "no meeting".
   const endedAt = m.row.ended_at
-  if (endedAt && meetingDone({ startedAt: m.row.started_at, endedAt }, m.cycle.meeting_at) && istDate(new Date(endedAt)) === istDate(new Date())) view.ended = true
+  if (endedAt && meetingDone({ startedAt: m.row.started_at, endedAt }, m.cycle.meeting_at) && istDate(new Date(endedAt)) === istDate(new Date())) {
+    view.ended = true
+    // The month's task stays pinned on the goodbye, for everyone.
+    const task = monthTask(cleanAgenda(m.row.agenda), null)
+    if (task) view.task = task
+  }
   const room = await readRoom(admin, m.cycle.id, m.row)
   if (!room) return { ...view, ready: false, room: { cycleId: m.cycle.id, live: isLive(m.row), participants: 0, segment: null, activity: null, warm: false, at: new Date().toISOString() } }
   const rehearsal = !room.live && !!room.rehearsal && roomOpenTo(m.row, rehearsalCode)

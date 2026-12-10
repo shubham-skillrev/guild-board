@@ -15,9 +15,9 @@ import { PhoneActivity } from '@/components/meet/PhoneActivity'
 import { ActivityResults } from '@/components/meet/ActivityPanel'
 import { SegmentCards, SlideText } from '@/components/meet/SegmentCards'
 import { SURVEY_PATH } from '@/components/meet/TopicBody'
-import { activityKeyFor, isRealCard, sectionsOf, slideKind, type MeetPost, type PresenterNotes, type PublicSegment } from '@/lib/meeting'
+import { activityKeyFor, isRealCard, monthTask, sectionsOf, slideKind, type MeetPost, type PresenterNotes, type PublicSegment } from '@/lib/meeting'
 import { newerRoom, useMeetingChannel } from '@/components/meet/useMeetingChannel'
-import type { MeetView, Mine, PublicActivity, RoomState } from '@/lib/meet/activity'
+import { stageEyebrow, type MeetView, type Mine, type PublicActivity, type RoomState } from '@/lib/meet/activity'
 import { clockSkew } from '@/lib/meet/timer'
 import { RoomDock } from '@/components/meet/RoomExtras'
 import type { Reaction } from '@/lib/meet/reactions'
@@ -25,7 +25,7 @@ import { isQuiz } from '@/lib/meet/bossStages'
 import { PhoneRank, type StageScores } from '@/components/meet/Scoreboard'
 import { ScoreName } from '@/components/meet/ScoreName'
 import { readingSlide, type MyScore, type ReadingItem } from '@/lib/meet/scoring'
-import { ReadingList } from '@/components/meet/LearnLink'
+import { ReadingList, TaskCard } from '@/components/meet/LearnLink'
 
 /** Without the live channel. With it, a slow poll still catches anything missed. */
 const POLL_MS = 3000
@@ -142,7 +142,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
   useEffect(() => { agendaRef.current = view.agenda })
   const onRoom = useCallback(
     (next: RoomState) => {
-      // After the podium: this phone's own reading list (only ever in its own view).
+      // On the last slide: this phone’s own reading list (only ever in its own view).
       const reading = !!next.scoring && readingSlide(agendaRef.current, next.segment)
       const key = roomKey(next) + (reading ? `:read:${next.segment}` : '')
       setView(v => ({ ...v, room: newerRoom(v.room, next) }))
@@ -287,13 +287,16 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
   const extras = live && joined && view.ready && room && room.extrasReady !== false && Array.isArray(room.questions)
   // The name card stays off the standings and the podium (their own switch is there) and off everything after the podium.
   const pastStage = stageReached(view.agenda, room?.segment)
+  // The month's task: pinned from its own slide on (never over an open activity); on the goodbye, for everyone.
+  const task = live ? (joined && room?.activity?.status !== 'open' ? monthTask(view.agenda, room?.segment) : null) : view.ended ? view.task ?? null : null
 
   let body: React.ReactNode
   if (!live && view.ended) {
-    // The meeting ended today: a goodbye, and this phone's reading list under it.
+    // The meeting ended today: a goodbye, the month's task, and this phone's reading list under it.
     body = (
       <Notice kers="idle" title={MEETING_ENDED.title} text={MEETING_ENDED.text}>
-        {keptReading ? <ReadingList items={keptReading} className="mt-10" /> : <Link href="/board" className="mt-6 inline-block text-[16px] text-ink underline underline-offset-2">Back to the board</Link>}
+        {task && <TaskCard task={task} className="mt-8" />}
+        {keptReading ? <ReadingList items={keptReading} className={task ? 'mt-8' : 'mt-10'} /> : <Link href="/board" className="mt-6 inline-block text-[16px] text-ink underline underline-offset-2">Back to the board</Link>}
       </Notice>
     )
   } else if (!live) {
@@ -330,7 +333,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
     if (room?.activity?.status === 'open') {
       body = (
         <div key={`act-${room.activity.id}`} className="gb-swap-in">
-          <PhoneActivity key={room.activity.id} activity={room.activity} mine={view.mine?.activityId === room.activity.id ? view.mine : null} onMine={setMine} post={send} toast={toast} now={now} onExpire={isOffline ? undefined : refresh} phone={offline?.phone} participants={room.participants} />
+          <PhoneActivity key={room.activity.id} activity={room.activity} mine={view.mine?.activityId === room.activity.id ? view.mine : null} onMine={setMine} post={send} toast={toast} now={now} onExpire={isOffline ? undefined : refresh} phone={offline?.phone} participants={room.participants} eyebrow={stageEyebrow(room.activity.kind, view.agenda?.find(s => s.id === room.activity!.segmentId)?.title, room.activity.prompt)} />
           {notes && <YourNotes notes={notes} />}
         </div>
       )
@@ -378,6 +381,7 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
             <p className="mt-1 text-[16px] font-medium leading-snug text-ink text-pretty">{room.shownQuestion.text}</p>
           </section>
         )}
+        {live && task && <TaskCard task={task} className="gb-swap-in mt-4" />}
         <div className="flex flex-1 flex-col">{body}</div>
         {/* Once per meeting, between activities: under what's on screen, never over it. */}
         {joined && scoring && !named && score && room?.activity?.status !== 'open' && !pastStage && (

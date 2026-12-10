@@ -12,7 +12,9 @@
  * slides, a results slide's `of` names its activity slide. `cue` is the one
  * line on the shared screen, `cards` the slide's content (news and post as
  * cards, side and note as plain text, docs/07); `prep` is the presenter's
- * notes, which only reach the presenter. Every activity slide needs exactly
+ * notes, which only reach the presenter. A slide may carry the month's
+ * `task` ({ title ≤ 80, why ≤ 140, url http(s) }, as a learn link): phones
+ * pin it from that slide on. Every activity slide needs exactly
  * one entry in the file's `activities` (its `segment` is the slide's id).
  * An old file of segments (no `slide`) still loads.
  *
@@ -34,7 +36,7 @@
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 // An activity's `learn`, copied into its config as the seed does (Node strips the types).
-import { agendaConfig } from '../src/lib/meet/learn.ts'
+import { agendaConfig, cleanLearn } from '../src/lib/meet/learn.ts'
 
 // Mirrors lib/meeting.ts.
 const LIMITS = { title: 80, detail: 400, point: 200, opener: 240, points: 3, topics: 3, segments: 60, cue: 120, cards: 6, cardTitle: 120, cardText: 180, source: 60, label: 40, url: 500, section: 40, memeText: 90 }
@@ -93,6 +95,8 @@ function check(agenda, activities = []) {
     const topics = s.topicIds ?? []
     if (topics.length > LIMITS.topics || topics.some(t => !UUID.test(t))) errors.push(`${at}: topicIds must be up to ${LIMITS.topics} post ids`)
     if (s.cue !== undefined && (typeof s.cue !== 'string' || s.cue.length > LIMITS.cue)) errors.push(`${at}: cue must be a string up to ${LIMITS.cue} characters`)
+    // The month's task: the learn link's rules (cleanAgenda drops one that doesn't fit, so it's an error here).
+    if (s.task !== undefined && !cleanLearn(s.task)) errors.push(`${at}: task needs a title (up to 80), a why (up to 140) and an http(s) url`)
     if (s.cards !== undefined) {
       if (!Array.isArray(s.cards) || s.cards.length > LIMITS.cards) errors.push(`${at}: up to ${LIMITS.cards} cards`)
       for (const [i, c] of (Array.isArray(s.cards) ? s.cards : []).entries()) errors.push(...checkCard(c).map(e => `${at} card ${i + 1}: ${e}`))
@@ -290,6 +294,7 @@ async function main() {
       topicIds: ids,
       ...(s.cue ? { cue: s.cue.trim() } : {}),
       ...(s.cards ? { cards: s.cards } : {}),
+      ...(s.task ? { task: cleanLearn(s.task) } : {}),
       prep: s.prep ? { points: s.prep.points.map(p => p.trim()), opener: s.prep.opener.trim(), by: 'admin', at, ask } : null,
     }
   })
@@ -305,6 +310,7 @@ async function main() {
     for (const id of s.topicIds) console.log(`             post: ${posts.get(id)}`)
     if (s.cue) console.log(`             cue: ${s.cue}`)
     for (const c of s.cards ?? []) console.log(`             card ${c.kind}: ${c.kind === 'post' ? posts.get(c.postId) : c.title ?? c.label}`)
+    if (s.task) console.log(`             task: ${s.task.title} · ${s.task.why} · ${s.task.url}`)
     if (s.prep) console.log(`             opener: ${s.prep.opener}\n             ${s.prep.points.length} points, ask ${s.prep.ask.length}`)
   }
   const before = Array.isArray(meeting?.agenda) ? meeting.agenda : []

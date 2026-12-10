@@ -78,8 +78,8 @@ export function useRehearsalScores(
     const you = rows.find(r => r.id === YOU)
     const last = closedNow ? lists.get(closedNow)?.find(s => s.participant === YOU) ?? null : null
     const stage: StageScores = { on: true, scores: onBoard ? { top: publicTop(rows, kind === 'podium' ? PODIUM_TOP : STANDINGS_TOP), ranked: rows.length } : null }
-    // After the podium: the preview phone's reading list, from the rounds before it (the server's board counts only those).
-    const reading = readingSlide(agenda, agenda[idx]?.id) ? readingList({ byActivity: new Map([...lists].map(([id, l]) => [id, new Map(l.map(x => [x.participant, x]))])), rounds: learnRounds(roundsBefore(agenda, acts, idx)) }, YOU) : null
+    // On the last slide: the preview phone's reading list, from the rounds before it (the server's board counts only those).
+    const reading = readingSlide(agenda, agenda[idx]?.id) ? readingList({ byActivity: new Map([...lists].map(([id, l]) => [id, new Map(l.map(x => [x.participant, x]))])), rounds: learnRounds(roundsBefore(agenda, acts, idx), agenda) }, YOU) : null
     const phone: MyScore = {
       name: me.name,
       offStage: me.offStage,

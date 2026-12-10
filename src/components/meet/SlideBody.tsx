@@ -8,12 +8,12 @@ import { SURVEY_PATH, TopicBody, topicPost } from '@/components/meet/TopicBody'
 import { JoinQr } from '@/components/meet/JoinQr'
 import { Podium, Standings, type StageScores } from '@/components/meet/Scoreboard'
 import { cn } from '@/lib/utils/cn'
-import type { PublicActivity } from '@/lib/meet/activity'
-import { buildSteps, revealed } from '@/lib/meet/builds'
+import { stageEyebrow, type PublicActivity } from '@/lib/meet/activity'
+import { buildSteps, cueShown, revealed } from '@/lib/meet/builds'
 import { isRealCard, segmentCards, type MeetPost, type Segment, type SlideKind } from '@/lib/meeting'
 
 /** What the activity hero needs from the screen around it (PresenterView's handlers; the editor's no-ops). */
-export type HeroControls = Omit<React.ComponentProps<typeof ActivityHero>, 'activity' | 'cue' | 'participants'>
+export type HeroControls = Omit<React.ComponentProps<typeof ActivityHero>, 'activity' | 'cue' | 'eyebrow' | 'participants'>
 
 /**
  * One slide's content on the shared screen, laid out by its kind: an
@@ -58,9 +58,13 @@ export function SlideBody({
 }) {
   const cue = seg.cue?.trim() || null
   const topic = kind === 'content' ? topicPost(segmentCards(seg), posts) : null
-  const shown = step === undefined || kind !== 'content' ? undefined : revealed(buildSteps(seg, { hasActivity: !!activity, hasPost: id => !!posts[id] }), step)
+  const pieces = step === undefined || kind !== 'content' ? [] : buildSteps(seg, { hasActivity: !!activity, hasPost: id => !!posts[id] })
+  // No pieces (one piece, or none): the slide appears whole.
+  const shown = pieces.length ? revealed(pieces, step) : undefined
+  // A questions-only slide: the cue waits for the first question (undefined: it's simply there).
+  const cueIn = shown && !cueShown(pieces, 0) ? cueShown(pieces, step) : undefined
   if (kind === 'activity' && activity) {
-    return <ActivityHero key={activity.id} activity={activity} cue={cue} participants={participants} {...hero} />
+    return <ActivityHero key={activity.id} activity={activity} cue={cue} eyebrow={stageEyebrow(activity.kind, seg.title, activity.prompt)} participants={participants} {...hero} />
   }
   if (kind === 'results' && activity) {
     return <ResultsHero key={`${activity.id}:${activity.status}`} activity={activity} title={seg.title} cue={cue} participants={participants} moderation={hero.presenting ? hero.moderation : null} />
@@ -121,7 +125,7 @@ export function SlideBody({
   const fallback = !cue && !seg.cards?.length ? seg.detail : ''
   return (
     <div key={seg.id} className="my-auto flex w-full flex-col py-2">
-      <SlideHeading section={section} title={seg.title} cue={cue} fallback={fallback} className="animate-fade-up" />
+      <SlideHeading section={section} title={seg.title} cue={cue} cueIn={cueIn} fallback={fallback} className="animate-fade-up" />
       {real.length > 0 ? (
         <div className={cn('mt-[clamp(16px,4vh,48px)] grid items-start gap-[clamp(16px,3.5vh,48px)]', cards.length > real.length && real.length === 1 ? 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'grid-cols-1')}>
           <SegmentCards cards={real} posts={posts} size="screen" reveal={shown?.cards} className={real.length === 1 && cards.length === 1 ? 'max-w-[62rem]' : ''} />
@@ -135,13 +139,13 @@ export function SlideBody({
 }
 
 /** A content slide's head: the section, the title, the one cue line (▸), or an old agenda's detail. */
-function SlideHeading({ section, title, cue, fallback, className }: { section?: string; title: string; cue: string | null; fallback?: string; className?: string }) {
+function SlideHeading({ section, title, cue, cueIn, fallback, className }: { section?: string; title: string; cue: string | null; /** The build: false holds the cue back (its space kept). */ cueIn?: boolean; fallback?: string; className?: string }) {
   return (
     <div className={cn('shrink-0', className)}>
       <p className="eyebrow">{section}</p>
       <h1 className="mt-2 max-w-[36ch] text-[clamp(30px,min(2.5vw,5vh),48px)] font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance">{title}</h1>
       {cue ? (
-        <p className="mt-3 flex max-w-[60rem] items-start gap-3 text-[clamp(18px,min(1.3vw,3vh),24px)] leading-[1.4] text-ink-soft text-pretty">
+        <p {...pieceProps(cueIn, 'mt-3 flex max-w-[60rem] items-start gap-3 text-[clamp(18px,min(1.3vw,3vh),24px)] leading-[1.4] text-ink-soft text-pretty')}>
           <span aria-hidden className="shrink-0 text-matcha-text">▸</span>
           {cue}
         </p>

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildOf, buildSteps, clampStep, revealed, stepBack, stepNext, storedStep, withBuild } from './builds.ts'
+import { buildOf, buildSteps, clampStep, cueShown, revealed, stepBack, stepNext, storedStep, withBuild } from './builds.ts'
 import { cleanAgenda, type Card, type Segment } from '../meeting.ts'
 
 const post = (postId: string): Card => ({ kind: 'post', postId })
@@ -24,6 +24,9 @@ test('a content slide: its cards, then its sides, then its questions, one piece 
 test('nothing to build: no cards, or any other kind of slide', () => {
   assert.deepEqual(buildSteps(content([])), [])
   assert.deepEqual(buildSteps({ slide: 'content' }), [])
+  // One piece appears whole.
+  assert.deepEqual(buildSteps(content([note('a')])), [])
+  assert.deepEqual(buildSteps(content([post('p')])), [])
   for (const slide of ['title', 'activity', 'results', 'standings', 'podium', 'meme', 'text'] as const) {
     assert.deepEqual(buildSteps({ slide, cards: [note('a'), post('p')] }), [], slide)
   }
@@ -36,6 +39,18 @@ test('a post that is gone is no piece (the screen does not draw it)', () => {
   const seg = content([post('gone'), post('here'), note('q')])
   assert.equal(buildSteps(seg).length, 3)
   assert.equal(buildSteps(seg, { hasPost: id => id === 'here' }).length, 2)
+  // Down to one piece: no build.
+  assert.deepEqual(buildSteps(content([post('gone'), note('q')]), { hasPost: () => false }), [])
+})
+
+test('cueShown: a questions-only slide holds the cue until the first question', () => {
+  const questions = buildSteps(content([note('a'), note('b')]))
+  assert.equal(cueShown(questions, 0), false)
+  assert.equal(cueShown(questions, 1), true)
+  assert.equal(cueShown(questions, undefined), true)
+  const withCard = buildSteps(content([post('p'), note('a')]))
+  assert.equal(cueShown(withCard, 0), true)
+  assert.equal(cueShown([], 0), true)
 })
 
 test('an old segment: its topicIds are its cards', () => {

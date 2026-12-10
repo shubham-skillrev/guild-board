@@ -88,7 +88,7 @@ export function roomScores(board: Board, slide: 'standings' | 'podium'): RoomSco
 /**
  * This phone's own score: its name and off-stage switch (a name assigned on
  * the first read that finds none), the shown activity's points once it has
- * closed, on a scoreboard slide its rank, and after the podium its reading
+ * closed, on a scoreboard slide its rank, and on the last slide its reading
  * list (the scored rounds it missed that have a learn link). All of it only
  * ever sent to this phone. Null before 052.
  */
