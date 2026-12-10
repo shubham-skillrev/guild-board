@@ -2,7 +2,7 @@
   "cycle": "December 2026",
   "meetingAt": "2026-12-11T05:30:00+00:00",
   "theme": "git log 2026 · learn it, argue it, code it",
-  "about": "The year’s last meeting, rewritten 2026-12-10: discussion and learning first, about 47 minutes of content. Warm-up; the board (a speed quiz and its post, a 2027 vote then two posts on agents writing code, post-quantum bytes), each topic with a story question and a trade-off; halfway standings; AI engineering (what an agent is, in five growing diagrams, the .env quiz, the “Don’t ask again” leak, and January’s task: build a tiny agent); a general-CS Boss Round; podium; feedback; reading lists on phones. Timings live only in the presenter notes.",
+  "about": "The year’s last meeting, rewritten 2026-12-10: discussion and learning first, about 46 minutes of content. Warm-up; the board (a speed quiz and its post, a 2027 vote then two posts on agents writing code, post-quantum bytes), each topic with a story question and a trade-off; halfway standings; AI engineering (what an agent is, in five growing diagrams, the .env quiz, the “Don’t ask again” leak, and January’s task: build a tiny agent); a general-CS Boss Round; podium; feedback; reading lists on phones. Timings live only in the presenter notes.",
   "agenda": [
     {
       "id": "hello",
@@ -117,10 +117,10 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "duration_s": 45,
-      "cue": "Slide to your guess. Within 10% counts.",
+      "cue": "Pick one on your phone.",
       "prep": {
         "points": [
-          "Source: Google, 55 and Deloitte, 30M+ mobile sessions. 45 s."
+          "Source: Deloitte and 55 for Google, 37 brands, 30M+ mobile sessions. 45 s."
         ],
         "opener": "From a member’s post: every page of a mobile site gets a tenth of a second faster. How far do retail conversions move?",
         "by": "admin",
@@ -140,7 +140,7 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "of": "speed-quiz",
-      "cue": "Higher or lower than you guessed?",
+      "cue": "Did you pick it? What made you choose?",
       "prep": {
         "points": [
           "1 min."
@@ -180,7 +180,7 @@
       "prep": {
         "points": [
           "Probe: did anyone measure before and after? Who owns that number in your team?",
-          "Fact: only 0.1 s faster on every page moved conversions (web.dev, Milliseconds make millions). 2 min."
+          "Fact: in the same study, retail shoppers also spent 9.2% more (web.dev, Milliseconds make millions). 2 min."
         ],
         "opener": "Go first, 15 s: the slowest thing you’ve shipped and why. Then 30 s with your neighbour, and ask two pairs to share.",
         "by": "admin",
@@ -275,7 +275,7 @@
         },
         {
           "kind": "note",
-          "title": "Writing the code, or building the checks agent code must pass: which job?"
+          "title": "Write the code yourself, or build the checks agent code must pass: which job do you want?"
         }
       ],
       "prep": {
@@ -294,7 +294,7 @@
       "kind": "topic",
       "slide": "content",
       "section": "From the board",
-      "title": "Groupthink: one founder, rebuilt with agents",
+      "title": "Groupthink: one founder and her agents",
       "detail": "",
       "minutes": 0,
       "topicIds": [
@@ -309,7 +309,7 @@
         {
           "kind": "note",
           "title": "Source",
-          "text": "Not shutting down: Danielle Morrill rebuilt it solo with agents, 2,899 merged PRs in October 2026."
+          "text": "Not shutting down: Danielle Morrill builds it solo with agents, 2,899 merged PRs in October 2026."
         },
         {
           "kind": "note",
@@ -317,7 +317,7 @@
         },
         {
           "kind": "note",
-          "title": "With agents writing the code, is your edge knowing how, or knowing what?"
+          "title": "With agents writing the code, is your edge knowing how to build, or what to build?"
         }
       ],
       "prep": {
@@ -325,7 +325,7 @@
           "Probe: who decides what gets built in your team, and how would you know it was wrong?",
           "Fact: one founder, no human reviewer since May, 2,899 merged PRs in October. The hard part: “deciding what deserves to exist”. 2 min."
         ],
-        "opener": "Hands up: who has built something nobody used? Ask one hand for the story. Then the edge: how, or what?",
+        "opener": "Hands up: who has built something nobody used? Ask one hand for the story. Then the edge: how to build, or what to build?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -336,7 +336,7 @@
       "kind": "radar",
       "slide": "content",
       "section": "From the board",
-      "title": "The migration deadline just got two years closer",
+      "title": "Cloudflare moved its deadline two years closer",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -365,7 +365,7 @@
       "kind": "radar",
       "slide": "content",
       "section": "From the board",
-      "title": "No quantum computer can run these attacks yet",
+      "title": "Attacks on the new crypto need billions of qubits",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -383,7 +383,7 @@
         "points": [
           "30 s."
         ],
-        "opener": "Same company, same week: today’s machines have thousands of physical qubits, the new attacks need billions of logical ones.",
+        "opener": "Same company: new quantum attacks on the post-quantum maths itself. They need billions of logical qubits; today’s machines have thousands of physical ones.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -440,10 +440,10 @@
       ],
       "prep": {
         "points": [
-          "Probe: which of our data must stay secret for ten years? Traffic recorded today can be decrypted once the maths breaks.",
-          "Fact: Cloudflare moved 2029 to 2027 though the attacks are theory; Stripe’s target is 31 Dec. 2 min."
+          "Probe: which of our data must stay secret for ten years? Traffic recorded today can be decrypted once a big enough quantum computer exists.",
+          "Fact: Cloudflare switched encryption first for that reason; certificates follow in 2027, as replacing them takes years. Stripe’s target is 31 Dec. 2 min."
         ],
-        "opener": "Hands up: who rotated a certificate or key this year? Ask one hand what broke. Then now or later: let the smallest camp speak first.",
+        "opener": "Hands up: who rotated a certificate or key this year? Ask one hand what broke. Then now or later: hands for each, smallest camp first.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -590,7 +590,6 @@
       "minutes": 0,
       "topicIds": [],
       "duration_s": 45,
-      "cue": "Tap your answer.",
       "prep": {
         "points": [
           "45 s."
@@ -695,7 +694,7 @@
           "Probe: where did it go wrong: the goal, a tool, missing context, or no stop?",
           "Fact: Anthropic says agents need “ground truth” from the environment at each step: test results, not guesses. 2 min."
         ],
-        "opener": "Hands up: who used a coding agent this week? Ask one hand: finished, or stopped? Then the trade-off: smallest camp first.",
+        "opener": "Hands up: who used a coding agent this week? Ask one hand: finished, or stopped? Then the trade-off: hands for each side, smallest camp first.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -730,7 +729,7 @@
       "prep": {
         "points": [
           "Probe: would our scanner catch a password inside a command? Gitleaks and TruffleHog missed 215 of these files.",
-          "Fact: 1,122 public copies of .claude/settings.local.json held 1,379 secrets. It’s only in global git excludes (Apiiro). 2 min."
+          "Fact: 1,122 public copies of .claude/settings.local.json held 1,379 secrets. Claude Code ignores it in your global git config, not the repo’s .gitignore (Apiiro). 2 min."
         ],
         "opener": "Name a role: anyone who’s handled a leaked key goes first. Then 30 s with your neighbour on exact or patterns, and ask two pairs.",
         "by": "admin",
@@ -775,7 +774,7 @@
         "points": [
           "45 s."
         ],
-        "opener": "Honest vote: your actual setup, not the policy.",
+        "opener": "What can your coding agent do without asking you?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -828,7 +827,7 @@
       },
       "prep": {
         "points": [
-          "Pinned on every phone. Prefer Go? Thorsten Ball’s “How to build an agent”. 1 min."
+          "Pinned on every phone. Prefer a blog post? Thorsten Ball’s “How to build an agent” does it in Go. 1 min."
         ],
         "opener": "Homework, and it’s small: one loop, one tool, under 100 lines, any language. Show it in January.",
         "by": "admin",
@@ -868,7 +867,7 @@
           "Passing stage 4 puts a badge on the podium. Taking part earns XP.",
           "30 s."
         ],
-        "opener": "You lot tell me what to write all day. Let’s see if you can still code. Four stages: an OS bug, a page load, a rate limiter, then real code.",
+        "opener": "Agents write most of our code now. Let’s see if we still can. Four stages: an OS bug, a page load, a rate limiter, then real code.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -994,7 +993,7 @@
         "points": [
           "Probe: two servers behind a load balancer. Where does the bucket live now? 1 min."
         ],
-        "opener": "min caps the refill, so an idle client can burst to the cap and no further. - spends one token per request. max would let everything through. Smallest camp defends first.",
+        "opener": "min caps the refill, so an idle client can burst to the cap and no further. - spends one token per request. max would let everything through. Hands for each, then the smallest camp defends first.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -1115,7 +1114,6 @@
       "minutes": 0,
       "topicIds": [],
       "duration_s": 20,
-      "cue": "One tap.",
       "prep": {
         "points": [
           "20 s."
@@ -1197,13 +1195,14 @@
       "segment": "speed-quiz",
       "kind": "predict",
       "prompt": "Mobile pages load 0.1 s faster. Retail conversions rise by…?",
-      "options": [],
+      "options": [
+        "About 0.1%",
+        "About 1%",
+        "About 8%",
+        "About 25%"
+      ],
       "config": {
-        "mode": "guess",
-        "answer": 8.4,
-        "min": 0,
-        "max": 30,
-        "unit": "%"
+        "answer": 2
       },
       "learn": {
         "why": "Across 30M+ mobile sessions, 0.1 s faster on every page lifted retail conversions 8.4% and travel 10.1%.",
@@ -1248,7 +1247,7 @@
       "prompt": "What can your coding agent do without asking?",
       "options": [
         "Nothing, it asks every time",
-        "Read, but ask to write",
+        "Read, plus commands I allowed",
         "Anything, inside a sandbox",
         "Anything, anywhere"
       ]
