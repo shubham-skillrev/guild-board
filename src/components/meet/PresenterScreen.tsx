@@ -41,7 +41,7 @@ import { useChiptune } from '@/components/meet/chiptune'
 import { sampleParticipants } from '@/lib/meet/scoring'
 import { openCount, SAMPLE_QUESTIONS, sortQueue, type PublicQuestion } from '@/lib/meet/questions'
 import { noReactions, type Reaction, type ReactionTotals } from '@/lib/meet/reactions'
-import { useMeetingLive, useSecond } from '@/components/meet/useMeetingLive'
+import { useMeetingLive, useSecond, useStartLock } from '@/components/meet/useMeetingLive'
 import { activityKeyFor, earlyStartWarning, meetingDone, meetingLive, presenterNotes, publicSegments, sectionsOf, slideKind, type MeetingState, type MeetPost, type Segment } from '@/lib/meeting'
 
 /** Where the screen is when migration 045 isn't applied (or in rehearsal): this browser only. */
@@ -190,6 +190,8 @@ export function PresenterView({
   const rehearsalActs = useMemo(() => (rehearsal ? rehearsalActivities(agenda, rehearsal) : undefined), [rehearsal, agenda])
   // Kers' Boss Round intro (its first 20 s), rehearsal's sample answers and its countdowns.
   const t = useSecond(live, now, serverNow)
+  // Going live opens 10 minutes before the planned start (lib/meeting.ts startLocked).
+  const startLock = useStartLock(state.cycle.meeting_at, now)
   // Hold the floating slot so no install or push prompt lands on the share.
   useOverlaySlot('presenter', OVERLAY_PRIORITY.presenter, true)
 
@@ -713,7 +715,7 @@ export function PresenterView({
     stage = (
       <TitleStage eyebrow={`${state.cycle.label} guild meeting`} title={seg.title || 'Ready when you are'} cue={cue} kers={false}>
         <div className="mt-10 flex items-center gap-3">
-          <Button disabled={!!busy} onClick={start}>{busy === 'start' ? 'Starting…' : 'Start the meeting'}</Button>
+          <Button disabled={!!busy || !!startLock} onClick={start} title={startLock ?? undefined}>{busy === 'start' ? 'Starting…' : startLock ? `Start · ${startLock.toLowerCase()}` : 'Start the meeting'}</Button>
           {meeting.rehearsalReady === false ? (
             <span className="inline-flex h-8 items-center px-1 text-footnote text-ink-muted">Rehearse live: apply migration 047</span>
           ) : (

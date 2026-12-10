@@ -82,7 +82,7 @@ import { clampStep, MAX_STEP } from '@/lib/meet/builds'
 import { draftPrep, ensurePrepBeforeMeeting } from '@/lib/guild/meetingPrep'
 import { keepDraft, resetToDraft, rewriteSlide, saveEditedAgenda, syncActivities } from '@/lib/guild/meetingEditor'
 import { editLocked, LOCKED_MESSAGE } from '@/lib/meet/agendaEdit'
-import { canReopen, cleanNote, LIMITS, meetingLive, type MeetingState, type Segment } from '@/lib/meeting'
+import { canReopen, cleanNote, LIMITS, meetingLive, startLocked, type MeetingState, type Segment } from '@/lib/meeting'
 import { activitiesOnGoto, closeActivity, closeRoom, endRehearsal, extendActivity, gotoLocked, nudgeRoom, openActivity, readRoom, resetHollowRun } from '@/lib/meet/room'
 import { NAV_LOCKED_MESSAGE } from '@/lib/meet/slides'
 import { answerQuestion, hiddenFor, setHidden, showQuestion } from '@/lib/meet/roomExtras'
@@ -228,6 +228,10 @@ export async function POST(request: Request) {
     case 'start': {
       let m = await getMeeting(cycle.id)
       if (!m.agenda.length) return NextResponse.json({ error: 'Save an agenda first.' }, { status: 400 })
+      // Going live opens 10 minutes before the planned start; resuming a running meeting never waits.
+      // Checked before anything changes, so an early press leaves a rehearsal alone.
+      const locked = meetingLive(m) ? null : startLocked(cycle.meeting_at)
+      if (locked) return NextResponse.json({ error: `Not yet. Going live ${locked.charAt(0).toLowerCase()}${locked.slice(1)}.` }, { status: 409 })
       // The real meeting ends any rehearsal first, and wipes it (unless the real one is already on).
       if (rehearsalLeft(m)) {
         const wiped = await endRehearsal(createAdminClient(), cycle.id, rehearsalWipeMode(m, cycle.meeting_at))

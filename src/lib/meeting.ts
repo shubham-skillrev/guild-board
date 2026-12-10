@@ -276,12 +276,37 @@ export function earlyStartWarning(meetingAt: string | null | undefined, now = Da
   if (!meetingAt) return null
   const at = new Date(meetingAt).getTime()
   if (!Number.isFinite(at) || at - now <= MEET_LEAD_MS) return null
+  return `The meeting is ${whenIST(at, now)}. Start it now? Everyone will see the live banner.`
+}
+
+/** "today at 10:50", "tomorrow at 10:50" or "on Friday, 9 January at 10:50", in IST. */
+function whenIST(at: number, now: number): string {
   const day = new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const today = new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const tomorrow = new Date(now + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const time = new Date(at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })
-  const when = day === today ? `today at ${time}` : day === tomorrow ? `tomorrow at ${time}` : `on ${new Date(at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} at ${time}`
-  return `The meeting is ${when}. Start it now? Everyone will see the live banner.`
+  return day === today ? `today at ${time}` : day === tomorrow ? `tomorrow at ${time}` : `on ${new Date(at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} at ${time}`
+}
+
+/** Going live opens this long before the planned start; until then Start is shut (rehearsing never is). */
+export const MEET_OPEN_MS = 10 * 60_000
+
+/** When going live opens (MEET_OPEN_MS before the planned start), or null with no date. */
+export function startOpensAt(meetingAt: string | null | undefined): number | null {
+  if (!meetingAt) return null
+  const at = new Date(meetingAt).getTime()
+  return Number.isFinite(at) ? at - MEET_OPEN_MS : null
+}
+
+/**
+ * Why the meeting can't go live yet ("Opens today at 10:50"), or null when it
+ * can: from MEET_OPEN_MS before its planned start, or any time with no date.
+ * The server holds the same rule, so an early tab can't get round it.
+ */
+export function startLocked(meetingAt: string | null | undefined, now = Date.now()): string | null {
+  const opens = startOpensAt(meetingAt)
+  if (opens === null || now >= opens) return null
+  return `Opens ${whenIST(opens, now)}`
 }
 /** ...and until this long after its planned start, unless it was ended. */
 export const MEET_TAIL_MS = 4 * 3_600_000

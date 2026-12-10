@@ -13,6 +13,10 @@ import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils/cn'
 import { canReopen, defaultStartMode, earlyStartWarning, MEET_REHEARSE_MS, MEET_TAIL_MS, meetingDone, meetingLive, type MeetingState } from '@/lib/meeting'
 import { rehearsalLeft, rehearsalOn } from '@/lib/meet/liveRehearsal'
+import { useStartLock } from '@/components/meet/useMeetingLive'
+
+/** The wall clock, one stable function for useStartLock. */
+const clock = () => Date.now()
 
 type Mode = 'live' | 'rehearse'
 
@@ -126,7 +130,9 @@ export function StartMeetingCard() {
  * rehearsal says so first, here.
  */
 function StartSheet({ s, now, initial, busy, onClose, onGo }: { s: MeetingState; now: number; initial: Mode; busy: boolean; onClose: () => void; onGo: (mode: Mode) => void }) {
-  const [mode, setMode] = useState<Mode>(initial)
+  // Going live opens 10 minutes before the planned start (lib/meeting.ts startLocked); rehearsing never waits.
+  const locked = useStartLock(s.cycle.meeting_at, clock)
+  const [mode, setMode] = useState<Mode>(locked ? 'rehearse' : initial)
   const noRehearsal = s.meeting.rehearsalReady === false
   const rehearsing = rehearsalOn(s.meeting, now)
   const early = earlyStartWarning(s.cycle.meeting_at, now)
@@ -139,7 +145,7 @@ function StartSheet({ s, now, initial, busy, onClose, onGo }: { s: MeetingState;
       text: noRehearsal ? 'Needs migration 047 applied in Supabase.' : 'A private link for real phones. No banner, and every answer is deleted afterwards.',
       disabled: noRehearsal,
     },
-    { value: 'live', title: 'Go live', text: 'The meeting starts for real: everyone sees the live banner, and you present.' },
+    { value: 'live', title: 'Go live', text: locked ? `${locked}, 10 minutes before the meeting.` : 'The meeting starts for real: everyone sees the live banner, and you present.', disabled: !!locked },
   ]
   return (
     <Modal title="Start the meeting" subtitle={`${s.cycle.label} guild meeting`} onClose={onClose} className="max-w-md">
@@ -178,7 +184,7 @@ function StartSheet({ s, now, initial, busy, onClose, onGo }: { s: MeetingState;
         {warning && <p role="status" className="text-footnote leading-relaxed text-vermillion-text">{warning}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Not yet</Button>
-          <Button icon={Play} disabled={busy || (mode === 'rehearse' && noRehearsal)} onClick={() => onGo(mode)}>
+          <Button icon={Play} disabled={busy || (mode === 'rehearse' && noRehearsal) || (mode === 'live' && !!locked)} onClick={() => onGo(mode)}>
             {busy ? 'Starting…' : mode === 'live' ? 'Go live' : 'Start rehearsing'}
           </Button>
         </div>

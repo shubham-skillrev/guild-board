@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '@/hooks/useToast'
-import { meetingLive, type Meeting, type MeetingState } from '@/lib/meeting'
+import { meetingLive, startLocked, startOpensAt, type Meeting, type MeetingState } from '@/lib/meeting'
 import type { RoomState } from '@/lib/meet/activity'
 import { newerRoom, useMeetingChannel } from '@/components/meet/useMeetingChannel'
 import { rehearsalOn } from '@/lib/meet/liveRehearsal'
@@ -148,4 +148,23 @@ export function useSecond(on: boolean, now: () => number, from: string): number 
     }
   }, [on, now])
   return t
+}
+
+/**
+ * Why Start can't go live yet ("Opens today at 10:50"), or null once it can
+ * (lib/meeting.ts startLocked). Renders again the moment it opens, so the
+ * button enables on its own without a reload.
+ */
+export function useStartLock(meetingAt: string | null | undefined, now: () => number): string | null {
+  const [tick, opened] = useState(0)
+  useEffect(() => {
+    const opens = startOpensAt(meetingAt)
+    if (opens === null) return
+    const wait = opens - now()
+    if (wait <= 0) return
+    // setTimeout caps near 24.8 days; a later meeting re-checks then.
+    const id = setTimeout(() => opened(n => n + 1), Math.min(wait + 250, 2_000_000_000))
+    return () => clearTimeout(id)
+  }, [meetingAt, now, tick])
+  return startLocked(meetingAt, now())
 }

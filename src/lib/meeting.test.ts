@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activityKeyFor, liveSlideTitle, canReopen, defaultStartMode, hollowRun, REOPEN_MS, cleanAgenda, cleanCards, cleanMeme, earlyStartWarning, MEET_LEAD_MS, MEET_LIVE_MAX_MS, meetingDone, meetingLive, recapDue, phoneAgenda, publicSegments, sectionsOf, segmentCards, slideKind } from './meeting.ts'
+import { activityKeyFor, liveSlideTitle, canReopen, defaultStartMode, hollowRun, REOPEN_MS, cleanAgenda, cleanCards, cleanMeme, earlyStartWarning, MEET_LEAD_MS, MEET_OPEN_MS, startLocked, startOpensAt, MEET_LIVE_MAX_MS, meetingDone, meetingLive, recapDue, phoneAgenda, publicSegments, sectionsOf, segmentCards, slideKind } from './meeting.ts'
 
 test('meetingLive: started, not ended, not left running from long ago', () => {
   const now = Date.parse('2026-11-12T12:00:00Z')
@@ -190,4 +190,21 @@ test('cleanMeme: GIF hosts and a setup line are kept, other hosts dropped', () =
   assert.deepEqual(cleanMeme({ src: gif, alt: 'dog', top: 'Me', caption: 'Fine' }), { src: gif, alt: 'dog', top: 'Me', caption: 'Fine' })
   assert.equal(cleanMeme({ src: 'https://evil.example.com/x.gif', caption: 'c' })?.src, undefined)
   assert.equal(cleanMeme({ src: 'http://media.giphy.com/media/x/giphy.gif', caption: 'c' })?.src, undefined)
+})
+
+test('startLocked: going live opens 10 minutes before the meeting, never earlier', () => {
+  const at = '2026-12-11T05:30:00+00:00' // 11:00 IST
+  const opens = new Date(at).getTime() - MEET_OPEN_MS
+  assert.equal(startOpensAt(at), opens)
+  // The night before: shut, and says when.
+  assert.equal(startLocked(at, Date.parse('2026-12-10T15:00:00Z')), 'Opens tomorrow at 10:50')
+  // The morning of: shut until 10:50 IST.
+  assert.equal(startLocked(at, Date.parse('2026-12-11T05:00:00Z')), 'Opens today at 10:50')
+  assert.equal(startLocked(at, opens - 1), 'Opens today at 10:50')
+  // From 10:50 on, and after the meeting: open.
+  assert.equal(startLocked(at, opens), null)
+  assert.equal(startLocked(at, Date.parse('2026-12-11T06:30:00Z')), null)
+  // No date (or a bad one): never shut.
+  assert.equal(startLocked(null), null)
+  assert.equal(startLocked('not a date'), null)
 })

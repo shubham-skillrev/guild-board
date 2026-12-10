@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Input } from '@/components/ui/Input'
 import { cn } from '@/lib/utils/cn'
-import { useMeetingLive } from '@/components/meet/useMeetingLive'
+import { useMeetingLive, useStartLock } from '@/components/meet/useMeetingLive'
 import { canReopen, earlyStartWarning, LIMITS, meetingLive, slideKind, type MeetingState, type Segment } from '@/lib/meeting'
 import { rehearsalLeft, rehearsalOn } from '@/lib/meet/liveRehearsal'
 
@@ -28,6 +28,8 @@ import { rehearsalLeft, rehearsalOn } from '@/lib/meet/liveRehearsal'
 export function MeetingMode({ initial }: { initial: MeetingState }) {
   const router = useRouter()
   const { state, meeting, busy, call, now } = useMeetingLive(initial)
+  // Going live opens 10 minutes before the planned start (lib/meeting.ts startLocked).
+  const locked = useStartLock(state.cycle.meeting_at, now)
   const label = state.cycle.label
   const [notesOpen, setNotesOpen] = useState(false)
 
@@ -94,7 +96,7 @@ export function MeetingMode({ initial }: { initial: MeetingState }) {
           <>
             <Block href="/meet/present?rehearse=1" icon={Eye} title="Preview slides" text="Step through every slide alone, with sample answers. Edit them there too." />
             <Block icon={DeviceMobile} title={rehearsing ? 'Rejoin the rehearsal' : 'Rehearse with phones'} text="A private link for a few real phones. No banner, answers wiped after." onClick={rehearse} disabled={!!busy} />
-            <Block icon={Play} title={busy === 'start' ? 'Starting…' : 'Start the meeting'} text="Go live: everyone sees the banner and joins from their phone. You present." onClick={start} disabled={!!busy} primary />
+            <Block icon={Play} title={busy === 'start' ? 'Starting…' : 'Start the meeting'} text={locked ? `${locked}, 10 minutes before the meeting. Preview and rehearse until then.` : 'Go live: everyone sees the banner and joins from their phone. You present.'} onClick={start} disabled={!!busy || !!locked} primary />
           </>
         )}
       </div>
