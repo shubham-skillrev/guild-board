@@ -28,14 +28,13 @@ export function upNext(caption: string | undefined): { name: string; time: strin
   return m ? { name: m[1].charAt(0).toUpperCase() + m[1].slice(1), time: m[2] ?? null } : null
 }
 
-/** The section break's header: where the meeting goes next, top-left like every slide's title. */
+/** The section break's header: where the meeting goes next, top-left like every slide's title. No timings on a slide (an older "· 6 min" is dropped). */
 function UpNext({ next, screen }: { next: { name: string; time: string | null }; screen: boolean }) {
   return (
     <div className="animate-fade-up shrink-0">
       <p className={cn('eyebrow meet-label', screen ? 'text-[14px]' : 'text-[12px]')}>Up next</p>
       <div className={cn('flex flex-wrap items-baseline', screen ? 'mt-2 gap-x-4' : 'mt-1 gap-x-3')}>
         <h2 className={cn('font-semibold leading-[1.1] tracking-[-0.03em] text-ink text-balance', screen ? 'text-[clamp(30px,min(2.5vw,5vh),48px)]' : 'text-[20px]')}>{next.name}</h2>
-        {next.time && <span className={cn('font-mono tabular-nums text-ink-muted', screen ? 'text-[clamp(16px,1.1vw,20px)]' : 'text-[13px]')}>{next.time}</span>}
       </div>
     </div>
   )
