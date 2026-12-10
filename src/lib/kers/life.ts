@@ -46,8 +46,8 @@ export const ACT_MS: Record<LifeAct, number> = { hop: 640, turn: 1500, wander: 2
 export const POOLS: Record<Temper, LifeFace[]> = {
   bright: ['happy', 'curious', 'sleepy', 'wow', 'happy', 'curious'],
   low: ['sleepy', 'curious', 'bored'],
-  // Never sulky or cross: a missed one is an "oops", then "next one".
-  down: ['oops', 'happy', 'curious'],
+  // Never sulky or cross, never celebrating either: a missed one is an "oops", then calm.
+  down: ['oops', 'curious', 'base'],
   asleep: ['bored'],
 }
 
@@ -197,7 +197,8 @@ export class LifeClock {
         due.act = this.reduced ? Infinity : now + this.span(1800, 5200)
       } else {
         const r = this.rand()
-        const act: LifeAct = r < 0.45 ? 'hop' : r < 0.72 ? 'wander' : 'turn'
+        // After a miss he never hops: only a slow look around.
+        const act: LifeAct = this.temper === 'down' ? 'turn' : r < 0.45 ? 'hop' : r < 0.72 ? 'wander' : 'turn'
         s.act = act
         s.dir = this.rand() < 0.5 ? -1 : 1
         due.act = now + ACT_MS[act]
@@ -209,15 +210,11 @@ export class LifeClock {
       }
     }
 
-    // After an "oops": settle into an encouraging look (happy eyes, a small hop): "next one".
+    // After an "oops": settle, calm and curious ("next one"). No hop, no happy eyes: a miss isn't a win.
     if (now >= due.after) {
       due.after = Infinity
-      s.face = 'happy'
+      s.face = 'curious'
       due.face = now + this.span(1400, 2000)
-      if (!this.reduced && this.moving) {
-        s.act = 'hop'
-        due.act = now + ACT_MS.hop
-      }
     }
 
     this.state = s

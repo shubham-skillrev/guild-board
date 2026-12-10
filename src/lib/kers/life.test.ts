@@ -106,15 +106,24 @@ test('a reaction plays, then he goes back to idle life', () => {
   assert.equal(c.react('wobble', 100), 'ok')
   assert.equal(c.state.act, 'wobble')
   assert.equal(c.state.face, 'oops')
-  // Then "next one": happy eyes and a small hop.
+  // Then "next one": calm and curious. No hop and no happy eyes after a miss.
   run(c, ACT_MS.wobble + 50, 100)
-  assert.equal(c.state.act, 'hop')
-  assert.equal(c.state.face, 'happy')
+  assert.notEqual(c.state.act, 'hop')
+  assert.equal(c.state.face, 'curious')
   run(c, 3000, ACT_MS.wobble + 150)
   assert.notEqual(c.state.act, 'wobble')
   // The same reaction again while it plays: the caller restarts it.
   c.react('jump', 5000)
   assert.equal(c.react('jump', 5100), 'restart')
+})
+
+test('after a miss he never jumps or hops, and never looks happy', () => {
+  const c = new LifeClock(0, { rand: seeded(4) })
+  c.temper = 'down'
+  c.react('wobble', 0)
+  const seen = run(c, 60_000, 50)
+  assert.ok(!seen.some(s => s.act === 'hop' || s.act === 'jump'), 'no hop or jump')
+  assert.ok(!seen.some(s => s.face === 'happy'), 'no happy face')
 })
 
 test('a miss is never sulky: no sad or cross faces anywhere in his cycles', () => {
@@ -124,12 +133,12 @@ test('a miss is never sulky: no sad or cross faces anywhere in his cycles', () =
     const faces = new Set(run(c, 60_000).map(s => s.face))
     assert.ok(!faces.has('sad' as never), temper)
   }
-  // Reduced motion: oops, then the happy face, no hop.
+  // Reduced motion: oops, then calm and curious, no hop.
   const r = new LifeClock(0, { reduced: true, rand: seeded(2) })
   r.react('wobble', 0)
   assert.equal(r.state.face, 'oops')
   run(r, 2000, 0)
-  assert.equal(r.state.face, 'happy')
+  assert.equal(r.state.face, 'curious')
   assert.equal(r.state.act, null)
 })
 
