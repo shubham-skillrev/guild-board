@@ -1280,7 +1280,7 @@
         "lines": [
           "DNS: look up the IP for example.com",
           "TCP: SYN, SYN-ACK, ACK",
-          "TLS: check the certificate, agree on keys",
+          "TLS: agree on keys, check the certificate",
           "HTTP: send GET /",
           "Server: reply 200 with the HTML",
           "Browser: parse the HTML, then paint"

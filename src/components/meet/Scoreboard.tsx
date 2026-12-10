@@ -361,8 +361,9 @@ export function PhoneRank({
     <div className="pt-6">
       <p className="meet-label text-[14px] text-ink-muted">{label}</p>
       <p className="mt-2 text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink" role="status">
-        {!rank ? 'Counting…' : none ? 'No XP yet.' : <>You’re {ordinal(rank.rank)}<span className="text-ink-soft"> of {rank.of}</span><span className="sr-only"> · {pointsText(rank.points)}</span></>}
+        {!rank ? 'Counting…' : none ? 'You: no XP yet.' : <>You’re {ordinal(rank.rank)}<span className="text-ink-soft"> of {rank.of}</span><span className="sr-only"> · {pointsText(rank.points)}</span></>}
       </p>
+      {rank && none && !final && <p className="mt-1 text-[16px] text-ink-soft">Answer the next one.</p>}
       {rank && !none && (
         <p className="mt-1 flex flex-wrap items-center gap-2 text-[16px] text-ink-soft">
           <span aria-hidden className="hud inline-flex items-center gap-2 text-[17px] text-ink"><PixelCoin size={16} className="meet-arcade-only" />{pointsText(rank.points)}</span>

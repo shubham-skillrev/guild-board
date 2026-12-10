@@ -38,6 +38,7 @@
 
 import type { ActivityKind, ActivityStatus, RoomKind } from './activity.ts'
 import { learnOf } from './learn.ts'
+import { commentOnly } from './highlight.ts'
 
 export type StageKind = 'predict' | 'fill' | 'boss'
 export const STAGE_KINDS: StageKind[] = ['predict', 'fill', 'boss']
@@ -150,9 +151,9 @@ function wholeOf(v: unknown): number {
   return Number.isInteger(n) ? n : NaN
 }
 
-/** Whether `line` (1-based) is one of the code's lines with something on it: the lines a phone can tap. */
-function tappable(lines: string[], line: number): boolean {
-  return Number.isInteger(line) && line >= 1 && line <= lines.length && line <= BUG_LINES_MAX && lines[line - 1].trim() !== ''
+/** Whether `line` (1-based) is one of the code's lines with code on it (not blank, not only a comment): the lines a phone can tap. */
+export function tappable(lines: string[], line: number): boolean {
+  return Number.isInteger(line) && line >= 1 && line <= lines.length && line <= BUG_LINES_MAX && lines[line - 1].trim() !== '' && !commentOnly(lines[line - 1])
 }
 
 export function bugConfig(raw: unknown): BugConfig {
