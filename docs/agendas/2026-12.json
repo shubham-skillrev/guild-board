@@ -206,7 +206,7 @@
         "2c5899c1-d880-47ef-92fd-c70c1dd9a4b4"
       ],
       "duration_s": 45,
-      "cue": "Pick one on your phone.",
+      "cue": "We got faster. Did our users? Pick one on your phone.",
       "prep": {
         "points": [
           "Source: Deloitte and 55 for Google, 37 brands, 30M+ mobile sessions. 45 s."
@@ -325,7 +325,7 @@
       "kind": "custom",
       "slide": "standings",
       "section": "Standings",
-      "title": "Halfway standings",
+      "title": "Standings so far",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -490,7 +490,7 @@
       "meme": {
         "src": "https://media.giphy.com/media/l3fZLMbuCOqJ82gec/giphy.gif",
         "alt": "Zach Galifianakis squinting while maths equations float around his head",
-        "top": "Me reading “weaknesses in the underlying mathematics”",
+        "top": "Me, trusting the padlock for years without asking how it works",
         "caption": "Next: Encryption"
       },
       "prep": {
@@ -1025,7 +1025,7 @@
     {
       "segment": "speed-poll",
       "kind": "poll",
-      "prompt": "Your pages are getting slower. Pick a side:",
+      "prompt": "Your pages are getting slower. Which rule do you pick?",
       "options": [
         "A speed budget that fails the PR",
         "Fix it when users complain",
