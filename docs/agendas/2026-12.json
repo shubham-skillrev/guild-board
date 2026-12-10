@@ -195,6 +195,85 @@
       }
     },
     {
+      "id": "sell-post",
+      "kind": "topic",
+      "slide": "content",
+      "section": "Faster",
+      "title": "Building got cheap. Selling didn’t.",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [
+        "65ad9839-4009-4a0c-aa52-c3f56e6a197b"
+      ],
+      "cue": "Hands up: who has had to design, pitch or sell something?",
+      "cards": [
+        {
+          "kind": "post",
+          "postId": "65ad9839-4009-4a0c-aa52-c3f56e6a197b"
+        },
+        {
+          "kind": "note",
+          "title": "The last time you had to design, pitch or sell: what did you do?"
+        }
+      ],
+      "prep": {
+        "points": [
+          "Probe: did you learn it, lean on AI, or find someone who could? Tie back to Groupthink: “deciding what deserves to exist”.",
+          "The poster’s point: designers, marketers and product owners can now build the prototype themselves. 3 min."
+        ],
+        "opener": "Fresh from the board, posted last night: developers can’t design, market or sell. With agents doing more of the building, that’s the part left. Hands up first, then one story.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "sell-poll",
+      "kind": "topic",
+      "slide": "activity",
+      "section": "Faster",
+      "title": "Which skill would you build next?",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [
+        "65ad9839-4009-4a0c-aa52-c3f56e6a197b"
+      ],
+      "duration_s": 45,
+      "cue": "The one you’d actually spend time on.",
+      "prep": {
+        "points": [
+          "45 s."
+        ],
+        "opener": "If agents write more of the code, which skill would you put time into next year?",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "sell-results",
+      "kind": "topic",
+      "slide": "results",
+      "section": "Faster",
+      "title": "What the room would learn",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [
+        "65ad9839-4009-4a0c-aa52-c3f56e6a197b"
+      ],
+      "of": "sell-poll",
+      "cue": "Learn it yourself, or team up with someone who has it?",
+      "prep": {
+        "points": [
+          "Probe: who here has paired with a designer or a salesperson on something? 2 min."
+        ],
+        "opener": "Read the split. Smallest camp first: why that one? Then the cue, one voice from each side.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
       "id": "speed-quiz",
       "kind": "topic",
       "slide": "activity",
@@ -1001,6 +1080,17 @@
         "Reviewing agent code",
         "Writing specs and tests",
         "Meetings, still"
+      ]
+    },
+    {
+      "segment": "sell-poll",
+      "kind": "poll",
+      "prompt": "Agents write more of the code. Which skill would you build next?",
+      "options": [
+        "Design",
+        "Writing and marketing",
+        "Talking to customers",
+        "Deeper engineering"
       ]
     },
     {
