@@ -366,5 +366,10 @@ function memeName(seg: Segment | null | undefined): string | null {
   if (seg?.slide !== 'meme') return null
   const caption = seg.meme?.caption?.trim()
   const next = upNext(caption)
-  return next ? `Up next: ${next.name}` : caption || 'Meme'
+  if (next) return `Up next: ${next.name}`
+  if (caption) return caption
+  // Kers' own panels: who's talking, so the speaker knows which beat this is ("Kers: The model asks · Your code runs it").
+  const labels = (seg.meme?.panels ?? []).map(p => p.label.trim()).filter(Boolean)
+  if (labels.length) return `Kers: ${labels.join(' · ')}`
+  return seg.meme?.top?.trim() || (seg.meme?.src ? 'Image' : 'Meme')
 }

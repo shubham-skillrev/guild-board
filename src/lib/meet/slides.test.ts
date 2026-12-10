@@ -74,7 +74,7 @@ test('→ never dead-ends: an open activity with no results slide still moves on
   const rows = (status: Record<string, ActivityRef['status']>): ActivityRef[] =>
     (dec.activities as { segment: string }[]).map(a => ({ id: `id-${a.segment}`, segment_id: a.segment, status: status[a.segment] ?? 'ready' }))
   // The closing polls have no results slide: → goes to the next one, closing it.
-  for (const id of ['rate-poll', 'fun-poll', 'confused-cloud', 'use-poll']) {
+  for (const id of ['rate-poll', 'fun-poll', 'confused-cloud']) {
     assert.equal(resultsAfter(ag, id), null, id)
     const next = nextSlide(ag, id)!
     assert.ok(next, id)
