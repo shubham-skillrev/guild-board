@@ -96,30 +96,32 @@ function stripLabel(c: Extract<Card, { kind: 'news' | 'post' }>, posts: Record<s
 const lift = 'transition-[transform,box-shadow,border-color] duration-200 ease-(--motion-out) motion-safe:hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-18px_var(--shadow-tint-strong)]'
 
 function CardView({ card: c, posts, screen, dense, shownCount }: { card: Extract<Card, { kind: 'news' | 'post' }>; posts: Record<string, MeetPost>; screen: boolean; dense: boolean; shownCount: number }) {
-  const title = cn('font-semibold tracking-[-0.018em] text-ink text-balance', screen ? (dense ? 'mt-3 text-[21px] leading-[1.25]' : 'mt-3 text-[clamp(21px,1.3vw,25px)] leading-[1.22]') : 'mt-2 text-[17px] leading-snug')
-  const body = cn('text-ink-soft text-pretty', screen ? 'mt-3 text-[clamp(16px,0.95vw,18px)] leading-[1.5]' : 'mt-2 text-[14px] leading-relaxed')
 
   switch (c.kind) {
     case 'news': {
-      // A citation, not a widget: a hairline above, the source in mono, the
-      // headline, one plain line of why, and where it lives. No box, no icon.
+      // The board's own card shape (TopicBody's framed post): the same surface,
+      // edge and padding, the source where a post has its author, the headline
+      // in the slide's heading face, one line of why, and where it lives.
       const where = c.source || host(c.url)
-      const cite = cn('flex w-full min-w-0 flex-col border-t border-border-strong', screen ? 'pt-[clamp(14px,2.2vh,22px)]' : 'pt-3 pb-1')
-      const meta = cn('font-mono text-ink-muted', screen ? 'text-[14px]' : 'text-[12px]')
+      const card = cn(
+        'meet-card flex w-full min-w-0 flex-col rounded-(--radius-card) border border-border bg-paper',
+        screen ? (dense ? 'px-5 py-4' : 'px-[clamp(20px,2vw,36px)] py-[clamp(16px,2.6vh,32px)]') : 'p-4',
+      )
+      const head = screen ? (dense ? 'mt-2 text-[20px] leading-[1.2]' : 'mt-3 text-[clamp(22px,1.6vw,32px)] leading-[1.15]') : 'mt-1.5 text-[17px] leading-snug'
       const inner = (
         <>
-          <p className={cn(meta, 'truncate')}>
+          <p className={cn('truncate text-ink-soft', screen ? 'text-[clamp(16px,1vw,19px)]' : 'text-[13px]')}>
             {where || 'Radar'}
             {c.from === 'member' && ' · a member’s pick'}
           </p>
-          <p className={cn(title, screen && !dense && 'text-[clamp(23px,1.45vw,28px)]')}>{c.title}</p>
+          <h2 className={cn('font-semibold tracking-[-0.02em] text-ink text-balance', head)}>{c.title}</h2>
           {c.image && (
             // eslint-disable-next-line @next/next/no-img-element -- the article's own preview picture, hotlinked
             <img src={c.image} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn('w-full rounded-(--radius-control) border border-border object-cover object-top', screen ? (dense ? 'mt-3 max-h-[min(150px,14vh)]' : 'mt-4 max-h-[min(220px,19vh)]') : 'mt-3 max-h-[160px]')} onError={e => { e.currentTarget.style.display = 'none' }} />
           )}
-          {c.why && <p className={body}>{c.why}</p>}
+          {c.why && <p className={cn('text-ink-soft text-pretty', screen ? (dense ? 'mt-3 text-[16px] leading-[1.5]' : 'mt-[clamp(10px,2vh,24px)] text-[clamp(18px,1.2vw,23px)] leading-[1.5]') : 'mt-2 text-[14px] leading-relaxed')}>{c.why}</p>}
           {c.url && (
-            <p className={cn(meta, 'mt-auto flex items-center gap-1.5 pt-3')}>
+            <p className={cn('mt-auto flex items-center gap-1.5 pt-[clamp(10px,1.8vh,20px)] font-mono text-ink-muted', screen ? 'text-[14px]' : 'text-[12px]')}>
               <span className="truncate">{host(c.url)}</span>
               {!screen && <Icon icon={ArrowUpRight} size="sm" />}
             </p>
@@ -127,11 +129,11 @@ function CardView({ card: c, posts, screen, dense, shownCount }: { card: Extract
         </>
       )
       return !screen && c.url ? (
-        <a href={c.url} target="_blank" rel="noopener noreferrer" className={cn(cite, 'press')} aria-label={`${c.title}, ${where} (opens in a new tab)`}>
+        <a href={c.url} target="_blank" rel="noopener noreferrer" className={cn(card, 'press')} aria-label={`${c.title}, ${where} (opens in a new tab)`}>
           {inner}
         </a>
       ) : (
-        <article className={cite}>{inner}</article>
+        <article className={card}>{inner}</article>
       )
     }
     case 'post': {
