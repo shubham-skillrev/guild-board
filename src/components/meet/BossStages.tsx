@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils/cn'
 import type { PublicActivity } from '@/lib/meet/activity'
-import { bugConfig, codeLines, fillPublic, tappable, formatGuess, guessBins, guessConfig, guessStats, predictPublic, splitBlanks } from '@/lib/meet/bossStages'
+import { bugConfig, codeLines, fillPublic, formatGuess, guessBins, guessConfig, guessStats, predictPublic, splitBlanks } from '@/lib/meet/bossStages'
 import { PollResultTiles } from '@/components/meet/Results'
 import { CoinBurst, PixelCoin } from '@/components/meet/Arcade'
 import { revealPct } from '@/lib/meet/results'
@@ -495,8 +495,6 @@ export function BugLines({
           const n = i + 1
           if (!l.trim()) return <li key={i} aria-hidden className="h-2" />
           const mine = picked === n
-          // A comment keeps its number (answers count lines as written) but is never a key: quiet, not pressable.
-          const note = !tappable(lines, n)
           const body = (
             <>
               <span aria-hidden className={cn('w-[2ch] shrink-0 text-right tabular-nums', mine ? 'text-ink' : 'text-ink-muted')}>{n}</span>
@@ -505,7 +503,7 @@ export function BugLines({
           )
           return (
             <li key={i}>
-              {onPick && !note ? (
+              {onPick ? (
                 <button
                   type="button"
                   onClick={() => onPick(n)}
@@ -517,7 +515,7 @@ export function BugLines({
                   {body}
                 </button>
               ) : (
-                <div className={cn(row, note ? 'min-h-0 border-x-2 border-transparent text-ink-muted' : 'rounded-[8px] border border-border')}>{body}</div>
+                <div className={cn(row, 'rounded-[8px] border border-border')}>{body}</div>
               )}
             </li>
           )

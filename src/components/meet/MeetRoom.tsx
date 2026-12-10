@@ -26,7 +26,6 @@ import { PhoneRank, type StageScores } from '@/components/meet/Scoreboard'
 import { ScoreName } from '@/components/meet/ScoreName'
 import { readingSlide, type MyScore, type ReadingItem } from '@/lib/meet/scoring'
 import { ReadingList, TaskCard } from '@/components/meet/LearnLink'
-import { MemeSlide } from '@/components/meet/MemeSlide'
 
 /** Without the live channel. With it, a slow poll still catches anything missed. */
 const POLL_MS = 3000
@@ -384,9 +383,9 @@ export function MeetRoom({ initial, offline }: { initial: MeetView; offline?: Me
         )}
         {live && task && <TaskCard task={task} className="gb-swap-in mt-4" />}
         <div className="flex flex-1 flex-col">{body}</div>
-        {/* Between activities, under what's on screen, never over it: the name card until it's confirmed, then one line. */}
-        {joined && scoring && score && room?.activity?.status !== 'open' && !pastStage && (
-          <ScoreName key={score.name ?? ''} name={score.name} offStage={score.offStage} confirmed={named} onSave={keepName} onOffStage={offStage} />
+        {/* Once per meeting, between activities: under what's on screen, never over it. */}
+        {joined && scoring && !named && score && room?.activity?.status !== 'open' && !pastStage && (
+          <ScoreName key={score.name ?? ''} name={score.name} offStage={score.offStage} onSave={keepName} onOffStage={offStage} />
         )}
       </main>
       {/* One slim row at the foot: the page scrolls above it, never under it. */}
@@ -470,13 +469,6 @@ function PhoneSlide({
             Take the 2-minute survey
           </a>
         )}
-      </div>
-    )
-  } else if (kind === 'meme' && seg.meme?.src) {
-    // An image meme: the same picture as the screen (a diagram to follow, a GIF to laugh at), its setup line as text.
-    main = (
-      <div className="pt-5">
-        <MemeSlide meme={seg.meme} size="phone" />
       </div>
     )
   } else if (kind === 'title' || kind === 'meme' || (kind === 'text' && !last)) {

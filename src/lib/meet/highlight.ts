@@ -115,12 +115,6 @@ function stripComment(line: string): string {
   return at < 0 ? line : line.slice(0, at)
 }
 
-/** Whether a line is only a comment (`-- like this`): shown, never a line to tap. */
-export function commentOnly(line: string): boolean {
-  const t = line.trimStart()
-  return t !== '' && commentAt(t) === 0
-}
-
 function commentAt(line: string): number {
   let q: string | null = null
   for (let i = 0; i < line.length; i++) {

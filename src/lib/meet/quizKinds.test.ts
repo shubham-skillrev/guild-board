@@ -95,16 +95,6 @@ test('bug answers: a tappable line only; graded by number', () => {
   assert.equal(cleanResponse(r, { option: 0 }).ok, false, 'not a tile')
 })
 
-test('bug answers: a comment-only line keeps its number but is never a tap', () => {
-  const c = bugConfig({ mode: 'bug', code: '-- a note\nfunction f(x)\n  // old style\n  return x - 1', answer: 4, fix: 'return x + 1' })
-  assert.equal(c.answer, 4)
-  assert.equal(cleanBugLine(c, 1), null)
-  assert.equal(cleanBugLine(c, 3), null)
-  assert.equal(cleanBugLine(c, 2), 2)
-  assert.equal(cleanBugLine(c, 4), 4)
-  assert.equal(bugConfig({ mode: 'bug', code: '-- a note\nx = 1', answer: 1, fix: 'y' }).answer, null, 'the answer is never a comment')
-})
-
 test('bug aggregate: nothing graded while open; closed, the score and taps per line', () => {
   const rows = answers([{ line: 3 }, { line: 3 }, { line: 5 }, { line: 2 }])
   const open = aggregate(row(BUG), rows)

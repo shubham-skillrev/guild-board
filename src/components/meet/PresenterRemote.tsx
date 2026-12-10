@@ -127,7 +127,7 @@ export function PresenterRemote({
       )}
 
       <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4">
-        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance line-clamp-2">{own?.prompt || seg?.title || memeName(seg) || 'Untitled slide'}</h1>
+        <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink text-balance">{own?.prompt || seg?.title || memeName(seg) || 'Untitled slide'}</h1>
 
         {own && nav.action === 'close' && (
           <section aria-label={KIND_NAME[own.kind]} className="mt-4">
