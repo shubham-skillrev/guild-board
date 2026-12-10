@@ -8,7 +8,7 @@
 
 import type { PublicActivity } from './activity.ts'
 import { expired } from './timer.ts'
-import { bugConfig, codeLines, guessConfig, isQuiz, predictConfig, publicConfig, quizGrader } from './bossStages.ts'
+import { bugConfig, codeLines, guessConfig, isQuiz, predictConfig, publicConfig, quizGrader, tappable } from './bossStages.ts'
 
 /** How many people the rehearsal pretends are in the room. */
 export const REHEARSE_ROOM = 20
@@ -106,8 +106,8 @@ export function rehearseActivity(
         const lines = codeLines(code)
         const right = answer ?? 1
         const correct = Math.round(answered * 0.55)
-        // The rest on the other lines with something on them, the line after the bug most.
-        const wrong = lines.map((l, i) => i + 1).filter(n => n !== right && lines[n - 1].trim())
+        // The rest on the other lines a phone can tap (code, not a comment), the line after the bug most.
+        const wrong = lines.map((l, i) => i + 1).filter(n => n !== right && tappable(lines, n))
         const rest = split(answered - correct, wrong.map(n => (n === right + 1 ? 3 : n === right - 1 ? 2 : 1)))
         base.counts = lines.map((_, i) => (i + 1 === right ? correct : rest[wrong.indexOf(i + 1)] ?? 0))
         base.tally = { correct, answered, pct: answered ? Math.floor((correct / answered) * 100) : 0 }

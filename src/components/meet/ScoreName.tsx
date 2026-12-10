@@ -7,19 +7,22 @@ import { NAME_MAX } from '@/lib/meet/scoring'
 import { OffStageSwitch } from '@/components/meet/Scoreboard'
 
 /**
- * "Your name on the scoreboard": once per meeting, between activities. The
- * server has already picked one (adjective-animal); one tap keeps it, or
- * edit it first (filtered, unique in the meeting). "Keep me off the stage"
- * sits under it.
+ * "Your name on the scoreboard", between activities. The server has already
+ * picked one (adjective-animal); one tap keeps it, or edit it first
+ * (filtered, unique in the meeting). "Keep me off the stage" sits under it.
+ * Once `confirmed` (kept or renamed on this device), it folds to one line,
+ * "Playing as jolly-otter · change", that opens the card again.
  */
 export function ScoreName({
   name,
   offStage,
+  confirmed = false,
   onSave,
   onOffStage,
 }: {
   name: string | null
   offStage: boolean
+  confirmed?: boolean
   /** Keep `next` (unchanged: just confirm). Resolves to an error to show, or null. */
   onSave: (next: string) => Promise<string | null>
   onOffStage: (on: boolean) => void
@@ -28,12 +31,24 @@ export function ScoreName({
   const [value, setValue] = useState(name ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (busy) return
     setBusy(true)
-    setError(await onSave(value.trim()))
+    const err = await onSave(value.trim())
+    setError(err)
     setBusy(false)
+    if (!err) setOpen(false)
+  }
+  if (confirmed && !open && name) {
+    return (
+      <p className="gb-swap-in mt-6 flex min-h-11 items-center gap-x-2 text-[16px] text-ink-muted">
+        <span className="min-w-0 truncate">Playing as <span className="font-medium text-ink">{name}</span>{offStage && ' · off stage'}</span>
+        <span aria-hidden>·</span>
+        <button type="button" onClick={() => setOpen(true)} className="hit-area relative shrink-0 whitespace-nowrap text-ink underline underline-offset-2" aria-label={`Change your scoreboard name, ${name}`}>change</button>
+      </p>
+    )
   }
   return (
     <form onSubmit={submit} aria-labelledby={`${id}-t`} className="gb-swap-in mt-6 rounded-(--radius-card) border border-border bg-paper px-4 pb-2 pt-3">
