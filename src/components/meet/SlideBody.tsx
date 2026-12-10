@@ -124,12 +124,14 @@ export function SlideBody({
   // An agenda written before cue and cards: its detail, as before.
   const fallback = !cue && !seg.cards?.length ? seg.detail : ''
   return (
-    <div key={seg.id} className="my-auto flex w-full flex-col py-2">
+    // At the optical centre, like a section's intro: a little above the stage's middle.
+    <div key={seg.id} className="my-auto flex w-full flex-col pt-2 pb-[8vh]">
       <SlideHeading section={section} title={seg.title} cue={cue} cueIn={cueIn} fallback={fallback} className="animate-fade-up" />
       {real.length > 0 ? (
         <div className={cn('mt-[clamp(16px,4vh,48px)] grid items-start gap-[clamp(16px,3.5vh,48px)]', cards.length > real.length && real.length === 1 ? 'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'grid-cols-1')}>
-          <SegmentCards cards={real} posts={posts} size="screen" reveal={shown?.cards} className={real.length === 1 && cards.length === 1 ? 'max-w-[62rem]' : ''} />
-          <SlideText cards={cards} size="screen" reveal={shown} className={real.length === 1 ? 'self-center' : ''} />
+          <SegmentCards cards={real} posts={posts} size="screen" reveal={shown?.cards} className={real.length === 1 && cards.length === 1 ? 'max-w-[52rem]' : ''} />
+          {/* Beside one source, its questions read as the facing column: the same hairline, the same top. */}
+          <SlideText cards={cards} size="screen" reveal={shown} className={cn(real.length === 1 && 'border-t pt-[clamp(14px,2.2vh,22px)] transition-colors duration-300', real.length === 1 && (!shown || shown.sides + shown.notes > 0 ? 'border-border-strong' : 'border-transparent'))} />
         </div>
       ) : (
         <SlideText cards={cards} size="screen" reveal={shown} className="mt-[clamp(16px,4vh,48px)] max-w-[64rem]" />

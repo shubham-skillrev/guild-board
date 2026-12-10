@@ -104,7 +104,7 @@ function CardView({ card: c, posts, screen, dense, shownCount }: { card: Extract
       // A citation, not a widget: a hairline above, the source in mono, the
       // headline, one plain line of why, and where it lives. No box, no icon.
       const where = c.source || host(c.url)
-      const cite = cn('flex w-full min-w-0 flex-col border-t border-border-strong', screen ? 'max-w-[46rem] pt-[clamp(14px,2.2vh,22px)]' : 'pt-3 pb-1')
+      const cite = cn('flex w-full min-w-0 flex-col border-t border-border-strong', screen ? 'pt-[clamp(14px,2.2vh,22px)]' : 'pt-3 pb-1')
       const meta = cn('font-mono text-ink-muted', screen ? 'text-[14px]' : 'text-[12px]')
       const inner = (
         <>

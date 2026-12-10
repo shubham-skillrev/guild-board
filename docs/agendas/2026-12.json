@@ -482,7 +482,7 @@
       "id": "meme-padlock",
       "kind": "radar",
       "slide": "meme",
-      "section": "The padlock",
+      "section": "Encryption",
       "title": "",
       "detail": "",
       "minutes": 0,
@@ -491,13 +491,50 @@
         "src": "https://media.giphy.com/media/l3fZLMbuCOqJ82gec/giphy.gif",
         "alt": "Zach Galifianakis squinting while maths equations float around his head",
         "top": "Me reading “weaknesses in the underlying mathematics”",
-        "caption": "Next: The padlock"
+        "caption": "Next: Encryption"
       },
       "prep": {
         "points": [
-          "20 s."
+          "15 s."
         ],
-        "opener": "Last one. The tool we all use and never look at: the cryptography behind HTTPS. Last week two AI labs said something about it.",
+        "opener": "Last topic: encryption. The tool we all rely on and never look at.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "enc-what",
+      "kind": "radar",
+      "slide": "content",
+      "section": "Encryption",
+      "title": "The lock on every HTTPS request",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cue": "The padlock in your browser bar means this is working.",
+      "cards": [
+        {
+          "kind": "note",
+          "title": "Every login, payment and API call",
+          "text": "is encrypted before it leaves your device."
+        },
+        {
+          "kind": "note",
+          "title": "It’s safe because of maths",
+          "text": "problems that are easy one way and would take computers far too long to reverse."
+        },
+        {
+          "kind": "note",
+          "title": "If someone finds a shortcut through that maths",
+          "text": "traffic recorded today can be read later."
+        }
+      ],
+      "prep": {
+        "points": [
+          "Keep it to the three lines; no need to name algorithms. 1 min."
+        ],
+        "opener": "Quick context. The padlock means the connection is encrypted. That’s safe only because some maths is practically impossible to reverse. Find a shortcut, and traffic recorded today can be read later.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -507,8 +544,8 @@
       "id": "crypto-quiz",
       "kind": "radar",
       "slide": "activity",
-      "section": "The padlock",
-      "title": "What did the labs find?",
+      "section": "Encryption",
+      "title": "What did the AI models find?",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
@@ -518,7 +555,7 @@
         "points": [
           "45 s."
         ],
-        "opener": "On 5 December, OpenAI and Anthropic put out a joint statement. What did their unreleased models find?",
+        "opener": "On 5 December, OpenAI and Anthropic said their AI models, still unreleased, found something in that maths. What was it?",
         "by": "admin",
         "at": null,
         "ask": []
@@ -528,18 +565,54 @@
       "id": "crypto-results",
       "kind": "radar",
       "slide": "results",
-      "section": "The padlock",
-      "title": "Cracks in the maths",
+      "section": "Encryption",
+      "title": "Weaknesses in the maths",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
       "of": "crypto-quiz",
-      "cue": "“Not an immediate threat.” So why move their deadline to 2027?",
+      "cue": "Found by AI models, not cryptographers. Why does that matter?",
       "prep": {
         "points": [
-          "Both labs moved their own post-quantum migration from several years out to the first half of 2027. 2 min."
+          "1 min."
         ],
-        "opener": "Weaknesses in some of the cryptography that protects the internet, in the maths itself, which have always been there. Not an immediate threat, they say. NIST’s post-quantum standards are not affected. They won’t publish the methods.",
+        "opener": "Weaknesses in some of the cryptography that protects the internet. In the maths itself, there all along. Not an immediate threat, they say, and the new post-quantum standards are not affected. Ask the cue before the next slide answers it.",
+        "by": "admin",
+        "at": null,
+        "ask": []
+      }
+    },
+    {
+      "id": "enc-why",
+      "kind": "radar",
+      "slide": "content",
+      "section": "Encryption",
+      "title": "Why it matters that AI found it",
+      "detail": "",
+      "minutes": 0,
+      "topicIds": [],
+      "cards": [
+        {
+          "kind": "note",
+          "title": "There all along",
+          "text": "The weaknesses were always in the maths. Nobody spotted them; the models did, while being tested."
+        },
+        {
+          "kind": "note",
+          "title": "If one model can, another can",
+          "text": "So both labs keep the method secret and are moving their own systems by mid-2027."
+        },
+        {
+          "kind": "note",
+          "title": "The fix already exists",
+          "text": "Post-quantum encryption: different maths, already standardised, not affected by this."
+        }
+      ],
+      "prep": {
+        "points": [
+          "Post-quantum: encryption designed to hold even against future quantum computers. Chrome and Cloudflare already use it for key exchange. 2 min."
+        ],
+        "opener": "Nobody spotted these flaws; models did, while being tested. If their models can, someone else’s can. So they won’t publish how, and they’re moving to post-quantum by mid-2027.",
         "by": "admin",
         "at": null,
         "ask": []
@@ -549,12 +622,12 @@
       "id": "crypto-news",
       "kind": "radar",
       "slide": "content",
-      "section": "The padlock",
-      "title": "Two labs, one statement",
+      "section": "Encryption",
+      "title": "Read it yourself",
       "detail": "",
       "minutes": 0,
       "topicIds": [],
-      "cue": "Then one opinion: switch now, or wait for the default?",
+      "cue": "Then: switch to post-quantum now, or wait until your libraries do it by default?",
       "cards": [
         {
           "kind": "news",
@@ -973,11 +1046,11 @@
     {
       "segment": "crypto-quiz",
       "kind": "predict",
-      "prompt": "5 Dec: OpenAI and Anthropic said their unreleased models found…",
+      "prompt": "AI models at OpenAI and Anthropic found something in that maths. What?",
       "options": [
         "A way to break HTTPS today",
-        "Weaknesses in some widely used cryptography",
-        "Flaws in NIST’s post-quantum standards",
+        "Weaknesses in the maths behind some of it",
+        "Flaws in the new post-quantum standards",
         "Nothing new, it was a drill"
       ],
       "config": {
